@@ -36,6 +36,9 @@ export const errorCodes = [
   "ACCUSE_AFTER_SUGGESTION_DISABLED",
   "ALREADY_SUGGESTED",
   "INVALID_SETTINGS",
+  "SPECTATORS_DISABLED",
+  "NOT_A_PLAYER",
+  "REPLAY_NOT_AVAILABLE",
 ] as const;
 
 export const errorCodeSchema = z.enum(errorCodes);

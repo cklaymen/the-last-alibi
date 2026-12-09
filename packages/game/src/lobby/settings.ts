@@ -2,6 +2,7 @@ import {
   MAX_ROOM_CARDS,
   accusationPlaces,
   disproveTimeLimits,
+  roomVisibilities,
   turnTimeLimits,
   type RoomSettings,
 } from "../shared/types.js";
@@ -19,6 +20,8 @@ export function isValidSettings(s: RoomSettings): boolean {
     Number.isInteger(s.roomCards) &&
     s.roomCards >= 0 &&
     s.roomCards <= MAX_ROOM_CARDS &&
-    typeof s.autoNotes === "boolean"
+    typeof s.autoNotes === "boolean" &&
+    includes(roomVisibilities, s.visibility) &&
+    typeof s.allowSpectators === "boolean"
   );
 }

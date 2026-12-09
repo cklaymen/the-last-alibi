@@ -27,6 +27,7 @@ describe("lobby", () => {
       maxPlayers: 6,
       phase: "LOBBY",
       players: [host],
+      spectators: [],
       play: null,
       lastResult: null,
       settings: DEFAULT_ROOM_SETTINGS,

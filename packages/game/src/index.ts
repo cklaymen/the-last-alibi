@@ -32,3 +32,11 @@ export const playerId = (v: string) =>
   v as import("./shared/types.js").PlayerId;
 export const roomCode = (v: string) =>
   v as import("./shared/types.js").RoomCode;
+export {
+  MAX_SPECTATORS,
+  joinAsSpectator,
+  setRole,
+  removeSpectator,
+  isSpectator,
+  isMember,
+} from "./lobby/index.js";

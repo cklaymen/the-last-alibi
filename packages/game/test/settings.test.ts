@@ -27,6 +27,8 @@ describe("room settings", () => {
       disproveTimeLimitSec: 30,
       roomCards: 0,
       autoNotes: true,
+      visibility: "private",
+      allowSpectators: true,
     });
     expect(game.settings).toEqual(DEFAULT_ROOM_SETTINGS);
   });
@@ -54,6 +56,8 @@ describe("room settings", () => {
         disproveTimeLimitSec: null,
         roomCards: 8,
         autoNotes: false,
+        visibility: "public",
+        allowSpectators: false,
       }),
     );
     expect(r.settings).toEqual({
@@ -64,6 +68,8 @@ describe("room settings", () => {
       disproveTimeLimitSec: null,
       roomCards: 8,
       autoNotes: false,
+      visibility: "public",
+      allowSpectators: false,
     });
   });
 
@@ -87,6 +93,8 @@ describe("room settings", () => {
       { roomCards: -1 },
       { accusationPlace: "hall" },
       { autoNotes: "yes" },
+      { visibility: "hidden" },
+      { allowSpectators: 1 },
     ] as const;
     for (const patch of bad) {
       const unchecked = patch as unknown as Partial<RoomSettings>;

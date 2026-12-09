@@ -14,6 +14,9 @@ export type GameErrorCode =
   | "NAME_TAKEN"
   | "CANNOT_KICK_SELF"
   | "INVALID_SETTINGS"
+  | "SPECTATORS_DISABLED"
+  | "NOT_A_PLAYER"
+  | "REPLAY_NOT_AVAILABLE"
   // play
   | "GAME_NOT_IN_PROGRESS"
   | "NOT_YOUR_TURN"

@@ -78,7 +78,7 @@ Spec: section 1 (all items except UI).
   - `ClientToServerEvents` + `"room:set_role"`, `"room:new_game"` (payload `{}`); `ServerEvents.roomsList = "rooms:list"` (payload `PublicRoom[]`, schema added in B1 – declare the event name here only if the type is not needed yet).
   - `errorCodes` + `SPECTATORS_DISABLED`, `NOT_A_PLAYER`, `REPLAY_NOT_AVAILABLE`.
 
-- [ ] **Step 1: Write failing domain tests** in `packages/game/test/spectators.test.ts`:
+- [x] **Step 1: Write failing domain tests** in `packages/game/test/spectators.test.ts`:
   - `joins as spectator in the lobby even with allowSpectators off`
   - `joins a running game as spectator only when allowSpectators is on` (off → `codeOf(...) === "SPECTATORS_DISABLED"`)
   - `nobody joins a finished game` (`GAME_NOT_IN_LOBBY`)
@@ -91,12 +91,12 @@ Spec: section 1 (all items except UI).
   - `host kicks a spectator during a game`; `host still cannot kick a player during a game` (`GAME_NOT_IN_LOBBY`)
   - `startGame ignores spectators` (2 players + 1 spectator start; `play.turnOrder` has 2 ids)
   - in `settings.test.ts`: defaults `visibility === "private"`, `allowSpectators === true`; invalid `visibility` → `INVALID_SETTINGS`.
-- [ ] **Step 2: Run** `pnpm --filter @mystery-game/game test -- spectators settings` → FAIL (missing exports).
-- [ ] **Step 3: Implement** the domain interfaces above; add error codes; export new functions/constants from `packages/game/src/index.ts` (append).
-- [ ] **Step 4: Run** game tests → PASS.
-- [ ] **Step 5: Contracts** – add the schemas/codes above; rebuild `game` + `contracts`; add EN+PL translations of the three codes; HTTP statuses (`SPECTATORS_DISABLED` 409, `NOT_A_PLAYER` 403, `REPLAY_NOT_AVAILABLE` 409); fix compile errors in API/web fixtures (`spectators: []`, new settings fields). Projector temporarily emits `spectators: []` if A2 is not done yet.
-- [ ] **Step 6: Run** `pnpm lint && pnpm typecheck && pnpm test` → PASS.
-- [ ] **Step 7: Commit** `feat(game): spectators, member roles and room visibility settings`
+- [x] **Step 2: Run** `pnpm --filter @mystery-game/game test -- spectators settings` → FAIL (missing exports).
+- [x] **Step 3: Implement** the domain interfaces above; add error codes; export new functions/constants from `packages/game/src/index.ts` (append).
+- [x] **Step 4: Run** game tests → PASS.
+- [x] **Step 5: Contracts** – add the schemas/codes above; rebuild `game` + `contracts`; add EN+PL translations of the three codes; HTTP statuses (`SPECTATORS_DISABLED` 409, `NOT_A_PLAYER` 403, `REPLAY_NOT_AVAILABLE` 409); fix compile errors in API/web fixtures (`spectators: []`, new settings fields). Projector temporarily emits `spectators: []` if A2 is not done yet.
+- [x] **Step 6: Run** `pnpm lint && pnpm typecheck && pnpm test` → PASS.
+- [x] **Step 7: Commit** `feat(game): spectators, member roles and room visibility settings`
 
 ## Task A2: API – spectators
 

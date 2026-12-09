@@ -11,6 +11,8 @@ export function makeSettings(overrides: Partial<RoomSettings> = {}): RoomSetting
     disproveTimeLimitSec: 30,
     roomCards: 0,
     autoNotes: true,
+    visibility: "private",
+    allowSpectators: true,
     ...overrides,
   };
 }

@@ -21,7 +21,7 @@ Otwarty backlog / wymagania bieżącej partii prac. Cykl życia (todo → plan �
   - `visibility`: `private` / `public`, **domyślnie `private`**.
   - `allowSpectators`: wł. / wył., **domyślnie wł.** – czy można dołączyć jako widz **do trwającej gry**.
   - W panelu ustawień osobna grupa „Pokój” (EN „Room”) z wyjaśnieniami (FR-LOBBY-5). Nie trafiają do sekcji „W tym pokoju” w ściądze zasad (to nie są zasady gry). Widoczne też w sekcji ustawień na ekranie gry (FR-LAYOUT-6).
-- [ ] **Rola w pokoju:** każdy członek pokoju jest **graczem** albo **widzem**. Pokój ma listę widzów obok listy graczy (domena: `Game.spectators`). Nicki unikalne w całym pokoju (gracze + widzowie, `NAME_TAKEN`).
+- [x] **Rola w pokoju:** każdy członek pokoju jest **graczem** albo **widzem**. Pokój ma listę widzów obok listy graczy (domena: `Game.spectators`). Nicki unikalne w całym pokoju (gracze + widzowie, `NAME_TAKEN`).
 - [ ] **Dołączanie:** `POST /rooms/join` przyjmuje rolę (`player` domyślnie / `spectator`).
   - Lobby: można dołączyć jako gracz (jeśli jest miejsce, inaczej `GAME_FULL`) albo jako widz – **zawsze**, niezależnie od `allowSpectators`.
   - Trwająca gra: tylko jako widz i tylko gdy `allowSpectators` = wł. (nowy kod błędu np. `SPECTATORS_DISABLED`); jako gracz – nadal `GAME_NOT_IN_LOBBY`.
@@ -32,7 +32,7 @@ Otwarty backlog / wymagania bieżącej partii prac. Cykl życia (todo → plan �
 - [ ] **Widz w trakcie gry widzi wyłącznie stan publiczny:** dostaje `room:state` i `game:state`, **nigdy** `game:private` (brak ręki, kart pokazanych, kart w pokojach, `reachable`). Test API: socket widza nie otrzymuje żadnych prywatnych danych (jak przy innych danych prywatnych). Komendy gry od widza → nowy kod (np. `NOT_A_PLAYER`).
 - [ ] **UI widza w grze:** baner „Oglądasz grę” w sekcji akcji (bez przycisków, bez podświetlenia „twoja kolej”), plansza, gracze, dziennik, ustawienia. Sekcja „Karty” (notatnik) ukryta – widz nie ma ręki ani notatek.
 - [ ] **Obecność widza:** jak gracz w lobby – po okresie łaski (`PRESENCE_GRACE_MS`) rozłączony widz jest usuwany z pokoju (w każdej fazie). Widz nie wpływa na tury ani timery.
-- [ ] **Limit widzów:** stała w domenie (np. `MAX_SPECTATORS = 20`); powyżej – `GAME_FULL` (lub osobny kod).
+- [x] **Limit widzów:** stała w domenie (np. `MAX_SPECTATORS = 20`); powyżej – `GAME_FULL` (lub osobny kod).
 
 ### 2. Lista publicznych pokoi
 

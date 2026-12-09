@@ -4,6 +4,7 @@ import {
   type CharacterId,
   type Game,
   type GameId,
+  type MemberRole,
   type Player,
   type PlayerId,
   type RoomCode,
@@ -12,12 +13,20 @@ import {
 import { isValidSettings } from "./settings.js";
 
 export const MAX_PLAYERS = 6;
+export const MAX_SPECTATORS = 20;
 
 const normalize = (name: string) => name.trim().toLocaleLowerCase();
+const members = (game: Game) => [...game.players, ...game.spectators];
 
-/** True if another player in the room already uses `name` (case-insensitive, trimmed). */
+export const isSpectator = (game: Game, id: PlayerId): boolean =>
+  game.spectators.some((s) => s.id === id);
+
+export const isMember = (game: Game, id: PlayerId): boolean =>
+  members(game).some((m) => m.id === id);
+
+/** True if another member (player or spectator) already uses `name` (case-insensitive, trimmed). */
 export function isNameTaken(game: Game, name: string, exceptId?: PlayerId): boolean {
-  return game.players.some((p) => p.id !== exceptId && normalize(p.name) === normalize(name));
+  return members(game).some((p) => p.id !== exceptId && normalize(p.name) === normalize(name));
 }
 
 /** New room in LOBBY with the host as the only player (max 6 players). */
@@ -29,6 +38,7 @@ export function createGame(id: GameId, code: RoomCode, host: Player): Game {
     maxPlayers: MAX_PLAYERS,
     phase: "LOBBY",
     players: [host],
+    spectators: [],
     play: null,
     lastResult: null,
     settings: DEFAULT_ROOM_SETTINGS,
@@ -54,10 +64,67 @@ export function updateSettings(
 /** GAME_NOT_IN_LOBBY | PLAYER_ALREADY_JOINED | GAME_FULL | NAME_TAKEN */
 export function joinGame(game: Game, player: Player): GameResult {
   if (game.phase !== "LOBBY") return fail("GAME_NOT_IN_LOBBY");
-  if (game.players.some((p) => p.id === player.id)) return fail("PLAYER_ALREADY_JOINED");
+  if (isMember(game, player.id)) return fail("PLAYER_ALREADY_JOINED");
   if (game.players.length >= game.maxPlayers) return fail("GAME_FULL");
   if (isNameTaken(game, player.name)) return fail("NAME_TAKEN");
   return ok({ ...game, players: [...game.players, player] });
+}
+
+/**
+ * LOBBY: always; IN_PROGRESS: only with `settings.allowSpectators`; FINISHED: never.
+ * GAME_NOT_IN_LOBBY | SPECTATORS_DISABLED | PLAYER_ALREADY_JOINED | GAME_FULL | NAME_TAKEN
+ */
+export function joinAsSpectator(game: Game, member: Player): GameResult {
+  if (game.phase === "FINISHED") return fail("GAME_NOT_IN_LOBBY");
+  if (game.phase === "IN_PROGRESS" && !game.settings.allowSpectators)
+    return fail("SPECTATORS_DISABLED");
+  if (isMember(game, member.id)) return fail("PLAYER_ALREADY_JOINED");
+  if (game.spectators.length >= MAX_SPECTATORS) return fail("GAME_FULL");
+  if (isNameTaken(game, member.name)) return fail("NAME_TAKEN");
+  return ok({ ...game, spectators: [...game.spectators, { id: member.id, name: member.name }] });
+}
+
+/**
+ * LOBBY only. Player → spectator drops the character; spectator → player needs a free seat.
+ * The host keeps the host role. Same role = unchanged game.
+ * GAME_NOT_IN_LOBBY | PLAYER_NOT_FOUND | GAME_FULL
+ */
+export function setRole(game: Game, memberId: PlayerId, role: MemberRole): GameResult {
+  if (game.phase !== "LOBBY") return fail("GAME_NOT_IN_LOBBY");
+  const player = game.players.find((p) => p.id === memberId);
+  const spectator = game.spectators.find((s) => s.id === memberId);
+  if (player) {
+    if (role === "player") return ok(game);
+    return ok({
+      ...game,
+      players: game.players.filter((p) => p.id !== memberId),
+      spectators: [...game.spectators, { id: player.id, name: player.name }],
+    });
+  }
+  if (!spectator) return fail("PLAYER_NOT_FOUND");
+  if (role === "spectator") return ok(game);
+  if (game.players.length >= game.maxPlayers) return fail("GAME_FULL");
+  return ok({
+    ...game,
+    players: [...game.players, spectator],
+    spectators: game.spectators.filter((s) => s.id !== memberId),
+  });
+}
+
+/** New host when `leaving` goes: first remaining player, else first remaining spectator. */
+function nextHost(game: Game, leaving: PlayerId): PlayerId {
+  if (game.hostId !== leaving) return game.hostId;
+  return members(game).find((m) => m.id !== leaving)?.id ?? game.hostId;
+}
+
+/** Removes a spectator (left, kicked or away) in any phase. PLAYER_NOT_FOUND */
+export function removeSpectator(game: Game, memberId: PlayerId): GameResult {
+  if (!isSpectator(game, memberId)) return fail("PLAYER_NOT_FOUND");
+  return ok({
+    ...game,
+    spectators: game.spectators.filter((s) => s.id !== memberId),
+    hostId: nextHost(game, memberId),
+  });
 }
 
 /** GAME_NOT_IN_LOBBY | PLAYER_NOT_FOUND | CHARACTER_TAKEN */
@@ -72,35 +139,40 @@ export function chooseCharacter(game: Game, playerId: PlayerId, characterId: Cha
   });
 }
 
-/** Any phase. PLAYER_NOT_FOUND | NAME_TAKEN (another player in the room has it). */
+/** Any phase, players and spectators. PLAYER_NOT_FOUND | NAME_TAKEN (another member has it). */
 export function renamePlayer(game: Game, playerId: PlayerId, name: string): GameResult {
-  if (!game.players.some((p) => p.id === playerId)) return fail("PLAYER_NOT_FOUND");
+  if (!isMember(game, playerId)) return fail("PLAYER_NOT_FOUND");
   const trimmed = name.trim();
   if (isNameTaken(game, trimmed, playerId)) return fail("NAME_TAKEN");
+  const rename = (p: Player) => (p.id === playerId ? { ...p, name: trimmed } : p);
   return ok({
     ...game,
-    players: game.players.map((p) => (p.id === playerId ? { ...p, name: trimmed } : p)),
+    players: game.players.map(rename),
+    spectators: game.spectators.map(rename),
   });
 }
 
 /**
  * Removes a player from the LOBBY (left or kicked). If the host leaves, the
- * longest-present remaining player becomes host. The room may become empty.
+ * longest-present remaining player becomes host, else the first spectator.
+ * The room may become empty.
  * GAME_NOT_IN_LOBBY | PLAYER_NOT_FOUND
  */
 export function removePlayer(game: Game, playerId: PlayerId): GameResult {
   if (game.phase !== "LOBBY") return fail("GAME_NOT_IN_LOBBY");
   if (!game.players.some((p) => p.id === playerId)) return fail("PLAYER_NOT_FOUND");
   const players = game.players.filter((p) => p.id !== playerId);
-  const hostId =
-    game.hostId === playerId ? (players[0]?.id ?? game.hostId) : game.hostId;
-  return ok({ ...game, players, hostId });
+  return ok({ ...game, players, hostId: nextHost(game, playerId) });
 }
 
-/** Host removes another player before the game starts. NOT_HOST | CANNOT_KICK_SELF | GAME_NOT_IN_LOBBY | PLAYER_NOT_FOUND */
+/**
+ * Host removes another member: a spectator in any phase, a player only in LOBBY.
+ * NOT_HOST | CANNOT_KICK_SELF | GAME_NOT_IN_LOBBY | PLAYER_NOT_FOUND
+ */
 export function kickPlayer(game: Game, byPlayerId: PlayerId, targetId: PlayerId): GameResult {
   if (byPlayerId !== game.hostId) return fail("NOT_HOST");
   if (byPlayerId === targetId) return fail("CANNOT_KICK_SELF");
+  if (isSpectator(game, targetId)) return removeSpectator(game, targetId);
   return removePlayer(game, targetId);
 }
 

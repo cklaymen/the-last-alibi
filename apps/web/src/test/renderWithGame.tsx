@@ -17,6 +17,8 @@ export const testSettings: RoomSettings = {
   disproveTimeLimitSec: 30,
   roomCards: 0,
   autoNotes: true,
+  visibility: "private",
+  allowSpectators: true,
 };
 
 export const testRoom: RoomSummary = {
@@ -29,6 +31,7 @@ export const testRoom: RoomSummary = {
     { id: "p1", name: "Alice", characterId: "red", presence: "online" },
     { id: "p2", name: "Bob", characterId: "blue", presence: "online" },
   ],
+  spectators: [],
   lastResult: null,
   settings: testSettings,
 };

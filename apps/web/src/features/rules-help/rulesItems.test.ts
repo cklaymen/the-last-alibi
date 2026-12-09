@@ -10,6 +10,8 @@ const defaults: RoomSettings = {
   disproveTimeLimitSec: 30,
   roomCards: 0,
   autoNotes: true,
+  visibility: "private",
+  allowSpectators: true,
 };
 const optional = (s: RoomSettings | null) => rulesItems(s).filter((i) => i.optional);
 

@@ -32,6 +32,8 @@ const copySettings = (s: RoomSettings): RoomSummary["settings"] => ({
   disproveTimeLimitSec: s.disproveTimeLimitSec,
   roomCards: s.roomCards,
   autoNotes: s.autoNotes,
+  visibility: s.visibility,
+  allowSpectators: s.allowSpectators,
 });
 
 const copyLocation = (l: Location): PublicGameState["pawns"][number]["location"] =>
@@ -64,6 +66,8 @@ export class GameProjector {
         ...(p.characterId !== undefined ? { characterId: p.characterId } : {}),
         presence: this.presence.status(game.roomCode, p.id),
       })),
+      // Filled in by the API spectators task (A2).
+      spectators: [],
       lastResult: last
         ? {
             winnerId: last.winnerId,

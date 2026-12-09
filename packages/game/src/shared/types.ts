@@ -69,6 +69,9 @@ export interface Player {
   readonly characterId?: CharacterId;
 }
 
+/** Every room member is either a player or a spectator. */
+export type MemberRole = "player" | "spectator";
+
 export interface Triple {
   readonly suspect: CharacterId;
   readonly weapon: WeaponId;
@@ -91,6 +94,10 @@ export const MAX_ROOM_CARDS = 8;
 export const accusationPlaces = ["any_room", "named_room"] as const;
 export type AccusationPlace = (typeof accusationPlaces)[number];
 
+/** Public rooms are listed on the home screen; private ones are reachable by code only. */
+export const roomVisibilities = ["private", "public"] as const;
+export type RoomVisibility = (typeof roomVisibilities)[number];
+
 export type TurnTimeLimit = (typeof turnTimeLimits)[number];
 export type DisproveTimeLimit = (typeof disproveTimeLimits)[number];
 
@@ -103,6 +110,9 @@ export interface RoomSettings {
   /** Integer 0..MAX_ROOM_CARDS. */
   readonly roomCards: number;
   readonly autoNotes: boolean;
+  readonly visibility: RoomVisibility;
+  /** Whether spectators may join a game in progress (always allowed in LOBBY). */
+  readonly allowSpectators: boolean;
 }
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
@@ -113,6 +123,8 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   disproveTimeLimitSec: 30,
   roomCards: 0,
   autoNotes: true,
+  visibility: "private",
+  allowSpectators: true,
 };
 
 // ── Play state ──────────────────────────────────────────────────────────────
@@ -241,6 +253,8 @@ export interface Game {
   readonly maxPlayers: number;
   readonly phase: GamePhase;
   readonly players: readonly Player[];
+  /** Members watching the room; never have a character, hand or notes. */
+  readonly spectators: readonly Player[];
   /** null while in LOBBY. */
   readonly play: PlayState | null;
   /** Result of the previous game in this room; null before the first one ends. */

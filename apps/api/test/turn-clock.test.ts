@@ -212,6 +212,7 @@ describe("TurnClock", () => {
         { id: ALICE, name: "A", characterId: "red" },
         { id: BOB, name: "B", characterId: "yellow" },
       ],
+      spectators: [],
       lastResult: null,
       settings: {
         accusationPlace: "any_room",
@@ -221,6 +222,8 @@ describe("TurnClock", () => {
         disproveTimeLimitSec: 15,
         roomCards: 0,
         autoNotes: true,
+        visibility: "private",
+        allowSpectators: true,
       },
       play: {
         turnOrder: [ALICE, BOB],

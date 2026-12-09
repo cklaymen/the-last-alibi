@@ -161,6 +161,8 @@ describe("room:settings", () => {
       disproveTimeLimitSec: 30,
       roomCards: 0,
       autoNotes: true,
+      visibility: "private",
+      allowSpectators: true,
     });
   });
 

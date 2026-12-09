@@ -7,7 +7,7 @@ import { makeGame, makeMe, makeSettings } from "./testFixtures.js";
 
 function renderScreen(overrides: Partial<GameContextValue> = {}) {
   const value: GameContextValue = {
-    room: { id: "g1", code: "ABCD", hostId: "p1", maxPlayers: 6, phase: "IN_PROGRESS", players: [], lastResult: null, settings: makeSettings() },
+    room: { id: "g1", code: "ABCD", hostId: "p1", maxPlayers: 6, phase: "IN_PROGRESS", players: [], spectators: [], lastResult: null, settings: makeSettings() },
     myId: "p1",
     game: makeGame(),
     me: makeMe(),

@@ -12,6 +12,7 @@ import type {
   KickPlayerRequest,
   RenamePlayerRequest,
   RoomSummary,
+  SetRoleRequest,
 } from "./rooms/index.js";
 import type { UpdateSettingsRequest } from "./settings/index.js";
 
@@ -28,6 +29,10 @@ export const ClientEvents = {
   rename: "room:rename",
   /** Host only, LOBBY only; partial settings. */
   updateSettings: "room:settings",
+  /** LOBBY only; switches the caller between player and spectator. */
+  setRole: "room:set_role",
+  /** Host only, FINISHED only; returns the room to the lobby. */
+  newGame: "room:new_game",
   roll: "turn:roll",
   move: "turn:move",
   passage: "turn:passage",
@@ -43,6 +48,8 @@ export const ServerEvents = {
   gamePrivate: "game:private",
   /** Sent to a kicked player's sockets right before they are disconnected. */
   kicked: "room:kicked",
+  /** `/rooms` namespace (no token): full list of public rooms. */
+  roomsList: "rooms:list",
 } as const;
 
 type Ack = (result: CommandResult) => void;
@@ -53,6 +60,8 @@ export interface ClientToServerEvents {
   "room:kick": (payload: KickPlayerRequest, ack: Ack) => void;
   "room:rename": (payload: RenamePlayerRequest, ack: Ack) => void;
   "room:settings": (payload: UpdateSettingsRequest, ack: Ack) => void;
+  "room:set_role": (payload: SetRoleRequest, ack: Ack) => void;
+  "room:new_game": (payload: Record<string, never>, ack: Ack) => void;
   "turn:roll": (payload: Record<string, never>, ack: Ack) => void;
   "turn:move": (payload: MoveCommand, ack: Ack) => void;
   "turn:passage": (payload: Record<string, never>, ack: Ack) => void;
