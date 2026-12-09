@@ -2,11 +2,12 @@ import type { LastResult } from "@mystery-game/contracts";
 import { Trophy } from "lucide-react";
 import { useT } from "../../shared/i18n/index.js";
 import { EnvelopeCards } from "../cards/index.js";
+import { ReviewButton } from "../replay/index.js";
 import { lobbyMessages } from "./i18n.js";
 
 type Props = { result: LastResult; myId: string };
 
-/** Region "Last game": winner of the previous game in this room and the envelope. */
+/** Region "Last game": winner of the previous game in this room, the envelope and "Review game". */
 export function LastGame({ result, myId }: Props) {
   const t = useT(lobbyMessages);
   return (
@@ -25,6 +26,7 @@ export function LastGame({ result, myId }: Props) {
         <p className="m-0 text-muted">{t("last_standing")}</p>
       ) : null}
       <EnvelopeCards envelope={result.envelope} caption={t("solution")} compact />
+      <ReviewButton />
     </section>
   );
 }

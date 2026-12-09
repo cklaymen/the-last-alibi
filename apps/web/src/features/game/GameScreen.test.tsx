@@ -1,11 +1,14 @@
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import { fakeReplay } from "../../test/renderWithGame.js";
+import { ReplayContext, type ReplayContextValue } from "../replay/index.js";
+import { makeReplay } from "../replay/testFixtures.js";
 import { GameContext, type GameContextValue } from "./GameContext.js";
-import { GameScreen } from "./GameScreen.js";
+import { GameScreen, ReplayScreen } from "./GameScreen.js";
 import { makeGame, makeMe, makeSettings } from "./testFixtures.js";
 
-function renderScreen(overrides: Partial<GameContextValue> = {}) {
+function renderScreen(overrides: Partial<GameContextValue> = {}, replay: ReplayContextValue = fakeReplay(), ui = <GameScreen />) {
   const value: GameContextValue = {
     room: { id: "g1", code: "ABCD", hostId: "p1", maxPlayers: 6, phase: "IN_PROGRESS", players: [], spectators: [], lastResult: null, settings: makeSettings() },
     myId: "p1",
@@ -18,7 +21,7 @@ function renderScreen(overrides: Partial<GameContextValue> = {}) {
   };
   return render(
     <GameContext.Provider value={value}>
-      <GameScreen />
+      <ReplayContext.Provider value={replay}>{ui}</ReplayContext.Provider>
     </GameContext.Provider>,
   );
 }
@@ -125,5 +128,57 @@ describe("GameScreen", () => {
     expect(actions).toHaveAttribute("data-attention", "none");
     expect(screen.queryByRole("region", { name: "Cards" })).toBeNull();
     expect(screen.getByRole("region", { name: "Event log" })).toBeInTheDocument();
+  });
+
+  const finished = makeGame({
+    status: "FINISHED",
+    winner: { playerId: "p2", reason: "ACCUSATION" },
+    envelope: { suspect: "purple", weapon: "wrench", room: "study" },
+  });
+
+  it("finished game shows the end panel; New game only for the host", async () => {
+    const send = vi.fn().mockResolvedValue({ ok: true });
+    const replay = fakeReplay();
+    const { unmount } = renderScreen({ game: finished, send }, replay);
+    const actions = screen.getByRole("region", { name: "Actions" });
+    expect(within(actions).getByRole("heading", { name: "Bob wins!" })).toBeInTheDocument();
+    expect(within(within(actions).getByRole("region", { name: "Envelope" })).getByText("Prof. Purple")).toBeInTheDocument();
+    await userEvent.click(within(actions).getByRole("button", { name: "Review game" }));
+    expect(replay.open).toHaveBeenCalled();
+    await userEvent.click(within(actions).getByRole("button", { name: "New game" }));
+    expect(send).toHaveBeenCalledWith("room:new_game", {});
+    unmount();
+
+    renderScreen({ game: finished, myId: "p2", me: makeMe({ playerId: "p2" }) });
+    const other = screen.getByRole("region", { name: "Actions" });
+    expect(within(other).getByRole("heading", { name: "You win!" })).toBeInTheDocument();
+    expect(within(other).queryByRole("button", { name: "New game" })).toBeNull();
+    expect(within(other).getByText("Waiting for the host to start a new game")).toBeInTheDocument();
+  });
+
+  it("finished game: a spectator sees the result without the watching banner", () => {
+    renderScreen({
+      game: finished,
+      myId: "s1",
+      me: null,
+      room: { id: "g1", code: "ABCD", hostId: "p1", maxPlayers: 6, phase: "FINISHED", players: [], spectators: [{ id: "s1", name: "Zed", presence: "online" }], lastResult: null, settings: makeSettings() },
+    });
+    const actions = screen.getByRole("region", { name: "Actions" });
+    expect(within(actions).getByRole("heading", { name: "Bob wins!" })).toBeInTheDocument();
+    expect(within(actions).queryByText("You are watching this game")).toBeNull();
+  });
+
+  it("replay screen: navigation replaces actions, revealed cards replace Cards", async () => {
+    const replay = fakeReplay({ replay: makeReplay(), step: 4, perspective: "p1" });
+    renderScreen({ game: null, me: null }, replay, <ReplayScreen />);
+    const nav = screen.getByRole("group", { name: "Replay navigation" });
+    expect(within(nav).getByText("Step 4 of 6")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Cards" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Revealed cards" })).toBeInTheDocument();
+    const log = screen.getByRole("region", { name: "Event log" });
+    expect(within(log).getAllByRole("button")).toHaveLength(6);
+    expect(within(log).getByRole("button", { name: "Go to step 4" })).toHaveAttribute("aria-current", "step");
+    await userEvent.click(within(nav).getByRole("button", { name: "Exit review" }));
+    expect(replay.close).toHaveBeenCalled();
   });
 });

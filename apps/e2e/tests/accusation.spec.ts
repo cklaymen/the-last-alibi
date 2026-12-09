@@ -1,13 +1,23 @@
 import { applyScenario, cell, ENVELOPE, HANDS_2, HANDS_3, room } from "../fixtures/api.js";
 import { expect, test } from "../fixtures/players.js";
 
-test("a correct accusation ends the game: everyone is back in the room's lobby with a summary", async ({ table, request }) => {
+test("a correct accusation ends the game: end screen, then New game returns to the room's lobby", async ({ table, request }) => {
+  test.slow(); // a whole game, a reload and a new start
   const t = await table(2);
   await t.start();
   const [ada, bob] = t.players;
   await applyScenario(request, t.code, { envelope: ENVELOPE, hands: HANDS_2, pawns: { red: room("kitchen") } });
   await ada!.game.accuse("Prof. Purple", "Wrench", "Study");
 
+  await expect(ada!.game.actions().getByRole("heading", { name: "You win!" })).toBeVisible();
+  await expect(bob!.game.actions().getByRole("heading", { name: "Ada wins!" })).toBeVisible();
+  const endEnvelope = bob!.game.actions().getByRole("region", { name: "Envelope" });
+  await expect(endEnvelope.getByText("Prof. Purple")).toBeVisible();
+  // a non-host keeps the end screen after a reload, too
+  await bob!.page.reload();
+  await expect(bob!.game.actions().getByRole("heading", { name: "Ada wins!" })).toBeVisible();
+
+  await ada!.game.action("New game").click();
   const adaLast = ada!.page.getByRole("region", { name: "Last game" });
   const bobLast = bob!.page.getByRole("region", { name: "Last game" });
   await expect(adaLast.getByRole("heading", { name: "You win!" })).toBeVisible();
@@ -21,10 +31,6 @@ test("a correct accusation ends the game: everyone is back in the room's lobby w
     await expect(p.page).toHaveURL(new RegExp(`/room/${t.code}$`));
   }
   await expect(bob!.page.getByRole("button", { name: "Waiting for host" })).toBeVisible();
-
-  // a non-host keeps the room after a reload, too
-  await bob!.page.reload();
-  await expect(bob!.page.getByText(`room: ${t.code}`)).toBeVisible();
 
   await t.start();
 });
@@ -51,12 +57,10 @@ test("in a two-player game a wrong accusation makes the other player win", async
   const [ada, bob] = t.players;
   await applyScenario(request, t.code, { envelope: ENVELOPE, hands: HANDS_2, pawns: { red: room("kitchen") } });
   await ada!.game.accuse("Ms. Red", "Rope", "Kitchen");
-  const bobLast = bob!.page.getByRole("region", { name: "Last game" });
-  await expect(bobLast.getByRole("heading", { name: "You win!" })).toBeVisible();
-  await expect(bobLast.getByText("Last detective standing.")).toBeVisible();
-  await expect(
-    ada!.page.getByRole("region", { name: "Last game" }).getByRole("heading", { name: "Bob wins!" }),
-  ).toBeVisible();
+  const bobEnd = bob!.game.actions();
+  await expect(bobEnd.getByRole("heading", { name: "You win!" })).toBeVisible();
+  await expect(bobEnd.getByText("Last detective standing.")).toBeVisible();
+  await expect(ada!.game.actions().getByRole("heading", { name: "Bob wins!" })).toBeVisible();
 });
 
 test("Accuse button hidden on a corridor", async ({ table, request }) => {
@@ -93,7 +97,5 @@ test("named room: room is locked to the current room", async ({ table, request }
   await ada!.game.pick("Make an accusation", "Suspect", "Prof. Purple");
   await ada!.game.pick("Make an accusation", "Weapon", "Wrench");
   await ada!.page.getByRole("button", { name: "Confirm accusation" }).click();
-  await expect(
-    ada!.page.getByRole("region", { name: "Last game" }).getByRole("heading", { name: "You win!" }),
-  ).toBeVisible();
+  await expect(ada!.game.actions().getByRole("heading", { name: "You win!" })).toBeVisible();
 });

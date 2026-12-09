@@ -8,6 +8,21 @@ import type {
   RoomSummary,
 } from "@mystery-game/contracts";
 import { GameContext, type GameContextValue } from "../features/game/index.js";
+import { ReplayContext, type ReplayContextValue } from "../features/replay/index.js";
+
+/** Closed replay with vi.fn actions. */
+export function fakeReplay(overrides: Partial<ReplayContextValue> = {}): ReplayContextValue {
+  return {
+    replay: null,
+    step: 0,
+    perspective: "",
+    open: vi.fn(async () => {}),
+    close: vi.fn(),
+    goTo: vi.fn(),
+    setPerspective: vi.fn(),
+    ...overrides,
+  };
+}
 
 export const testSettings: RoomSettings = {
   accusationPlace: "any_room",
@@ -67,8 +82,12 @@ export const testMe: PrivateGameState = {
   roomCards: [],
 };
 
-/** Renders `ui` inside a fake GameContext; `send` is a vi.fn resolving { ok: true }. */
-export function renderWithGame(ui: ReactElement, overrides: Partial<GameContextValue> = {}) {
+/** Renders `ui` inside a fake GameContext (+ a closed ReplayContext); `send` is a vi.fn resolving { ok: true }. */
+export function renderWithGame(
+  ui: ReactElement,
+  overrides: Partial<GameContextValue> = {},
+  replay: ReplayContextValue = fakeReplay(),
+) {
   const value: GameContextValue = {
     room: testRoom,
     myId: "p1",
@@ -79,13 +98,16 @@ export function renderWithGame(ui: ReactElement, overrides: Partial<GameContextV
     leave: vi.fn(),
     ...overrides,
   };
-  const utils = render(<GameContext.Provider value={value}>{ui}</GameContext.Provider>);
+  const wrap = (v: GameContextValue) => (
+    <GameContext.Provider value={v}>
+      <ReplayContext.Provider value={replay}>{ui}</ReplayContext.Provider>
+    </GameContext.Provider>
+  );
+  const utils = render(wrap(value));
   return {
     ...utils,
     value,
     rerenderWith: (next: Partial<GameContextValue>) =>
-      utils.rerender(
-        <GameContext.Provider value={{ ...value, ...next }}>{ui}</GameContext.Provider>,
-      ),
+      utils.rerender(wrap({ ...value, ...next })),
   };
 }

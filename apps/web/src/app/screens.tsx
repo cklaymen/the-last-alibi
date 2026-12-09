@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { GameProvider, GameScreen, useGame } from "../features/game/index.js";
+import { GameProvider, GameScreen, ReplayScreen, useGame } from "../features/game/index.js";
 import { JoinRoomScreen, JoinScreen } from "../features/join/index.js";
 import { LobbyScreen } from "../features/lobby/index.js";
 import { NicknameButton } from "../features/nickname/index.js";
+import { ReplayProvider, useReplay } from "../features/replay/index.js";
 import { useSession } from "../features/session/index.js";
 import { useRoute } from "../shared/lib/router/index.js";
 import { AppHeader } from "./AppHeader.js";
@@ -31,9 +32,11 @@ export function Screens() {
   if (route.name === "room" && session?.roomCode === route.code) {
     return (
       <GameProvider>
-        <Frame header={<AppHeader roomSlot={<NicknameButton />} />}>
-          <RoomScreens />
-        </Frame>
+        <RoomReplay>
+          <Frame header={<AppHeader roomSlot={<NicknameButton />} />}>
+            <RoomScreens />
+          </Frame>
+        </RoomReplay>
       </GameProvider>
     );
   }
@@ -49,15 +52,21 @@ export function Screens() {
   );
 }
 
+function RoomReplay({ children }: { children: ReactNode }) {
+  const { room } = useGame();
+  return <ReplayProvider phase={room.phase}>{children}</ReplayProvider>;
+}
+
+/** An open replay wins over the phase (it is opened from the end screen or the lobby). */
 function RoomScreens() {
   const { room, game } = useGame();
+  const { replay } = useReplay();
+  if (replay && room.phase !== "IN_PROGRESS") return <ReplayScreen />;
   switch (room.phase) {
     case "LOBBY":
       return <LobbyScreen />;
     case "IN_PROGRESS":
-      return game ? <GameScreen /> : <Loading />;
     case "FINISHED":
-      // Transient: the server returns the room to LOBBY right after a game ends.
-      return <Loading />;
+      return game ? <GameScreen /> : <Loading />;
   }
 }

@@ -89,4 +89,19 @@ export class GamePage {
   spectatorBanner() {
     return this.actions().getByText("You are watching this game");
   }
+
+  /** Replay navigation bar (takes the place of the action section in review mode). */
+  replayNav() {
+    return this.page.getByRole("group", { name: "Replay navigation" });
+  }
+
+  /** A row of the replay's "Revealed cards" list by card name. */
+  revealedCard(card: string) {
+    return this.section("Revealed cards").getByRole("listitem", { name: card, exact: true });
+  }
+
+  /** An event log entry by (part of) its text. */
+  logEntry(text: string) {
+    return this.log().getByRole("listitem").filter({ hasText: text });
+  }
 }

@@ -29,6 +29,7 @@ test("settings survive a finished game", async ({ table, request }) => {
   // Ada stands in the study, so the accusation is valid under every accusation rule.
   await applyScenario(request, t.code, { envelope: ENVELOPE, hands: HANDS_2, pawns: { red: room("study") } });
   await ada!.game.accuse("Prof. Purple", "Wrench", "Study");
+  await ada!.game.action("New game").click();
 
   await expect(
     bob!.page.getByRole("region", { name: "Last game" }).getByRole("heading", { name: "Ada wins!" }),

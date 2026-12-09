@@ -102,4 +102,12 @@ describe("Board", () => {
     expect(red.querySelector('[data-highlight="active"]')).not.toBeNull();
     expect(screen.getByRole("img", { name: "Mrs. White – Kitchen" }).querySelector("[data-highlight]")).toBeNull();
   });
+
+  it("animate={false} renders tokens without the move transition", () => {
+    const { rerender } = render(<Board game={makeGame()} me={null} myId="p1" />);
+    expect(screen.getByRole("img", { name: "Ms. Red – corridor" })).toHaveClass("transition-transform");
+    rerender(<Board game={makeGame()} me={null} myId="p1" animate={false} />);
+    expect(screen.getByRole("img", { name: "Ms. Red – corridor" })).not.toHaveClass("transition-transform");
+    expect(screen.getByRole("img", { name: "Rope – Library" })).not.toHaveClass("transition-transform");
+  });
 });

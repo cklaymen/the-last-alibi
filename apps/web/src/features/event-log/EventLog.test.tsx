@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { GameEvent } from "@mystery-game/contracts";
 import { makeGame } from "../game/testFixtures.js";
@@ -43,7 +44,7 @@ describe("EventLog", () => {
     const game = makeGame({ events: cases.map(([event], seq) => ({ seq, event })) });
     render(<EventLog game={game} />);
     const items = within(screen.getByRole("region", { name: "Event log" })).getAllByRole("listitem");
-    expect(items.map((li) => li.textContent)).toEqual(cases.map(([, text]) => text));
+    expect(items.map((li) => li.textContent)).toEqual(cases.map(([, text], i) => `#${i + 1}${text}`));
   });
 
   it("suggested entry shows icons of the three cards", () => {
@@ -53,6 +54,53 @@ describe("EventLog", () => {
     const icons = [...li.querySelectorAll("[data-card-icon]")].map((el) => el.getAttribute("data-card-icon"));
     expect(icons).toEqual(["red", "rope", "kitchen"]);
     expect(li).toHaveTextContent("Alice suggests Ms. Red with the Rope in the Kitchen.");
+  });
+
+  it("entries are numbered", () => {
+    const game = makeGame({ events: cases.slice(0, 3).map(([event], seq) => ({ seq, event })) });
+    render(<EventLog game={game} />);
+    const items = within(screen.getByRole("region", { name: "Event log" })).getAllByRole("listitem");
+    expect(items.map((li) => li.textContent?.slice(0, 2))).toEqual(["#1", "#2", "#3"]);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("replay mode renders step buttons and marks the current step", async () => {
+    const onGoTo = vi.fn();
+    const game = makeGame({ events: cases.slice(0, 4).map(([event], seq) => ({ seq, event })) });
+    render(
+      <EventLog game={game} replay={{ step: 2, onGoTo, shownCards: [null, null, null, null], highlightPlayerId: "p1" }} />,
+    );
+    const log = screen.getByRole("region", { name: "Event log" });
+    const buttons = within(log).getAllByRole("button");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Go to step 1",
+      "Go to step 2",
+      "Go to step 3",
+      "Go to step 4",
+    ]);
+    expect(buttons[1]).toHaveAttribute("aria-current", "step");
+    expect(buttons[0]).not.toHaveAttribute("aria-current");
+    expect(buttons[2]).toHaveAttribute("data-later", "true");
+    expect(buttons[0]).not.toHaveAttribute("data-later");
+    await userEvent.click(buttons[3]!);
+    expect(onGoTo).toHaveBeenCalledWith(4);
+  });
+
+  it("shows the shown card in replay and highlights entries of the selected player", () => {
+    const game = makeGame({
+      events: [
+        { seq: 0, event: { type: "card_shown", playerId: "p3", toPlayerId: "p1" } },
+        { seq: 1, event: { type: "card_shown", playerId: "p3", toPlayerId: "p2" } },
+      ],
+    });
+    render(
+      <EventLog game={game} replay={{ step: 2, onGoTo: vi.fn(), shownCards: ["rope", "hall"], highlightPlayerId: "p1" }} />,
+    );
+    const [first, second] = within(screen.getByRole("region", { name: "Event log" })).getAllByRole("listitem");
+    expect(first).toHaveTextContent("Cleo showed a card to Alice.Rope");
+    expect(second).toHaveTextContent("Hall");
+    expect(first).toHaveAttribute("data-highlight", "true");
+    expect(second).not.toHaveAttribute("data-highlight");
   });
 
   it("describeEvent resolves names and cards", () => {

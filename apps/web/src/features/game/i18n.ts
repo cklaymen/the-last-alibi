@@ -9,6 +9,8 @@ export const gameScreenMessages = defineMessages({
     notebook: "Cards",
     settings: "Room settings",
     watching: "You are watching this game",
+    new_game: "New game",
+    waiting_new_game: "Waiting for the host to start a new game",
   },
   pl: {
     loading: "Wczytywanie gry…",
@@ -18,5 +20,7 @@ export const gameScreenMessages = defineMessages({
     notebook: "Karty",
     settings: "Ustawienia pokoju",
     watching: "Oglądasz tę grę",
+    new_game: "Nowa gra",
+    waiting_new_game: "Czekamy, aż host zacznie nową grę",
   },
 });

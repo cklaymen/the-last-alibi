@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderWithGame, testRoom } from "../../test/renderWithGame.js";
+import { fakeReplay, renderWithGame, testRoom } from "../../test/renderWithGame.js";
 import { LobbyScreen } from "./LobbyScreen.js";
 
 const lobby = {
@@ -89,6 +89,19 @@ describe("LobbyScreen", () => {
     const last2 = screen.getByRole("region", { name: "Last game" });
     expect(within(last2).getByRole("heading", { name: "Alice wins!" })).toBeInTheDocument();
     expect(within(last2).getByText("Last detective standing.")).toBeInTheDocument();
+  });
+
+  it("Review game opens the replay", async () => {
+    const envelope = { suspect: "green", weapon: "rope", room: "hall" } as const;
+    const replay = fakeReplay();
+    renderWithGame(
+      <LobbyScreen />,
+      { room: { ...lobby, lastResult: { winnerId: "p1", winnerName: "Alice", reason: "ACCUSATION", envelope } }, game: null, me: null },
+      replay,
+    );
+    const last = screen.getByRole("region", { name: "Last game" });
+    await userEvent.click(within(last).getByRole("button", { name: "Review game" }));
+    expect(replay.open).toHaveBeenCalled();
   });
 
   it("has no last game region without a result", () => {

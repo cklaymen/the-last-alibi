@@ -1,4 +1,10 @@
-import { errorCodes, type MemberRole, type RoomInfo, type RoomSessionResponse } from "@mystery-game/contracts";
+import {
+  errorCodes,
+  type MemberRole,
+  type ReplayResponse,
+  type RoomInfo,
+  type RoomSessionResponse,
+} from "@mystery-game/contracts";
 import { apiUrl } from "../../config.js";
 
 /** Failed request. `code` is a server ErrorCode, or "connect" for network failures. */
@@ -51,4 +57,9 @@ export const roomsApi = {
    * "ROOM_NOT_FOUND" when the room does not exist.
    */
   info: (roomCode: string) => request<RoomInfo>(`/rooms/${encodeURIComponent(roomCode)}`),
+  /** Last finished game with everything revealed (GET /rooms/:code/replay, any member). */
+  replay: (roomCode: string, token: string) =>
+    request<ReplayResponse>(`/rooms/${encodeURIComponent(roomCode)}/replay`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
 };

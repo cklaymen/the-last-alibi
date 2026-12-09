@@ -8,6 +8,7 @@ import { useT } from "../../shared/i18n/index.js";
 import { gameScreenMessages } from "./i18n.js";
 import { attentionFor } from "./selectors.js";
 import { SpectatorBanner } from "./SpectatorBanner.js";
+import { EndPanel } from "./EndPanel.js";
 
 /** `me` is null for a spectator (no private state). */
 export type ActionSlotProps = { game: PublicGameState; me: PrivateGameState | null; myId: string; send: Send };
@@ -24,6 +25,7 @@ export const actionSlots: readonly ActionSlot[] = [
   SuggestionResult,
   RoomCardPeek,
   SpectatorBanner,
+  EndPanel,
 ];
 
 /** `timerUrgent` overrides the urgency derived from my own running timer. */

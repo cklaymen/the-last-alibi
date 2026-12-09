@@ -39,6 +39,8 @@ type Props = {
   onMove?: (to: Location) => void;
   /** Rendered left of the zoom buttons in the toolbar row (e.g. the players bar). */
   toolbarStart?: ReactNode;
+  /** false = pawns and weapons jump without the move transition (replay jumps). */
+  animate?: boolean;
 };
 
 /** Board corner each passage room touches, and the arrow towards its partner. */
@@ -55,7 +57,7 @@ const WEAPON_R = 7;
 type Token = { kind: "pawn"; id: CharacterId } | { kind: "weapon"; id: WeaponId };
 const sameToken = (a: Token | null, b: Token) => a?.kind === b.kind && a.id === b.id;
 
-export function Board({ game, me, myId, onMove, toolbarStart }: Props) {
+export function Board({ game, me, myId, onMove, toolbarStart, animate = true }: Props) {
   const t = useT(boardMessages);
   const card = useT(cardMessages);
   const { view, svgRef, zoomed, zoomIn, zoomOut, reset, handlers } = useBoardView();
@@ -262,7 +264,7 @@ export function Board({ game, me, myId, onMove, toolbarStart }: Props) {
                 key={weaponId}
                 role="img"
                 aria-label={t("weapon", { weapon: card(weaponId), room: card(roomId) })}
-                className="cursor-pointer transition-transform duration-500 ease-out motion-reduce:transition-none"
+                className={`cursor-pointer ${animate ? "transition-transform duration-500 ease-out motion-reduce:transition-none" : ""}`}
                 style={{ transform: `translate(${point.x}px, ${point.y}px)` }}
                 {...tokenHandlers({ kind: "weapon", id: weaponId }, roomId, point, card(weaponId))}
               >
@@ -307,7 +309,7 @@ export function Board({ game, me, myId, onMove, toolbarStart }: Props) {
                   ? t("pawnInRoom", { character: card(characterId), room: card(location.roomId) })
                   : t("pawnInCorridor", { character: card(characterId) })
               }
-              className="cursor-pointer transition-transform duration-500 ease-out motion-reduce:transition-none"
+              className={`cursor-pointer ${animate ? "transition-transform duration-500 ease-out motion-reduce:transition-none" : ""}`}
               style={{ transform: `translate(${point.x}px, ${point.y}px)` }}
               {...tokenHandlers(
                 { kind: "pawn", id: characterId },

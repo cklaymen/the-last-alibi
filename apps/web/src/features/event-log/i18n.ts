@@ -4,6 +4,7 @@ export const eventLogMessages = defineMessages({
   en: {
     region: "Event log",
     empty: "Nothing has happened yet.",
+    go_to_step: "Go to step {n}",
     game_started: "The game has started. {name} goes first.",
     rolled: "{name} rolled {sum} ({a} + {b}).",
     moved_room: "{name} entered the {room}.",
@@ -24,6 +25,7 @@ export const eventLogMessages = defineMessages({
   pl: {
     region: "Dziennik zdarzeń",
     empty: "Jeszcze nic się nie wydarzyło.",
+    go_to_step: "Przejdź do kroku {n}",
     game_started: "Gra się rozpoczęła. Zaczyna {name}.",
     rolled: "{name} wyrzuca {sum} ({a} + {b}).",
     moved_room: "{name} wchodzi do pokoju: {room}.",
