@@ -151,7 +151,7 @@ describe("presence during a game", () => {
     expect(alice.lastRoom()!.phase).toBe("IN_PROGRESS");
   });
 
-  it("game end returns to the lobby and removes away players", async () => {
+  it("new game after the end returns to the lobby and removes away players", async () => {
     const { code, clients } = await startedRoom(app, ["Alice", "Bob", "Carol"]);
     const [alice, bob, carol] = track(clients) as [Client, Client, Client];
     await applyScenario(app, code, {
@@ -164,6 +164,8 @@ describe("presence during a game", () => {
     await waitFor(() => presenceOf(alice, carol.playerId) === "away");
 
     expect(await alice.send("turn:accuse", ENVELOPE)).toEqual({ ok: true });
+    await waitFor(() => bob.lastRoom()?.phase === "FINISHED");
+    expect(await alice.send("room:new_game")).toEqual({ ok: true });
     await waitFor(() => bob.lastRoom()?.phase === "LOBBY");
     const room = bob.lastRoom()!;
     expect(room.id).not.toBe(oldId);

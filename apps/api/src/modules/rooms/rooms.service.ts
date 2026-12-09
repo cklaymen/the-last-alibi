@@ -1,6 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import type { MemberRole, RoomInfo, RoomSessionResponse } from "@mystery-game/contracts";
+import type {
+  MemberRole,
+  ReplayResponse,
+  RoomInfo,
+  RoomSessionResponse,
+} from "@mystery-game/contracts";
 import {
   createGame,
   gameId,
@@ -59,14 +64,28 @@ export class RoomsService {
   }
 
   public restore(roomCode: string, token: string | undefined): RoomSessionResponse {
+    const { game, playerId, token: valid } = this.authorize(roomCode, token);
+    return { room: this.projector.room(game), session: { playerId, token: valid } };
+  }
+
+  /** Any member (player or spectator) of the room; only for a finished game. */
+  public replay(roomCode: string, token: string | undefined): ReplayResponse {
+    const { game } = this.authorize(roomCode, token);
+    const replay = this.projector.replay(game);
+    if (!replay) throw new AppError("REPLAY_NOT_AVAILABLE");
+    return replay;
+  }
+
+  /** The member behind a session token of this room (UNAUTHORIZED otherwise). */
+  private authorize(
+    roomCode: string,
+    token: string | undefined,
+  ): { game: Game; playerId: PlayerId; token: string } {
     const session = token ? this.sessions.find(token) : undefined;
     if (!session || session.roomCode !== roomCode || !token) throw new AppError("UNAUTHORIZED");
     const game = this.find(roomCode);
     if (!isMember(game, session.playerId)) throw new AppError("UNAUTHORIZED");
-    return {
-      room: this.projector.room(game),
-      session: { playerId: session.playerId, token },
-    };
+    return { game, playerId: session.playerId, token };
   }
 
   private find(roomCode: string): Game {

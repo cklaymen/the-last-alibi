@@ -260,11 +260,11 @@ Spec: section 3 (FINISHED stays, `room:new_game`, host away, replay availability
   - Contracts `replayResponseSchema = { game: publicGameStateSchema, hands: z.record(z.string(), z.array(cardIdSchema)), envelope: tripleSchema, roomCards: z.array({ roomId, cardId }), frames: z.array(replayFrameSchema) }` where `replayFrameSchema = { pawns: [{characterId, location}], weapons: [{weaponId, roomId}], eliminated: string[], shownCardId: cardIdSchema.nullable(), known: z.record(z.string(), z.array(cardIdSchema)) }`. `game` = the projector's public state of the finished game (built from `replaySource`, `status: "FINISHED"`, `timer: null`).
   - Projector: `privateState` keeps returning the player's own view in `FINISHED` (unchanged); clock stops in `FINISHED` (verify `TurnClock.sync`).
 
-- [ ] **Step 1: Write failing tests:** `finished game stays FINISHED until the host starts a new game`; `room:new_game by a non-host is NOT_HOST`; `room:new_game returns everyone to the lobby with characters kept and away players removed`; `nobody can join while FINISHED` (player and spectator → `GAME_NOT_IN_LOBBY`); `replay is REPLAY_NOT_AVAILABLE during a game` (also in a room that has `lastPlay` from a previous game, after the second game started); `replay after the game reveals all hands and frames match events`; `replay stays available in the lobby until the next start`; `spectator can fetch the replay after the game`; `away host on the end screen is replaced by a present player`.
-- [ ] **Step 2: Run** `pnpm --filter @mystery-game/api test -- end-screen` → FAIL.
-- [ ] **Step 3: Implement.** Update existing API/e2e tests that relied on the automatic return to lobby (they now call `room:new_game`, or assert `FINISHED`).
-- [ ] **Step 4: Run** API tests → PASS; `pnpm lint && pnpm typecheck && pnpm test`.
-- [ ] **Step 5: Commit** `feat(api): end screen, new game command and replay endpoint`
+- [x] **Step 1: Write failing tests:** `finished game stays FINISHED until the host starts a new game`; `room:new_game by a non-host is NOT_HOST`; `room:new_game returns everyone to the lobby with characters kept and away players removed`; `nobody can join while FINISHED` (player and spectator → `GAME_NOT_IN_LOBBY`); `replay is REPLAY_NOT_AVAILABLE during a game` (also in a room that has `lastPlay` from a previous game, after the second game started); `replay after the game reveals all hands and frames match events`; `replay stays available in the lobby until the next start`; `spectator can fetch the replay after the game`; `away host on the end screen is replaced by a present player`.
+- [x] **Step 2: Run** `pnpm --filter @mystery-game/api test -- end-screen` → FAIL.
+- [x] **Step 3: Implement.** Update existing API/e2e tests that relied on the automatic return to lobby (they now call `room:new_game`, or assert `FINISHED`).
+- [x] **Step 4: Run** API tests → PASS; `pnpm lint && pnpm typecheck && pnpm test`.
+- [x] **Step 5: Commit** `feat(api): end screen, new game command and replay endpoint`
 
 ## Task C3: Web – end screen, numbered log, replay mode
 

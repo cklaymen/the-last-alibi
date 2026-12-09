@@ -2,13 +2,12 @@ import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import {
   autoDisprove,
-  gameId,
   isMember,
   isSpectator,
   removePlayer,
+  reassignHost,
   removeSpectator,
   resolveAway,
-  returnToLobby,
   timeOutTurn,
   type Game,
   type PlayerId,
@@ -31,7 +30,7 @@ import { DiceQueue, RNG_FACTORY, type RngFactory } from "./rng.js";
 
 /**
  * Orchestrates every change of a room: load → validate → domain → settle
- * (away rules, auto return to lobby) → save → publish. Also reacts to
+ * (away rules, host on the end screen, away players leave the lobby) → save → publish. Also reacts to
  * presence changes (socket connect/disconnect, grace expiry).
  */
 @Injectable()
@@ -81,7 +80,7 @@ export class GameService {
     handler.afterCommit?.(payload, effects);
   }
 
-  /** Applies the away rules / auto return to lobby, then saves and broadcasts. */
+  /** Applies the away rules, then saves and broadcasts. */
   public commit(game: Game): void {
     const { game: settled, removed } = this.settle(game);
     if (settled.players.length === 0 && settled.spectators.length === 0) {
@@ -147,16 +146,18 @@ export class GameService {
     if (this.presence.markAway(roomCode, playerId)) this.commit(game);
   }
 
-  /** resolveAway → (FINISHED) returnToLobby → remove away players. Pure apart from id/rng. */
+  /**
+   * IN_PROGRESS: resolveAway. FINISHED: an away host is replaced. LOBBY (e.g. after
+   * room:new_game): away players are removed. Pure apart from the rng.
+   */
   private settle(game: Game): { game: Game; removed: PlayerId[] } {
     const away = this.presence.away(game.roomCode);
-    let current = away.length > 0 ? resolveAway(game, away, this.deps.newRng()) : game;
     const removed: PlayerId[] = [];
-    if (current.phase !== "FINISHED") return { game: current, removed };
+    if (away.length === 0) return { game, removed };
+    if (game.phase === "IN_PROGRESS") return { game: resolveAway(game, away, this.deps.newRng()), removed };
+    if (game.phase === "FINISHED") return { game: reassignHost(game, away), removed };
 
-    const back = returnToLobby(current, gameId(this.deps.newId()));
-    if (!back.ok) return { game: current, removed };
-    current = back.game;
+    let current = game;
     for (const id of away) {
       const result = removePlayer(current, id);
       if (!result.ok) continue;

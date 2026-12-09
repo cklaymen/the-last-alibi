@@ -29,7 +29,7 @@ describe("end screen", () => {
 
   it("returnToLobby keeps lastPlay and startGame clears it", () => {
     const done = finished();
-    const lobby = unwrap(returnToLobby(done, gameId("g2")));
+    const lobby = unwrap(returnToLobby(done, done.hostId, gameId("g2")));
     expect(lobby.lastPlay).toEqual({ play: done.play, players: done.players });
     const again = unwrap(startGame(lobby, lobby.hostId, () => 0));
     expect(again.lastPlay).toBeNull();
@@ -40,7 +40,7 @@ describe("end screen", () => {
     expect(replaySource(started(["red", "white"]))).toBeNull();
     const done = finished();
     expect(replaySource(done)).toEqual({ play: done.play, players: done.players });
-    const lobby = unwrap(returnToLobby(done, gameId("g2")));
+    const lobby = unwrap(returnToLobby(done, done.hostId, gameId("g2")));
     expect(replaySource(lobby)).toEqual(lobby.lastPlay);
     const next = unwrap(startGame({ ...lobby }, lobby.hostId, () => 0));
     expect(replaySource(next)).toBeNull();

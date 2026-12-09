@@ -21,7 +21,7 @@ import type { UpdateSettingsRequest } from "./settings/index.js";
  * Socket.IO event names. Identity comes from the handshake (`auth: { token }`);
  * on connect the server joins the socket to its room and immediately emits
  * `room:state` and – if a game exists – `game:state` + `game:private`.
- * When a game ends the room returns to LOBBY right away (`room.lastResult`).
+ * When a game ends the room stays FINISHED until the host sends `room:new_game`.
  */
 export const ClientEvents = {
   chooseCharacter: "room:choose_character",

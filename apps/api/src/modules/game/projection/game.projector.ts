@@ -1,9 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
   availableActions,
+  buildReplay,
   characterIds,
   matchingCards,
   reachableFor,
+  replaySource,
   roomIds,
   visibleRoomCards,
   weaponIds,
@@ -17,6 +19,7 @@ import {
 import type {
   PrivateGameState,
   PublicGameState,
+  ReplayResponse,
   RoomSummary,
 } from "@mystery-game/contracts";
 import { PresenceRegistry } from "../../presence/index.js";
@@ -161,6 +164,37 @@ export class GameProjector {
       envelope: this.isEliminated(play, playerId) ? copyTriple(play.envelope) : null,
       // Only cards in rooms this player's pawn has stood in.
       roomCards: visibleRoomCards(game, playerId),
+    };
+  }
+
+  /**
+   * The last finished game with everything revealed (FINISHED, or LOBBY before
+   * the next start); null otherwise. The only exception to the privacy rules.
+   */
+  public replay(game: Game): ReplayResponse | null {
+    const source = replaySource(game);
+    if (!source) return null;
+    const finished: Game = { ...game, phase: "FINISHED", play: source.play, players: source.players };
+    const publicState = this.publicState(finished);
+    if (!publicState) return null;
+    const { hands, envelope, roomCards, frames } = buildReplay(source);
+    return {
+      game: publicState,
+      hands: Object.fromEntries(Object.entries(hands).map(([id, cards]) => [id, [...cards]])),
+      envelope: copyTriple(envelope),
+      roomCards: roomIds.flatMap((roomId) => {
+        const cardId = roomCards[roomId];
+        return cardId ? [{ roomId, cardId }] : [];
+      }),
+      frames: frames.map((f) => ({
+        pawns: characterIds.map((characterId) => ({ characterId, location: copyLocation(f.pawns[characterId]) })),
+        weapons: weaponIds.map((weaponId) => ({ weaponId, roomId: f.weapons[weaponId] })),
+        eliminated: [...f.eliminated],
+        activePlayerId: f.activePlayerId,
+        lastRoll: f.lastRoll ? [f.lastRoll[0], f.lastRoll[1]] : null,
+        shownCardId: f.shownCardId,
+        known: Object.fromEntries(Object.entries(f.known).map(([id, cards]) => [id, [...cards]])),
+      })),
     };
   }
 

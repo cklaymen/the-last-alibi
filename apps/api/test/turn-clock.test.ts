@@ -181,12 +181,13 @@ describe("turn time limit", () => {
   it("timer cleared when the game finishes", async () => {
     const { alice, carol } = await threePlayers();
     expect(await alice.send("turn:accuse", ENVELOPE)).toEqual({ ok: true });
-    await waitFor(() => carol.lastRoom()?.phase === "LOBBY");
+    await waitFor(() => carol.lastRoom()?.phase === "FINISHED");
+    expect(carol.lastPublic()?.timer).toBeNull();
     // Let the throttled public room list broadcast fire; only turn timers could remain.
     time.advance(PUBLIC_ROOMS_THROTTLE_MS);
     expect(time.pending()).toBe(0);
     await advance(10 * 60_000);
-    expect(carol.lastRoom()?.phase).toBe("LOBBY");
+    expect(carol.lastRoom()?.phase).toBe("FINISHED");
   });
 
   it("test API timeLimitsMs overrides the limits", async () => {

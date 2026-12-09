@@ -23,6 +23,9 @@ export function applyScenario(game: Game, scenario: Scenario): Game {
     Object.entries(scenario.settings ?? {}).filter(([, v]) => v !== undefined),
   );
 
+  const pawns = { ...play.pawns, ...scenario.pawns };
+  const weapons = { ...play.weapons, ...scenario.weapons };
+
   return {
     ...game,
     settings: { ...game.settings, ...settingsPatch },
@@ -31,8 +34,8 @@ export function applyScenario(game: Game, scenario: Scenario): Game {
       envelope: scenario.envelope ?? play.envelope,
       hands,
       summonedTo,
-      pawns: { ...play.pawns, ...scenario.pawns },
-      weapons: { ...play.weapons, ...scenario.weapons },
+      pawns,
+      weapons,
       roomCards: scenario.roomCards ?? play.roomCards,
       turn: active
         ? {
@@ -45,6 +48,8 @@ export function applyScenario(game: Game, scenario: Scenario): Game {
             pendingSuggestion: null,
           }
         : play.turn,
+      // The replay starts from the state after the scenario.
+      initial: { pawns, weapons },
     },
   };
 }

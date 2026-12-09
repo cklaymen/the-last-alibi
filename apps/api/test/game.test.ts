@@ -121,7 +121,7 @@ function valuesOfKey(value: unknown, key: string, out: unknown[] = []): unknown[
   return out;
 }
 
-describe("suggestion, disprove, accusation, return to lobby (privacy)", () => {
+describe("suggestion, disprove, accusation, new game (privacy)", () => {
   it("never leaks the envelope, other hands or reveals", async () => {
     const { code, clients } = await startedRoom(app, ["Alice", "Bob", "Carol"]);
     const [alice, bob, carol] = track(clients) as [Client, Client, Client];
@@ -177,9 +177,12 @@ describe("suggestion, disprove, accusation, return to lobby (privacy)", () => {
       expect(valuesOfKey(e.payload, "matchingCards")).toEqual([]);
     }
 
-    // ── correct accusation → straight back to LOBBY with lastResult and a new id ──
+    // ── correct accusation → FINISHED; room:new_game → LOBBY with lastResult and a new id ──
     const oldId = carol.lastRoom()!.id;
     expect(await alice.send("turn:accuse", ENVELOPE)).toEqual({ ok: true });
+    await waitFor(() => carol.lastPublic()?.status === "FINISHED");
+    expect(carol.lastPublic()!.envelope).toEqual(ENVELOPE);
+    expect(await alice.send("room:new_game")).toEqual({ ok: true });
     await waitFor(() => carol.lastRoom()?.phase === "LOBBY");
     const room = carol.lastRoom()!;
     expect(room.id).not.toBe(oldId);
@@ -191,8 +194,9 @@ describe("suggestion, disprove, accusation, return to lobby (privacy)", () => {
     });
     expect(room.players.map((p) => p.characterId)).toEqual(["red", "yellow", "white"]);
     expect(room.players.map((p) => p.presence)).toEqual(["online", "online", "online"]);
-    // No game:state after the lobby return; the envelope only via lastResult.
-    for (const e of carol.events) if (e.event === "game:state") expect(e.payload.envelope).toBeNull();
+    // The envelope is public only in the FINISHED game:state (and in lastResult).
+    for (const e of carol.events)
+      if (e.event === "game:state" && e.payload.status !== "FINISHED") expect(e.payload.envelope).toBeNull();
     expect(await alice.send("room:start")).toEqual({ ok: true });
     await waitFor(() => carol.lastPublic()?.gameId === carol.lastRoom()?.id);
   });

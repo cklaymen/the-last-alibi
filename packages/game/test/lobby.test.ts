@@ -100,11 +100,13 @@ describe("lobby", () => {
 
   it("returnToLobby: a finished game goes back to the lobby with the last result", () => {
     const s = started(["red", "blue"]);
-    expect(codeOf(returnToLobby(s, gameId("g2")))).toBe("GAME_NOT_FINISHED");
+    expect(codeOf(returnToLobby(s, s.hostId, gameId("g2")))).toBe("GAME_NOT_FINISHED");
     const envelope = s.play!.envelope;
     const inRoom = withState(s, { pawns: { red: room("kitchen") } });
     const finished = unwrap(makeAccusation(inRoom, pid("red"), envelope));
-    const r = unwrap(returnToLobby(finished, gameId("g2")));
+    const guest = finished.players.find((p) => p.id !== finished.hostId)!.id;
+    expect(codeOf(returnToLobby(finished, guest, gameId("g2")))).toBe("NOT_HOST");
+    const r = unwrap(returnToLobby(finished, finished.hostId, gameId("g2")));
     expect(r.id).toBe("g2");
     expect(r.phase).toBe("LOBBY");
     expect(r.play).toBeNull();

@@ -13,6 +13,7 @@ import {
   createRoomSchema,
   joinRoomSchema,
   roomCodeSchema,
+  type ReplayResponse,
   type RoomInfo,
   type RoomSessionResponse,
 } from "@mystery-game/contracts";
@@ -53,5 +54,14 @@ export class RoomsController {
   ): RoomSessionResponse {
     const roomCode = parseOrThrow(roomCodeSchema, code);
     return this.rooms.restore(roomCode, bearerToken(authorization));
+  }
+
+  @Get(":code/replay")
+  public replay(
+    @Param("code") code: string,
+    @Headers("authorization") authorization: string | undefined,
+  ): ReplayResponse {
+    const roomCode = parseOrThrow(roomCodeSchema, code);
+    return this.rooms.replay(roomCode, bearerToken(authorization));
   }
 }

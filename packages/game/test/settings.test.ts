@@ -107,7 +107,7 @@ describe("room settings", () => {
     const s = unwrap(startGame(lobby, lobby.hostId, constRng(0)));
     const inRoom = withState(s, { pawns: { red: room("kitchen") } });
     const finished = unwrap(makeAccusation(inRoom, pid("red"), s.play!.envelope));
-    const r = unwrap(returnToLobby(finished, gameId("g2")));
+    const r = unwrap(returnToLobby(finished, finished.hostId, gameId("g2")));
     expect(r.settings).toEqual({ ...DEFAULT_ROOM_SETTINGS, roomCards: 3 });
   });
 

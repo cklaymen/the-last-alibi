@@ -33,11 +33,11 @@ export const actionIdSchema = z.enum([
   "disprove",
 ]);
 
-const dice = z.tuple([z.number().int(), z.number().int()]);
+export const diceSchema = z.tuple([z.number().int(), z.number().int()]);
 
 export const gameEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("game_started"), firstPlayerId: z.string() }),
-  z.object({ type: z.literal("rolled"), playerId: z.string(), dice }),
+  z.object({ type: z.literal("rolled"), playerId: z.string(), dice: diceSchema }),
   z.object({ type: z.literal("moved"), playerId: z.string(), to: locationSchema }),
   z.object({
     type: z.literal("passage_used"),
@@ -94,7 +94,7 @@ export const publicGameStateSchema = z.object({
   turnOrder: z.array(z.string()),
   turn: z.object({
     playerId: z.string(),
-    dice: dice.nullable(),
+    dice: diceSchema.nullable(),
     hasMoved: z.boolean(),
     pendingSuggestion: z
       .object({

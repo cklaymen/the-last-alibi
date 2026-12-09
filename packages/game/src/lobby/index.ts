@@ -180,10 +180,11 @@ export function kickPlayer(game: Game, byPlayerId: PlayerId, targetId: PlayerId)
 /**
  * A FINISHED game goes back to the LOBBY of the same room: same players and
  * characters, new game id, `lastResult` keeps winner + envelope, `lastPlay`
- * keeps the finished game for the replay until the next start.
- * GAME_NOT_FINISHED
+ * keeps the finished game for the replay until the next start. Host only.
+ * NOT_HOST | GAME_NOT_FINISHED
  */
-export function returnToLobby(game: Game, newId: GameId): GameResult {
+export function returnToLobby(game: Game, byPlayerId: PlayerId, newId: GameId): GameResult {
+  if (byPlayerId !== game.hostId) return fail("NOT_HOST");
   if (game.phase !== "FINISHED" || !game.play?.winner) return fail("GAME_NOT_FINISHED");
   const { winner, envelope } = game.play;
   return ok({

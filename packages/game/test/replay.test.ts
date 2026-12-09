@@ -131,4 +131,26 @@ describe("buildReplay", () => {
     expect(frames[12]?.eliminated).toEqual([white]);
     expect(frames.at(-1)?.eliminated).toEqual([white]);
   });
+
+  it("frames carry the active player and the roll of the current turn", () => {
+    const frames = replayOf(finished()).frames;
+    expect(frames[0]?.activePlayerId).toBeNull();
+    expect(frames[1]?.activePlayerId).toBe(red);
+    expect(frames[4]?.activePlayerId).toBe(red);
+    expect(frames[5]?.activePlayerId).toBe(yellow); // after turn_ended
+    expect(frames[11]?.activePlayerId).toBe(white);
+    expect(frames[13]?.activePlayerId).toBe(red); // white eliminated, wraps to red
+
+    let g = unwrap(rollDice(started(["red", "white"]), red, diceRng(3, 4)));
+    const to = reachableFor(g, red)[0];
+    if (!to) throw new Error("no reachable location");
+    g = unwrap(movePawn(g, red, to));
+    g = unwrap(endTurn(g, red));
+    const rolled = replayOf(g).frames;
+    expect(rolled[1]?.lastRoll).toBeNull();
+    expect(rolled[2]?.lastRoll).toEqual([3, 4]);
+    expect(rolled[3]?.lastRoll).toEqual([3, 4]);
+    expect(rolled[4]?.lastRoll).toBeNull();
+    expect(rolled[4]?.activePlayerId).toBe(white);
+  });
 });

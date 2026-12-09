@@ -1,3 +1,4 @@
+import { nextPlayer } from "../shared/play.js";
 import {
   characterIds,
   roomIds,
@@ -19,6 +20,10 @@ export interface ReplayFrame {
   readonly pawns: Record<CharacterId, Location>;
   readonly weapons: Record<WeaponId, RoomId>;
   readonly eliminated: PlayerId[];
+  /** Player whose turn it is after this step; null before `game_started`. */
+  readonly activePlayerId: PlayerId | null;
+  /** Dice rolled in the current turn so far; null until rolled (reset when the turn passes). */
+  readonly lastRoll: readonly [number, number] | null;
   /** Card shown in this step (only on `card_shown` frames), else null. */
   readonly shownCardId: CardId | null;
   /** Per player: cards they knew at this step (own hand, cards shown to them, peeked room cards). */
@@ -69,12 +74,31 @@ export function buildReplay(source: FinishedPlay): Replay {
   };
 
   const step = (prev: ReplayFrame, event: GameEvent): ReplayFrame => {
-    const next = { pawns: prev.pawns, weapons: prev.weapons, eliminated: prev.eliminated, shownCardId: null as CardId | null };
+    const next = {
+      pawns: prev.pawns,
+      weapons: prev.weapons,
+      eliminated: prev.eliminated,
+      activePlayerId: prev.activePlayerId,
+      lastRoll: prev.lastRoll,
+      shownCardId: null as CardId | null,
+    };
     const movePawn = (playerId: PlayerId, to: Location) => {
       const c = characterOf(playerId);
       if (c) next.pawns = { ...next.pawns, [c]: to };
     };
     switch (event.type) {
+      case "game_started":
+        next.activePlayerId = event.firstPlayerId;
+        break;
+      case "rolled":
+        next.lastRoll = event.dice;
+        break;
+      case "turn_ended":
+      case "turn_skipped":
+      case "turn_timed_out":
+        next.activePlayerId = nextPlayer({ ...play, eliminated: next.eliminated }, event.playerId);
+        next.lastRoll = null;
+        break;
       case "moved":
         movePawn(event.playerId, event.to);
         break;
@@ -106,6 +130,8 @@ export function buildReplay(source: FinishedPlay): Replay {
     pawns: { ...play.initial.pawns },
     weapons: { ...play.initial.weapons },
     eliminated: [],
+    activePlayerId: null,
+    lastRoll: null,
     shownCardId: null,
   });
   const frames = [first];

@@ -7,3 +7,4 @@ export * from "./public-rooms/index.js";
 export * from "./game/index.js";
 export * from "./testing/index.js";
 export * from "./events.js";
+export * from "./replay/index.js";
