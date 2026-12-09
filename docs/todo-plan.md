@@ -118,7 +118,7 @@ Spec: section 1 (join, role change, removal, privacy, presence).
   - Projector: `room()` emits `spectators` (id, name, presence); `privateState()` returns `null` for non-players (check `play.turnOrder.includes(playerId)`); publisher sends `game:private` only to players (unchanged loop over `game.players`).
   - Room deletion when `players.length === 0 && spectators.length === 0`.
 
-- [ ] **Step 1: Write failing API tests** (`apps/api/test/spectators.test.ts`):
+- [x] **Step 1: Write failing API tests** (`apps/api/test/spectators.test.ts`):
   - `spectator joins over HTTP and appears in room:state spectators`
   - `spectator socket never receives game:private during a game` (start a 2-player game with a spectator; collect every event on the spectator socket for a roll + suggestion + disprove; assert no `game:private`, and no `hand`/`cardId`/`roomCards` keys anywhere in received payloads)
   - `player who switched to spectator gets no game:private in the next game`
@@ -129,10 +129,10 @@ Spec: section 1 (join, role change, removal, privacy, presence).
   - `disconnected spectator is removed after grace during a game` (fake timer as in `presence.test.ts`)
   - `host kicks a spectator during a game` (spectator socket gets `room:kicked`)
   - in `rooms.test.ts`: `GET /rooms/:code returns maxPlayers and allowSpectators`.
-- [ ] **Step 2: Run** `pnpm --filter @mystery-game/api test -- spectators rooms` → FAIL.
-- [ ] **Step 3: Implement** the interfaces above (set-role handler appended to `commands/index.ts`).
-- [ ] **Step 4: Run** API tests → PASS; then `pnpm lint && pnpm typecheck && pnpm test`.
-- [ ] **Step 5: Commit** `feat(api): spectators – join, role change, presence and privacy`
+- [x] **Step 2: Run** `pnpm --filter @mystery-game/api test -- spectators rooms` → FAIL.
+- [x] **Step 3: Implement** the interfaces above (set-role handler appended to `commands/index.ts`).
+- [x] **Step 4: Run** API tests → PASS; then `pnpm lint && pnpm typecheck && pnpm test`.
+- [x] **Step 5: Commit** `feat(api): spectators – join, role change, presence and privacy`
 
 ## Task A3: Web – room settings group, roles in the lobby, spectator view
 

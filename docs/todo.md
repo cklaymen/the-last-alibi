@@ -29,9 +29,9 @@ Otwarty backlog / wymagania bieżącej partii prac. Cykl życia (todo → plan �
 - [ ] **Zmiana roli – tylko w lobby:** nowa komenda (np. `room:set_role { role }`). Gracz → widz zwalnia postać. Widz → gracz tylko przy wolnym miejscu (`GAME_FULL`). W trakcie gry i na ekranie końca gry – `GAME_NOT_IN_LOBBY`. Lobby pokazuje przełącznik „Gram / Oglądam” dla mnie i listę widzów pod listą graczy.
 - [ ] **Host a widz:** host może być widzem (zarządza pokojem, nie musi grać). Start gry wymaga ≥ 2 graczy z postaciami – widzowie się nie liczą. Gdy host opuszcza pokój, hostem zostaje następny **gracz**, a gdy graczy brak – następny widz. _(Decyzja projektowa – do potwierdzenia przy przeglądzie.)_
 - [ ] **Usuwanie:** host może usunąć widza **w każdej fazie** (ochrona przed trollami); graczy – jak dziś, tylko w lobby.
-- [ ] **Widz w trakcie gry widzi wyłącznie stan publiczny:** dostaje `room:state` i `game:state`, **nigdy** `game:private` (brak ręki, kart pokazanych, kart w pokojach, `reachable`). Test API: socket widza nie otrzymuje żadnych prywatnych danych (jak przy innych danych prywatnych). Komendy gry od widza → nowy kod (np. `NOT_A_PLAYER`).
+- [x] **Widz w trakcie gry widzi wyłącznie stan publiczny:** dostaje `room:state` i `game:state`, **nigdy** `game:private` (brak ręki, kart pokazanych, kart w pokojach, `reachable`). Test API: socket widza nie otrzymuje żadnych prywatnych danych (jak przy innych danych prywatnych). Komendy gry od widza → nowy kod (np. `NOT_A_PLAYER`).
 - [ ] **UI widza w grze:** baner „Oglądasz grę” w sekcji akcji (bez przycisków, bez podświetlenia „twoja kolej”), plansza, gracze, dziennik, ustawienia. Sekcja „Karty” (notatnik) ukryta – widz nie ma ręki ani notatek.
-- [ ] **Obecność widza:** jak gracz w lobby – po okresie łaski (`PRESENCE_GRACE_MS`) rozłączony widz jest usuwany z pokoju (w każdej fazie). Widz nie wpływa na tury ani timery.
+- [x] **Obecność widza:** jak gracz w lobby – po okresie łaski (`PRESENCE_GRACE_MS`) rozłączony widz jest usuwany z pokoju (w każdej fazie). Widz nie wpływa na tury ani timery.
 - [x] **Limit widzów:** stała w domenie (np. `MAX_SPECTATORS = 20`); powyżej – `GAME_FULL` (lub osobny kod).
 
 ### 2. Lista publicznych pokoi

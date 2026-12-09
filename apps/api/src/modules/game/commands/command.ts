@@ -21,6 +21,8 @@ export type CommandEvent = keyof ClientToServerEvents;
 export interface CommandHandler<S extends z.ZodType = z.ZodType> {
   readonly event: CommandEvent;
   readonly schema: S;
+  /** Spectators may send this command too (otherwise NOT_A_PLAYER). */
+  readonly allowSpectator?: true;
   execute(game: Game, playerId: PlayerId, payload: z.output<S>, deps: CommandDeps): GameResult;
   /** Runs after a successful, committed `execute`. */
   afterCommit?(payload: z.output<S>, effects: CommandEffects): void;

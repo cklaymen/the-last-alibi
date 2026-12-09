@@ -1,9 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import type { RoomSessionResponse } from "@mystery-game/contracts";
+import type { MemberRole, RoomInfo, RoomSessionResponse } from "@mystery-game/contracts";
 import {
   createGame,
   gameId,
+  isMember,
+  joinAsSpectator,
   joinGame,
   playerId as toPlayerId,
   roomCode as toRoomCode,
@@ -13,13 +15,6 @@ import {
 import { AppError } from "../../shared/app-error.js";
 import { GAME_REPOSITORY, GameProjector, GameService, type GameRepository } from "../game/index.js";
 import { SESSION_REPOSITORY, type SessionRepository } from "../session/index.js";
-
-/** Public info about a room (GET /rooms/:code), e.g. for the join-by-link screen. */
-export interface RoomInfo {
-  code: string;
-  phase: Game["phase"];
-  playerCount: number;
-}
 
 @Injectable()
 export class RoomsService {
@@ -42,27 +37,32 @@ export class RoomsService {
     return this.response(game, hostId);
   }
 
-  public join(playerName: string, roomCode: string): RoomSessionResponse {
+  public join(playerName: string, roomCode: string, role: MemberRole): RoomSessionResponse {
     const game = this.find(roomCode);
-    const name = playerName.trim();
-    const id = toPlayerId(randomUUID());
-    const result = joinGame(game, { id, name });
+    const member = { id: toPlayerId(randomUUID()), name: playerName.trim() };
+    const result = role === "spectator" ? joinAsSpectator(game, member) : joinGame(game, member);
     if (!result.ok) throw new AppError(result.code);
     this.gameService.commit(result.game);
-    this.gameService.playerJoined(game.roomCode, id);
-    return this.response(result.game, id);
+    this.gameService.playerJoined(game.roomCode, member.id);
+    return this.response(result.game, member.id);
   }
 
   public info(roomCode: string): RoomInfo {
     const game = this.find(roomCode);
-    return { code: game.roomCode, phase: game.phase, playerCount: game.players.length };
+    return {
+      code: game.roomCode,
+      phase: game.phase,
+      playerCount: game.players.length,
+      maxPlayers: game.maxPlayers,
+      allowSpectators: game.settings.allowSpectators,
+    };
   }
 
   public restore(roomCode: string, token: string | undefined): RoomSessionResponse {
     const session = token ? this.sessions.find(token) : undefined;
     if (!session || session.roomCode !== roomCode || !token) throw new AppError("UNAUTHORIZED");
     const game = this.find(roomCode);
-    if (!game.players.some((p) => p.id === session.playerId)) throw new AppError("UNAUTHORIZED");
+    if (!isMember(game, session.playerId)) throw new AppError("UNAUTHORIZED");
     return {
       room: this.projector.room(game),
       session: { playerId: session.playerId, token },

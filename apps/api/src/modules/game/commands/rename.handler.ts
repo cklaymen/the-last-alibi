@@ -4,6 +4,7 @@ import { defineCommand } from "./command.js";
 
 export const renameHandler = defineCommand({
   event: "room:rename",
+  allowSpectator: true,
   schema: renamePlayerSchema,
   execute: (game, playerId, { name }) => renamePlayer(game, playerId, name),
 });

@@ -66,8 +66,11 @@ export class GameProjector {
         ...(p.characterId !== undefined ? { characterId: p.characterId } : {}),
         presence: this.presence.status(game.roomCode, p.id),
       })),
-      // Filled in by the API spectators task (A2).
-      spectators: [],
+      spectators: game.spectators.map((s) => ({
+        id: s.id,
+        name: s.name,
+        presence: this.presence.status(game.roomCode, s.id),
+      })),
       lastResult: last
         ? {
             winnerId: last.winnerId,
@@ -134,7 +137,8 @@ export class GameProjector {
 
   public privateState(game: Game, playerId: PlayerId): PrivateGameState | null {
     const play = game.play;
-    if (!play || game.phase === "LOBBY") return null;
+    // Spectators (incl. players who switched role) never get private state.
+    if (!play || game.phase === "LOBBY" || !play.turnOrder.includes(playerId)) return null;
     const hand = [...(play.hands[playerId] ?? [])];
     const pending = play.turn.pendingSuggestion;
     return {

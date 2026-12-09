@@ -4,6 +4,7 @@ import { defineCommand } from "./command.js";
 
 export const settingsHandler = defineCommand({
   event: "room:settings",
+  allowSpectator: true,
   schema: updateSettingsSchema,
   execute: (game, playerId, payload) => {
     // Drop absent fields so they keep their current value.

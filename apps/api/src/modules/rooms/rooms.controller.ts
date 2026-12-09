@@ -13,12 +13,13 @@ import {
   createRoomSchema,
   joinRoomSchema,
   roomCodeSchema,
+  type RoomInfo,
   type RoomSessionResponse,
 } from "@mystery-game/contracts";
 import { AppError } from "../../shared/app-error.js";
 import { parseOrThrow } from "../../shared/validation.js";
 import { bearerToken } from "../session/index.js";
-import { RoomsService, type RoomInfo } from "./rooms.service.js";
+import { RoomsService } from "./rooms.service.js";
 
 @Controller("rooms")
 export class RoomsController {
@@ -33,8 +34,8 @@ export class RoomsController {
   @Post("join")
   @HttpCode(HttpStatus.OK)
   public join(@Body() body: unknown): RoomSessionResponse {
-    const { playerName, roomCode } = parseOrThrow(joinRoomSchema, body);
-    return this.rooms.join(playerName, roomCode);
+    const { playerName, roomCode, role } = parseOrThrow(joinRoomSchema, body);
+    return this.rooms.join(playerName, roomCode, role);
   }
 
   @Get(":code")

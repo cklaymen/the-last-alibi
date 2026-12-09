@@ -11,6 +11,7 @@ import { rollHandler } from "./roll.handler.js";
 import { startHandler } from "./start.handler.js";
 import { suggestHandler } from "./suggest.handler.js";
 import { settingsHandler } from "./settings.handler.js";
+import { setRoleHandler } from "./set-role.handler.js";
 
 export type { CommandDeps, CommandEffects, CommandHandler } from "./command.js";
 
@@ -28,4 +29,5 @@ export const commandHandlers: readonly CommandHandler[] = [
   accuseHandler,
   endTurnHandler,
   settingsHandler,
+  setRoleHandler,
 ];

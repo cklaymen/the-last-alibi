@@ -30,12 +30,12 @@ const track = (clients: Client[]): Client[] => {
 };
 
 describe("GET /rooms/:code", () => {
-  it("returns code, phase and player count", async () => {
+  it("GET /rooms/:code returns maxPlayers and allowSpectators", async () => {
     const { code, clients } = await createRoom(app, ["Alice", "Bob"]);
     track(clients);
     expect(await http(app, "GET", `/rooms/${code}`)).toEqual({
       status: 200,
-      body: { code, phase: "LOBBY", playerCount: 2 },
+      body: { code, phase: "LOBBY", playerCount: 2, maxPlayers: 6, allowSpectators: true },
     });
   });
 

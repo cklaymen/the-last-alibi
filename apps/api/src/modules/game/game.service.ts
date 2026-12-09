@@ -3,7 +3,10 @@ import { Inject, Injectable } from "@nestjs/common";
 import {
   autoDisprove,
   gameId,
+  isMember,
+  isSpectator,
   removePlayer,
+  removeSpectator,
   resolveAway,
   returnToLobby,
   timeOutTurn,
@@ -55,8 +58,10 @@ export class GameService {
     return game;
   }
 
-  public hasPlayer(roomCode: string, playerId: string): boolean {
-    return this.games.get(roomCode)?.players.some((p) => p.id === playerId) ?? false;
+  /** Players and spectators. */
+  public hasMember(roomCode: string, playerId: PlayerId): boolean {
+    const game = this.games.get(roomCode);
+    return game ? isMember(game, playerId) : false;
   }
 
   public execute(
@@ -66,9 +71,12 @@ export class GameService {
     rawPayload: unknown,
   ): void {
     const payload = parseOrThrow(handler.schema, rawPayload);
-    const result = handler.execute(this.load(roomCode), playerId, payload, this.deps);
+    const game = this.load(roomCode);
+    if (!handler.allowSpectator && isSpectator(game, playerId)) throw new AppError("NOT_A_PLAYER");
+    const result = handler.execute(game, playerId, payload, this.deps);
     if (!result.ok) throw new AppError(result.code);
-    this.commit(result.game);
+    // Unchanged game (e.g. same role again): nothing to broadcast.
+    if (result.game !== game) this.commit(result.game);
     const effects: CommandEffects = { expel: (id) => this.expel(roomCode, id) };
     handler.afterCommit?.(payload, effects);
   }
@@ -76,7 +84,7 @@ export class GameService {
   /** Applies the away rules / auto return to lobby, then saves and broadcasts. */
   public commit(game: Game): void {
     const { game: settled, removed } = this.settle(game);
-    if (settled.players.length === 0) {
+    if (settled.players.length === 0 && settled.spectators.length === 0) {
       this.deleteRoom(settled.roomCode);
       return;
     }
@@ -99,7 +107,7 @@ export class GameService {
     if (result.ok) this.commit(result.game);
   }
 
-  /** A player was created over HTTP: they get the grace period to connect. */
+  /** A member (player or spectator) was created over HTTP: they get the grace period to connect. */
   public playerJoined(roomCode: string, playerId: PlayerId): void {
     this.presence.expect(roomCode, playerId, () => this.graceExpired(roomCode, playerId));
   }
@@ -112,8 +120,8 @@ export class GameService {
 
   public socketDisconnected(roomCode: string, playerId: PlayerId): void {
     const game = this.games.get(roomCode);
-    // Removed / kicked players (or deleted rooms) are already forgotten.
-    if (!game || !game.players.some((p) => p.id === playerId)) return;
+    // Removed / kicked members (or deleted rooms) are already forgotten.
+    if (!game || !isMember(game, playerId)) return;
     const changed = this.presence.disconnected(roomCode, playerId, () =>
       this.graceExpired(roomCode, playerId),
     );
@@ -122,12 +130,15 @@ export class GameService {
 
   private graceExpired(roomCode: string, playerId: PlayerId): void {
     const game = this.games.get(roomCode);
-    if (!game || !game.players.some((p) => p.id === playerId)) {
+    if (!game || !isMember(game, playerId)) {
       this.presence.forget(roomCode, playerId);
       return;
     }
-    if (game.phase === "LOBBY") {
-      const result = removePlayer(game, playerId);
+    // Spectators leave in every phase; players only in the lobby (else they become away).
+    if (isSpectator(game, playerId) || game.phase === "LOBBY") {
+      const result = isSpectator(game, playerId)
+        ? removeSpectator(game, playerId)
+        : removePlayer(game, playerId);
       if (!result.ok) return;
       this.commit(result.game);
       this.release(roomCode, playerId);
@@ -174,6 +185,7 @@ export class GameService {
     this.clock.forget(roomCode);
     this.sessions.deleteRoom(roomCode);
     this.presence.forgetRoom(roomCode);
-    for (const p of game?.players ?? []) this.connections.disconnectPlayer(p.id);
+    for (const m of [...(game?.players ?? []), ...(game?.spectators ?? [])])
+      this.connections.disconnectPlayer(m.id);
   }
 }

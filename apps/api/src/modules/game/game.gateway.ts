@@ -41,7 +41,7 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       const auth = socket.handshake.auth as { token?: unknown } | undefined;
       const token = typeof auth?.token === "string" ? auth.token : "";
       const session = this.sessions.find(token);
-      if (!session || !this.gameService.hasPlayer(session.roomCode, session.playerId)) {
+      if (!session || !this.gameService.hasMember(session.roomCode, toPlayerId(session.playerId))) {
         next(new Error("UNAUTHORIZED"));
         return;
       }
