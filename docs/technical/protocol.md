@@ -30,7 +30,7 @@ All commands take an ack callback receiving `CommandResult` = `{ ok: true } | { 
 | `room:start` | `{}` | host, lobby, ≥ 2 players all with characters | `NOT_HOST`, `NOT_ENOUGH_PLAYERS`, `CHARACTER_REQUIRED` |
 | `room:kick` | `{ playerId }` (a player or spectator id) | host; players in the lobby, spectators in any phase | `NOT_HOST`, `CANNOT_KICK_SELF`, `PLAYER_NOT_FOUND`, `GAME_NOT_IN_LOBBY` |
 | `room:rename` | `{ name }` | any member | `NAME_TAKEN` |
-| `room:settings` | partial `RoomSettings` | host, lobby | `NOT_HOST`, `GAME_NOT_IN_LOBBY`, `INVALID_SETTINGS` |
+| `room:settings` | partial `RoomSettings` | host; house rules in the lobby, `visibility`/`allowSpectators` in any phase | `NOT_HOST`, `GAME_NOT_IN_LOBBY`, `INVALID_SETTINGS` |
 | `room:set_role` | `{ role: "player" \| "spectator" }` | any member, lobby; same role = no-op | `GAME_NOT_IN_LOBBY`, `GAME_FULL` (no free seat) |
 | `room:new_game` | `{}` | host, `FINISHED` → lobby (same room, new game id; does not start a game) | `NOT_HOST`, `GAME_NOT_FINISHED` |
 | `turn:roll` | `{}` | active player | `NOT_YOUR_TURN`, `ALREADY_ROLLED`, `ALREADY_MOVED`, `ALREADY_SUGGESTED`, `DISPROVE_PENDING` |

@@ -46,8 +46,12 @@ export function createGame(id: GameId, code: RoomCode, host: Player): Game {
   };
 }
 
+/** Room fields the host may change in any phase; the house rules change only in the lobby. */
+const ROOM_FIELDS: readonly (keyof RoomSettings)[] = ["visibility", "allowSpectators"];
+
 /**
- * Host changes house rules before the game starts; omitted fields keep their value.
+ * Host changes settings; omitted fields keep their value. Outside the lobby only
+ * the room fields (visibility, spectators) may change.
  * NOT_HOST | GAME_NOT_IN_LOBBY | INVALID_SETTINGS
  */
 export function updateSettings(
@@ -56,7 +60,8 @@ export function updateSettings(
   patch: Partial<RoomSettings>,
 ): GameResult {
   if (byPlayerId !== game.hostId) return fail("NOT_HOST");
-  if (game.phase !== "LOBBY") return fail("GAME_NOT_IN_LOBBY");
+  if (game.phase !== "LOBBY" && Object.keys(patch).some((k) => !ROOM_FIELDS.includes(k as keyof RoomSettings)))
+    return fail("GAME_NOT_IN_LOBBY");
   const settings: RoomSettings = { ...game.settings, ...patch };
   if (!isValidSettings(settings)) return fail("INVALID_SETTINGS");
   return ok({ ...game, settings });

@@ -52,7 +52,7 @@ Domain: `accusation`, `board`, `end-screen`, `lobby`, `movement`, `presence`, `r
 API: `end-screen`, `game`, `presence`, `public-rooms`, `rooms`, `session`, `spectators`, `turn-clock`.
 E2E: `accusation`, `board`, `dialogs`, `game-start`, `layout`, `lobby`, `notebook`, `preferences`, `presence`, `public-rooms`, `replay`, `room-access`, `room-cards`, `rules-help`, `settings`, `spectators`, `suggestion`, `timer`, `turn`.
 
-**Known flaky:** `game-start.spec.ts` – "players bar sits next to the zoom buttons, which stay visible with 6 players at 360 px" fails about half of the runs, also on a clean `main` (open item in `docs/todo.md`). Rerun it before treating a failure as a regression.
+**Scroll position after the lobby:** the page keeps its scroll position when the lobby turns into the game screen (clicking Start on a long lobby leaves the page scrolled down). Layout checks that use `toBeInViewport` scroll to the top first (`window.scrollTo(0, 0)`).
 
 ## Areas that need extra care (regression hot spots)
 

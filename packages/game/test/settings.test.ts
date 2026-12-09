@@ -81,6 +81,16 @@ describe("room settings", () => {
   it("after start is rejected", () => {
     const g = started(["red", "blue"]);
     expect(codeOf(updateSettings(g, pid("red"), { roomCards: 2 }))).toBe("GAME_NOT_IN_LOBBY");
+    expect(
+      codeOf(updateSettings(g, pid("red"), { visibility: "public", roomCards: 2 })),
+    ).toBe("GAME_NOT_IN_LOBBY");
+  });
+
+  it("room fields (visibility, spectators) can change after start, by the host only", () => {
+    const g = started(["red", "blue"]);
+    const r = unwrap(updateSettings(g, pid("red"), { visibility: "public", allowSpectators: false }));
+    expect(r.settings).toEqual({ ...g.settings, visibility: "public", allowSpectators: false });
+    expect(codeOf(updateSettings(g, pid("blue"), { visibility: "public" }))).toBe("NOT_HOST");
   });
 
   it("invalid values are rejected", () => {

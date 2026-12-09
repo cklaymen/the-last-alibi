@@ -51,7 +51,7 @@ Code locations are given as hints (`feature folder` or file) so a reader – hum
 | FR-LOBBY-2 | **Character picker**: six character cards; available / selected / taken states. A character can be changed until the game starts; a taken one is rejected (`CHARACTER_TAKEN`). |
 | FR-LOBBY-3 | **Start game** (host only – also a host who is a spectator) is enabled with ≥ 2 players who have all chosen a character; spectators do not count. Others see "Waiting for host" and a hint. |
 | FR-LOBBY-4 | The host can **remove a member** (not themselves): players only in the lobby, spectators in any phase (§17). The removed member's sockets get `room:kicked` and are disconnected. |
-| FR-LOBBY-5 | **Room settings panel**: the host edits, everyone else sees the values read-only. Every setting has an info button ("About: {setting}") with a one- or two-sentence explanation of its effect in play, available to everyone (also when the controls are disabled). Changes are allowed only in the lobby (`GAME_NOT_IN_LOBBY`) and only by the host (`NOT_HOST`). Settings survive returning to the lobby after a game. See §4.1. |
+| FR-LOBBY-5 | **Room settings panel**: the host edits, everyone else sees the values read-only. Every setting has an info button ("About: {setting}") with a one- or two-sentence explanation of its effect in play, available to everyone (also when the controls are disabled). Changes are allowed only by the host (`NOT_HOST`); the house rules only in the lobby (`GAME_NOT_IN_LOBBY`), the "Room" group in any phase (FR-LAYOUT-6). Settings survive returning to the lobby after a game. See §4.1. |
 | FR-LOBBY-6 | **Last game** summary after a finished game: winner ("You win!" / "{name} wins!"), "Last detective standing" when won by elimination, the envelope solution and **Review game** (opens the replay, §19, until the next game starts). |
 | FR-LOBBY-7 | If the host leaves (or is removed by the presence timeout), the first remaining player becomes host, or – with no players left – the first spectator. When the last member (player or spectator) leaves, the room is deleted. |
 | FR-LOBBY-8 | **My role** toggle "I play / I watch" (lobby only, `room:set_role`). Player → spectator frees the character (the character picker is hidden while watching); spectator → player needs a free seat (`GAME_FULL`). The host stays host in either role. |
@@ -72,7 +72,7 @@ Defined in `packages/game/src/shared/types.ts` (`DEFAULT_ROOM_SETTINGS`, option 
 | Visibility *(group "Room")* | `visibility` | `private` / `public` | `private` | Public rooms are listed on the home screen (§16); private ones are reachable by code/link only. |
 | Spectators can join a running game *(group "Room")* | `allowSpectators` | on / off | on | Off → spectators can join only in the lobby; a running game is then also not on the public list. |
 
-The controls and explanations live in `web/features/room-settings` (`RoomSettingsView`), shared by the lobby panel and the read-only in-game section (FR-LAYOUT-6). The last two settings form a separate group "Room"; they are not game rules, so the rules summary (FR-APP-8) does not list them.
+The controls and explanations live in `web/features/room-settings` (`RoomSettingsView`), shared by the lobby panel and the in-game section (FR-LAYOUT-6, prop `roomOnly`). The last two settings form a separate group "Room"; they are not game rules, so the rules summary (FR-APP-8) does not list them.
 
 ## 5. Game screen – layout
 
@@ -83,7 +83,7 @@ The controls and explanations live in `web/features/room-settings` (`RoomSetting
 | FR-LAYOUT-3 | Event log, Cards and Room settings are **collapsible** (the first two expanded by default, Room settings collapsed); the state is remembered per browser (`localStorage` `ui:collapsed:<id>`). |
 | FR-LAYOUT-4 | Below the board, in one line: the **players bar** (left, scrolls horizontally if needed) and the **map controls** + / − / reset (right, always visible). |
 | FR-LAYOUT-5 | With 6 players the whole screen, including the Cards table, fits 360 px width without horizontal page scrolling. |
-| FR-LAYOUT-6 | **Room settings** (last section, collapsed by default, `ui:collapsed:settings`): the game's settings, read-only, with the same explanations as in the lobby. |
+| FR-LAYOUT-6 | **Room settings** (last section, collapsed by default, `ui:collapsed:settings`): the game's settings with the same explanations as in the lobby. The house rules are read-only; the host can still change the "Room" group (visibility, spectators) – the public list follows live. Read-only for everyone in replay. |
 
 ## 6. Board
 

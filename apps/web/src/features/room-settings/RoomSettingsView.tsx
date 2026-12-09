@@ -19,23 +19,25 @@ type Props = {
   settings: RoomSettings;
   /** Missing = read-only (all controls disabled). */
   onChange?: ((patch: UpdateSettingsRequest) => void) | undefined;
+  /** Only the "Room" group is editable (in a running or finished game). */
+  roomOnly?: boolean;
 };
 
 /**
  * The house-rule controls and the "Room" group (visibility, spectators), each with an
- * explanation button; used in the lobby and (read-only) in the game.
+ * explanation button; used in the lobby and in the game (there only the "Room" group is editable).
  */
-export function RoomSettingsView({ settings, onChange }: Props) {
+export function RoomSettingsView({ settings, onChange, roomOnly = false }: Props) {
   const t = useT(roomSettingsMessages);
   const roomGroupId = useId();
   const disabled = !onChange;
   const change = (patch: UpdateSettingsRequest) => onChange?.(patch);
   const seconds = (value: number | null) => (value === null ? t("limit_none") : t("seconds", { n: String(value) }));
-  const row = (key: Parameters<typeof t>[0], infoKey: Parameters<typeof t>[0]) => ({
+  const row = (key: Parameters<typeof t>[0], infoKey: Parameters<typeof t>[0], roomField = false) => ({
     label: t(key),
     info: t(infoKey),
     about: t("about", { setting: t(key) }),
-    disabled,
+    disabled: disabled || (roomOnly && !roomField),
   });
 
   return (
@@ -84,13 +86,13 @@ export function RoomSettingsView({ settings, onChange }: Props) {
           {t("room_group")}
         </h3>
         <SelectRow
-          {...row("visibility", "info_visibility")}
+          {...row("visibility", "info_visibility", true)}
           value={settings.visibility}
           options={roomVisibilities.map((id) => ({ value: id, label: t(`visibility_${id}`) }))}
           onChange={(visibility) => change({ visibility })}
         />
         <CheckRow
-          {...row("allow_spectators", "info_allow_spectators")}
+          {...row("allow_spectators", "info_allow_spectators", true)}
           checked={settings.allowSpectators}
           onChange={(allowSpectators) => change({ allowSpectators })}
         />

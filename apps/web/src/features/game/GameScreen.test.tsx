@@ -77,7 +77,7 @@ describe("GameScreen", () => {
     expect(screen.queryByRole("button", { name: "Cards" })).toBeNull();
   });
 
-  it("\"Room settings\" is the last section, collapsed by default, read-only when expanded", async () => {
+  it("\"Room settings\" is the last section, collapsed by default, house rules read-only when expanded", async () => {
     renderScreen();
     const summaries = [...document.querySelectorAll("summary")].map((el) => el.textContent);
     expect(summaries.at(-1)).toBe("Room settings");
@@ -87,6 +87,22 @@ describe("GameScreen", () => {
     await userEvent.click(screen.getByText("Room settings"));
     expect(last.open).toBe(true);
     expect(screen.getByRole("combobox", { name: "Turn time limit" })).toBeDisabled();
+  });
+
+  it("host can change only the room fields during the game; others cannot", async () => {
+    const send = vi.fn().mockResolvedValue({ ok: true });
+    const { unmount } = renderScreen({ send });
+    await userEvent.click(screen.getByText("Room settings"));
+    expect(screen.getByRole("combobox", { name: "Turn time limit" })).toBeDisabled();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Visibility" }), "Public");
+    expect(send).toHaveBeenCalledWith("room:settings", { visibility: "public" });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Spectators can join a running game" }));
+    expect(send).toHaveBeenCalledWith("room:settings", { allowSpectators: false });
+    unmount();
+
+    renderScreen({ myId: "p2" });
+    await userEvent.click(screen.getByText("Room settings"));
+    expect(screen.getByRole("combobox", { name: "Visibility" })).toBeDisabled();
   });
 
   it("Actions has data-attention=\"action\" on my turn", () => {

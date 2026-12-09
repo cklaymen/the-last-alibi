@@ -41,10 +41,6 @@ Wiele instancji API, konta / role administratorów, karty w trwających grach dl
 
 `overview.md`, `features.md` (panel administratora, raportowanie błędów), `decisions.md` (nowe `PD-*`: Redis zawsze, admin incognito, retencje 24 h / 30 dni / 2000), `protocol.md` (`/admin/*`, `POST /client-errors`, ukrycie/ujawnienie), `architecture.md` §7 (`REDIS_URL`, `ADMIN_PASSWORD`, compose) + `adr.md` (Redis jako jedyne źródło stanu, kolejka na pokój), `testing.md` (Redis w testach), root `README.md`, archiwizacja do `history/06-<temat>/`.
 
-## Do naprawy
-
-- [ ] **Niestabilny test e2e:** `apps/e2e/tests/game-start.spec.ts` – „players bar sits next to the zoom buttons, which stay visible with 6 players at 360 px” – nie przechodzi w ok. 50% uruchomień, także na czystym `main`. Ustalić przyczynę (najpewniej czekanie na układ/czcionki przy 6 graczach) i ustabilizować test.
-
 ## Otwarte z wcześniejszych planów (nieprzypisane, do decyzji)
 
 Punkty, które nie zostały zrobione w `history/02-mvp-vertical-slices/plan.md`. Nie są zobowiązaniem – przed podjęciem warto potwierdzić, czy są nadal potrzebne.

@@ -353,7 +353,7 @@ export function Board({ game, me, myId, onMove, toolbarStart, animate = true }: 
       </svg>
 
       <div className="mt-2 flex items-center gap-2">
-        <div className="min-w-0 flex-1 overflow-x-auto">{toolbarStart}</div>
+        <div className="min-w-0 flex-1">{toolbarStart}</div>
         <div className="flex shrink-0 gap-1">
           <ZoomButton label={t("zoomIn")} onClick={zoomIn}>
             <Plus aria-hidden="true" className="size-5" />

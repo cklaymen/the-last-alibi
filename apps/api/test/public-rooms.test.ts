@@ -123,7 +123,16 @@ describe("public rooms namespace", () => {
     await flush();
     expect(watcher.entry(code)?.phase).toBe("IN_PROGRESS");
 
-    // Settings change only in the lobby: a second room checks the other cases.
+    // Room fields may change during the game; house rules may not.
+    expect((await host!.send("room:settings", { roomCards: 2 })).ok).toBe(false);
+    expect((await host!.send("room:settings", { allowSpectators: false })).ok).toBe(true);
+    await flush();
+    expect(watcher.entry(code)).toBeUndefined();
+    expect((await host!.send("room:settings", { allowSpectators: true })).ok).toBe(true);
+    await flush();
+    expect(watcher.entry(code)?.phase).toBe("IN_PROGRESS");
+
+    // A second room checks the lobby cases.
     const other = await publicRoom(["Dave", "Eve"]);
     const [dave, eve] = other.clients;
     await dave!.send("room:settings", { allowSpectators: false });

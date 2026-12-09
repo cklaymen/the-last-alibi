@@ -62,7 +62,7 @@ Title "The Last Alibi", colour-named characters (`red` … `purple` → "Ms. Red
 ## Online play
 
 **PD-13 – Host-configurable house rules in the lobby only.**
-All options are set by the host before the game, visible to everyone, kept when the room returns to the lobby.
+All house rules are set by the host before the game (the "Room" group – visibility and spectators – may also change later, PD-30), visible to everyone, kept when the room returns to the lobby.
 *Why:* rules must not change under players' feet; keeping them avoids re-configuring every game.
 
 **PD-14 – Time limits by default (turn 90 s, show a card 30 s).**
@@ -134,8 +134,8 @@ After a game ends every member can review it step by step with all hands, the en
 *Why:* reviewing a finished game is how players learn deduction; nothing is secret any more once it is over. On demand gives the same result without re-sending a large payload on every lobby change, and late joiners get it for free.
 
 **PD-30 – Rooms are private by default; spectating is on by default.**
-New rooms have `visibility = private` and `allowSpectators = on`. Both are host settings, changed only in the lobby (PD-13), in their own "Room" group (not listed in the rules summary).
-*Why:* nobody's table appears on a public list without the host choosing it; within a room watching is harmless (public state only) and convenient.
+New rooms have `visibility = private` and `allowSpectators = on`. Both are host settings in their own "Room" group (not listed in the rules summary). Unlike the house rules (PD-13) the host may change them **in any phase**, also during a game and on the end screen.
+*Why:* nobody's table appears on a public list without the host choosing it; within a room watching is harmless (public state only) and convenient. They are not game rules, so changing them mid-game is fair, and it lets the host hide a game from the public list or close it to new spectators (e.g. against trolls).
 
 **PD-31 – Public room list without names except the host's.**
 Public rooms are listed live on the home screen (lobby rooms; running games only with spectators allowed; never `FINISHED`). An entry shows the host's nickname, counts, phase and a settings summary – no other members' names, nothing from the game.

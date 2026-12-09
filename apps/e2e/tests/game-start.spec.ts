@@ -33,6 +33,8 @@ test("players bar sits next to the zoom buttons, which stay visible with 6 playe
   await t.start();
   const page = t.players[0]!.page;
   await page.setViewportSize({ width: 360, height: 780 });
+  // The lobby's Start button may leave the page scrolled down; check from the top.
+  await page.evaluate(() => window.scrollTo(0, 0));
   const bar = page.getByRole("region", { name: "Players" });
   const zoomIn = page.getByRole("button", { name: "Zoom in" });
   const reset = page.getByRole("button", { name: "Reset zoom" });
@@ -45,4 +47,17 @@ test("players bar sits next to the zoom buttons, which stay visible with 6 playe
   expect(barBox.x + barBox.width).toBeLessThanOrEqual(zoomBox.x);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await expect(bar.locator('[aria-current="true"]')).toHaveAccessibleName(/^Ada \(you\) – /);
+});
+
+test("players bar does not scroll horizontally when the players fit", async ({ table }) => {
+  const t = await table(3);
+  await t.start();
+  const page = t.players[0]!.page;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const bar = page.getByRole("region", { name: "Players" });
+  await expect(bar.getByRole("listitem")).toHaveCount(3);
+  const overflow = await bar.evaluate((section) =>
+    [section, section.parentElement!, section.querySelector("ul")!].map((el) => el.scrollWidth - el.clientWidth),
+  );
+  expect(overflow).toEqual([0, 0, 0]);
 });

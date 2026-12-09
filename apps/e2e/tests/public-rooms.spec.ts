@@ -40,7 +40,7 @@ test("a private room is not listed", async ({ table, browser }) => {
   await ctx.close();
 });
 
-test("a running public game can be watched from the list", async ({ table, browser }) => {
+test("a running public game can be watched from the list; the host can hide it during the game", async ({ table, browser }) => {
   const t = await table(2);
   await t.players[0]!.lobby.setting("Visibility").selectOption({ label: "Public" });
   await t.start();
@@ -52,6 +52,14 @@ test("a running public game can be watched from the list", async ({ table, brows
   await page.getByLabel("Your nickname").fill("Zed");
   const running = page.getByRole("region", { name: "Games in progress" }).getByRole("listitem").filter({ hasText: t.code });
   await expect(running.getByRole("button", { name: "Join Ada's room" })).toHaveCount(0);
+
+  // The host can switch visibility during the game; the list follows live.
+  const host = t.players[0]!.page;
+  await host.getByText("Room settings", { exact: true }).click();
+  const visibility = host.getByLabel("Visibility", { exact: true });
+  await visibility.selectOption({ label: "Private" });
+  await expect(running).toHaveCount(0);
+  await visibility.selectOption({ label: "Public" });
   await running.getByRole("button", { name: "Watch Ada's room" }).click();
   await expect(new GamePage(page).spectatorBanner()).toBeVisible();
   await ctx.close();

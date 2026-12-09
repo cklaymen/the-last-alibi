@@ -98,6 +98,8 @@ export function GameLayout({ room, game, me, myId, send, animate = true, replay 
   const t = useT(gameScreenMessages);
   const move = useCommand(send);
   const kick = useCommand(send);
+  const settings = useCommand(send);
+  const canEditRoom = !replay && room.hostId === myId;
   const eliminated = !replay && game.status === "IN_PROGRESS" && (myPlayer(game, myId)?.eliminated ?? false);
 
   return (
@@ -156,7 +158,12 @@ export function GameLayout({ room, game, me, myId, send, animate = true, replay 
         <CommandError message={kick.error} />
 
         <Collapsible id="settings" title={t("settings")} defaultOpen={false}>
-          <RoomSettingsView settings={game.settings} />
+          <RoomSettingsView
+            settings={game.settings}
+            roomOnly
+            onChange={canEditRoom ? (patch) => void settings.run("room:settings", patch) : undefined}
+          />
+          <CommandError message={settings.error} />
         </Collapsible>
       </div>
     </main>
