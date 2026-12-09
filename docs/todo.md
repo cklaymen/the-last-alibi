@@ -38,12 +38,12 @@ Otwarty backlog / wymagania bieżącej partii prac. Cykl życia (todo → plan �
 
 - [x] **Publiczny kanał Socket.IO bez tokenu** (osobna przestrzeń nazw, np. `/rooms`): po połączeniu serwer wysyła pełną listę (`rooms:list`), potem pełną listę ponownie po każdej zmianie publicznego pokoju (utworzenie, dołączenie/wyjście, zmiana ustawień, start/koniec gry, usunięcie), z ograniczeniem częstotliwości (np. max 1×/s). Żadnych komend od klienta. Uwierzytelniona przestrzeń gry bez zmian. _(Nowy wzorzec – dopisać ADR.)_
 - [x] **Na liście tylko pokoje `public`.** Pozycja: kod, nick hosta, gracze `n/6`, liczba widzów, faza, skrót ustawień. Nigdy nicki pozostałych osób ani nic z gry.
-- [ ] **Dwie sekcje na ekranie głównym** (pod formularzem nicku):
+- [x] **Dwie sekcje na ekranie głównym** (pod formularzem nicku):
   - „Czekają na graczy” – pokoje w lobby; przyciski **Dołącz** (gdy jest miejsce) i **Obserwuj**.
   - „Trwające gry” – gry w toku z `allowSpectators` = wł.; przycisk **Obserwuj**. Gry z wyłączonym oglądaniem i pokoje na ekranie końca gry nie są pokazywane.
   - Pusty stan: „Brak publicznych pokoi – utwórz własny”.
-- [ ] **Dołączanie z listy** używa nicku z pola na ekranie głównym (walidacja jak dziś, 2–24 znaki); błędy (`GAME_FULL`, `NAME_TAKEN`, `SPECTATORS_DISABLED`, pokój zniknął) pokazywane po przetłumaczeniu.
-- [ ] **Skrót konfiguracji:** rząd małych ikon (limit tury, limit pokazania karty, karty w pokojach, automatyczne notatki, miejsce oskarżenia, …) z tooltipem (wspólny `Tooltip`, FR-APP-9) wyliczającym wszystkie ustawienia słownie; pełna nazwa w `aria-label`.
+- [x] **Dołączanie z listy** używa nicku z pola na ekranie głównym (walidacja jak dziś, 2–24 znaki); błędy (`GAME_FULL`, `NAME_TAKEN`, `SPECTATORS_DISABLED`, pokój zniknął) pokazywane po przetłumaczeniu.
+- [x] **Skrót konfiguracji:** rząd małych ikon (limit tury, limit pokazania karty, karty w pokojach, automatyczne notatki, miejsce oskarżenia, …) z tooltipem (wspólny `Tooltip`, FR-APP-9) wyliczającym wszystkie ustawienia słownie; pełna nazwa w `aria-label`.
 
 ### 3. Ekran końca gry, nowa gra i przegląd partii
 

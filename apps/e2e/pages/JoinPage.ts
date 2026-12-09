@@ -32,4 +32,9 @@ export class JoinPage {
     await this.page.getByLabel("Your nickname").fill(nickname);
     await this.page.getByRole("button", { name: "Watch" }).click();
   }
+
+  /** Entry of the public room list on the home screen, by room code. */
+  publicRoom(code: string) {
+    return this.page.getByRole("region", { name: "Public rooms" }).getByRole("listitem").filter({ hasText: code });
+  }
 }

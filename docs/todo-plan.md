@@ -198,13 +198,13 @@ Spec: section 2 (two sections, join from the list, settings summary).
 
 UI: region "Public rooms" / "Pokoje publiczne"; sections "Waiting for players" / "Czekają na graczy" and "Games in progress" / "Trwające gry"; entry shows "{host}'s room" / "Pokój: {host}", "{n}/{max} players", "{k} watching", settings icons; buttons "Join" (only with a free seat) and "Watch" in the waiting section, "Watch" in the in-progress section; accessible names include the host, e.g. "Join {host}'s room". Empty state "No public rooms – create your own" / "Brak publicznych pokoi – utwórz własny". Settings summary: one `lucide-react` icon per setting (turn limit, show-card limit, room cards, auto notes, accusation place) with a `Tooltip` listing every setting as text (reuse the labels/values of `room-settings` via its `index.ts`); `aria-label` carries the same text. Joining uses the nickname field; invalid nickname shows the existing validation error; server errors are translated.
 
-- [ ] **Step 1: Write failing tests:** `splits rooms into waiting and in-progress sections`, `hides Join when the room is full`, `Join and Watch call join with the right role and nickname`, `shows the empty state`, `settings summary tooltip lists all settings`.
-- [ ] **Step 2: Run** `cd apps/web && npx vitest run src/features/public-rooms src/features/join` → FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** → PASS.
-- [ ] **Step 5: E2E** `public-rooms.spec.ts`: `a public room appears on another browser's home screen and can be joined` (host sets Visibility = Public; second page sees the entry without reload, clicks "Join" → lobby); `a private room is not listed`; `a running public game can be watched from the list`. Run targeted spec → PASS.
-- [ ] **Step 6: Full Done** → green.
-- [ ] **Step 7: Commit** `feat(web): public room list on the home screen`
+- [x] **Step 1: Write failing tests:** `splits rooms into waiting and in-progress sections`, `hides Join when the room is full`, `Join and Watch call join with the right role and nickname`, `shows the empty state`, `settings summary tooltip lists all settings`.
+- [x] **Step 2: Run** `cd apps/web && npx vitest run src/features/public-rooms src/features/join` → FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** → PASS.
+- [x] **Step 5: E2E** `public-rooms.spec.ts`: `a public room appears on another browser's home screen and can be joined` (host sets Visibility = Public; second page sees the entry without reload, clicks "Join" → lobby); `a private room is not listed`; `a running public game can be watched from the list`. Run targeted spec → PASS.
+- [x] **Step 6: Full Done** → green.
+- [x] **Step 7: Commit** `feat(web): public room list on the home screen`
 
 ## Task C1: Domain – keep the finished game, host on the end screen, replay frames
 

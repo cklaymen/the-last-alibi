@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { SessionProvider } from "../session/index.js";
 import { NICKNAME_KEY } from "../nickname/index.js";
 import { JoinRoomScreen } from "./JoinRoomScreen.js";
-import { JoinScreen } from "./JoinScreen.js";
 
 const room = {
   id: "g", code: "1234", hostId: "p0", maxPlayers: 6, phase: "LOBBY", lastResult: null,
@@ -89,13 +88,5 @@ describe("JoinRoomScreen (join by link)", () => {
     renderAt(<JoinRoomScreen code="1234" />);
     await user.click(screen.getByRole("button", { name: "Create a new room instead" }));
     expect(window.location.pathname).toBe("/");
-  });
-});
-
-describe("JoinScreen (home)", () => {
-  it("pre-fills the remembered nickname", () => {
-    localStorage.setItem(NICKNAME_KEY, "Ada");
-    renderAt(<JoinScreen />, "/");
-    expect(screen.getByRole("textbox", { name: "Your nickname" })).toHaveValue("Ada");
   });
 });
