@@ -1,8 +1,9 @@
 import { UserX } from "lucide-react";
-import type { PrivateGameState, PublicGameState } from "@mystery-game/contracts";
+import type { PrivateGameState, PublicGameState, RoomSummary } from "@mystery-game/contracts";
 import { Board } from "../board/index.js";
 import { EnvelopeCards } from "../cards/index.js";
 import { EventLog } from "../event-log/index.js";
+import { SpectatorList } from "../lobby/index.js";
 import { Notebook } from "../notebook/index.js";
 import { RoomSettingsView } from "../room-settings/index.js";
 import { PlayersBar, myPlayer } from "../players/index.js";
@@ -24,20 +25,27 @@ export function GameScreen() {
         <p className="m-0 text-muted">{t("loading")}</p>
       </main>
     );
-  return <GameLayout game={game} me={me} myId={myId} send={send} />;
+  return <GameLayout room={room} game={game} me={me} myId={myId} send={send} />;
 }
 
 /** `me` null = spectator: no reachable cells, no Cards section, spectator banner in Actions. */
-type LayoutProps = { game: PublicGameState; me: PrivateGameState | null; myId: string; send: Send };
+type LayoutProps = {
+  room: RoomSummary;
+  game: PublicGameState;
+  me: PrivateGameState | null;
+  myId: string;
+  send: Send;
+};
 
 /**
- * Board column | right column: Actions → Event log → hand + Notebook → Players.
+ * Board column | right column: Actions → Event log → hand + Notebook → Spectators → Room settings.
  * Below `lg` the right column is `display: contents`, so the sticky action section is a
  * direct child of <main> and sticks to the top or bottom of the viewport.
  */
-export function GameLayout({ game, me, myId, send }: LayoutProps) {
+export function GameLayout({ room, game, me, myId, send }: LayoutProps) {
   const t = useT(gameScreenMessages);
   const move = useCommand(send);
+  const kick = useCommand(send);
   const eliminated = myPlayer(game, myId)?.eliminated ?? false;
 
   return (
@@ -77,6 +85,16 @@ export function GameLayout({ game, me, myId, send }: LayoutProps) {
             <Notebook />
           </Collapsible>
         )}
+
+        <SpectatorList
+          room={room}
+          myId={myId}
+          onKick={
+            room.hostId === myId ? (playerId) => void kick.run("room:kick", { playerId }) : undefined
+          }
+          busy={kick.busy}
+        />
+        <CommandError message={kick.error} />
 
         <Collapsible id="settings" title={t("settings")} defaultOpen={false}>
           <RoomSettingsView settings={game.settings} />

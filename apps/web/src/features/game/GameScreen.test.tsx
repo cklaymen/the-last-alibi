@@ -24,6 +24,28 @@ function renderScreen(overrides: Partial<GameContextValue> = {}) {
 }
 
 describe("GameScreen", () => {
+  const withSpectator = (hostId: string): GameContextValue["room"] => ({
+    id: "g1", code: "ABCD", hostId, maxPlayers: 6, phase: "IN_PROGRESS", players: [],
+    spectators: [{ id: "s1", name: "Zed", presence: "online" }], lastResult: null, settings: makeSettings(),
+  });
+
+  it("host sees the spectator list and removes a spectator via room:kick", async () => {
+    const send = vi.fn().mockResolvedValue({ ok: true });
+    renderScreen({ room: withSpectator("p1"), send });
+    const list = screen.getByRole("region", { name: "Spectators" });
+    await userEvent.click(within(list).getByRole("button", { name: "Remove Zed" }));
+    expect(send).toHaveBeenCalledWith("room:kick", { playerId: "s1" });
+  });
+
+  it("non-host sees spectators without a remove button; no list without spectators", () => {
+    const { unmount } = renderScreen({ room: withSpectator("p2") });
+    expect(within(screen.getByRole("region", { name: "Spectators" })).getByText("Zed")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove Zed" })).toBeNull();
+    unmount();
+    renderScreen();
+    expect(screen.queryByRole("region", { name: "Spectators" })).toBeNull();
+  });
+
   it("shows a loading text until both states exist", () => {
     renderScreen({ me: null });
     expect(screen.getByText("Loading game…")).toBeInTheDocument();

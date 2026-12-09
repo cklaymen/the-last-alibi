@@ -35,3 +35,20 @@ test("switching to spectator frees the character in the lobby", async ({ table }
   await expect(ada!.lobby.character("Col. Yellow")).toBeEnabled();
   await expect(ada!.lobby.startButton()).toBeDisabled();
 });
+
+test("the host removes a spectator during a running game", async ({ table, browser }) => {
+  const t = await table(2);
+  await t.start();
+  const ada = t.players[0]!;
+
+  const ctx = await browser.newContext({ locale: "en-US", baseURL: WEB_URL });
+  const page = await ctx.newPage();
+  await new JoinPage(page).watchRoom("Zed", t.code);
+  await expect(new GamePage(page).spectatorBanner()).toBeVisible();
+
+  const spectators = ada.page.getByRole("region", { name: "Spectators" });
+  await spectators.getByRole("button", { name: "Remove Zed" }).click();
+  await expect(page.getByRole("alert")).toContainText("The host removed you from the room.");
+  await expect(spectators).toHaveCount(0);
+  await ctx.close();
+});
