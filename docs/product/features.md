@@ -27,15 +27,16 @@ Code locations are given as hints (`feature folder` or file) so a reader – hum
 | FR-HOME-1 | Enter a nickname (2–24 characters, trimmed) and **Create room** – the server generates a 6-digit code and makes you host. |
 | FR-HOME-2 | Or enter a **room code** (4–6 digits, digits-only input) and **Join room**. |
 | FR-HOME-3 | The last nickname is remembered in `localStorage` (`nickname`) and pre-filled. |
-| FR-HOME-4 | Opening a room link `/room/<code>` without a session shows "Join room {code}" (nickname only) with a "Create a new room instead" option. A malformed or unknown code reports `ROOM_NOT_FOUND`. |
-| FR-HOME-5 | Joining is refused when the room is full (`GAME_FULL`, max 6), the game already runs (`GAME_NOT_IN_LOBBY`) or the nickname is taken in that room (`NAME_TAKEN`, case-insensitive; the same nickname in another room is fine). |
+| FR-HOME-4 | Opening a room link `/room/<code>` without a session shows "Join room {code}" (nickname only) with a "Create a new room instead" option. The screen loads the room info first (`GET /rooms/:code`) and offers **Join** (lobby with a free seat) and/or **Watch** (lobby, or a running game with `allowSpectators` on). When neither is possible it shows why (`SPECTATORS_DISABLED` for a running game, `GAME_NOT_IN_LOBBY` on the end screen). A malformed or unknown code reports `ROOM_NOT_FOUND`. |
+| FR-HOME-5 | Joining as a player is refused when the room is full (`GAME_FULL`, max 6) or not in the lobby (`GAME_NOT_IN_LOBBY`); joining as a spectator when a running game does not allow spectators (`SPECTATORS_DISABLED`), on the end screen (`GAME_NOT_IN_LOBBY`) or with 20 spectators (`GAME_FULL`). The nickname must be unique among all members of that room (`NAME_TAKEN`, case-insensitive; the same nickname in another room is fine). |
+| FR-HOME-7 | Below the nickname form: the live **public room list** (§16). |
 | FR-HOME-6 | The footer shows the **build version**: UTC build time `YYYY-MM-DDTHH:MMZ`, optionally followed by the short commit hash (`2026-11-16T14:32Z (13c8392)`); `dev` when running `pnpm dev`. Computed at build time (`__APP_VERSION__` in `apps/web/vite.config.ts`, `GIT_SHA` build arg in Docker). |
 
 ## 3. Session and reconnection
 
 | Id | Requirement |
 |---|---|
-| FR-SES-1 | Creating/joining returns a **session token**; it identifies the player for every request and socket connection. Nicknames are never identity. |
+| FR-SES-1 | Creating/joining returns a **session token**; it identifies the member (player or spectator) for every request and socket connection. Nicknames are never identity. |
 | FR-SES-2 | The session is stored per room code in `sessionStorage` (this tab) with a `localStorage` fallback, so a refresh – or reopening the link after closing the tab – restores the player, their character, hand and notebook. Two tabs in the same browser can be two different players. |
 | FR-SES-3 | A fresh tab at `/` does not silently adopt another tab's room (the "last room" pointer is tab-only). |
 | FR-SES-4 | While the socket reconnects the lobby shows "Reconnecting…"; after reconnecting the server pushes the full current state. |
@@ -46,13 +47,14 @@ Code locations are given as hints (`feature folder` or file) so a reader – hum
 
 | Id | Requirement |
 |---|---|
-| FR-LOBBY-1 | Shows the room code / link, the player list with host badge, "(you)", chosen character and presence (offline). |
+| FR-LOBBY-1 | Shows the room code / link, the player list with host badge, "(you)", chosen character and presence (offline), and below it the **spectator list** ("Spectators (n)", hidden when empty; host badge, "(you)", presence). |
 | FR-LOBBY-2 | **Character picker**: six character cards; available / selected / taken states. A character can be changed until the game starts; a taken one is rejected (`CHARACTER_TAKEN`). |
-| FR-LOBBY-3 | **Start game** (host only) is enabled with ≥ 2 players who have all chosen a character; others see "Waiting for host" and a hint. |
-| FR-LOBBY-4 | The host can **remove a player** (not themselves). The removed player's sockets get `room:kicked` and are disconnected. |
+| FR-LOBBY-3 | **Start game** (host only – also a host who is a spectator) is enabled with ≥ 2 players who have all chosen a character; spectators do not count. Others see "Waiting for host" and a hint. |
+| FR-LOBBY-4 | The host can **remove a member** (not themselves): players only in the lobby, spectators in any phase (§17). The removed member's sockets get `room:kicked` and are disconnected. |
 | FR-LOBBY-5 | **Room settings panel**: the host edits, everyone else sees the values read-only. Every setting has an info button ("About: {setting}") with a one- or two-sentence explanation of its effect in play, available to everyone (also when the controls are disabled). Changes are allowed only in the lobby (`GAME_NOT_IN_LOBBY`) and only by the host (`NOT_HOST`). Settings survive returning to the lobby after a game. See §4.1. |
-| FR-LOBBY-6 | **Last game** summary after a finished game: winner ("You win!" / "{name} wins!"), "Last detective standing" when won by elimination, and the envelope solution. |
-| FR-LOBBY-7 | If the host leaves the lobby (or is removed by the presence timeout), the next player becomes host. When the last player leaves, the room is deleted. |
+| FR-LOBBY-6 | **Last game** summary after a finished game: winner ("You win!" / "{name} wins!"), "Last detective standing" when won by elimination, the envelope solution and **Review game** (opens the replay, §19, until the next game starts). |
+| FR-LOBBY-7 | If the host leaves (or is removed by the presence timeout), the first remaining player becomes host, or – with no players left – the first spectator. When the last member (player or spectator) leaves, the room is deleted. |
+| FR-LOBBY-8 | **My role** toggle "I play / I watch" (lobby only, `room:set_role`). Player → spectator frees the character (the character picker is hidden while watching); spectator → player needs a free seat (`GAME_FULL`). The host stays host in either role. |
 
 ### 4.1 Room settings (house rules)
 
@@ -67,15 +69,17 @@ Defined in `packages/game/src/shared/types.ts` (`DEFAULT_ROOM_SETTINGS`, option 
 | Time to show a card | `disproveTimeLimitSec` | none / 15 / 30 / 45 / 60 s | 30 s | Server shows a random matching card when it runs out. |
 | Face-down cards in rooms | `roomCards` | 0–8 | 0 | That many cards are placed face down in different rooms instead of being dealt. |
 | Automatic notes | `autoNotes` | on / off | on | Cards-table deductions on/off (facts always shown). |
+| Visibility *(group "Room")* | `visibility` | `private` / `public` | `private` | Public rooms are listed on the home screen (§16); private ones are reachable by code/link only. |
+| Spectators can join a running game *(group "Room")* | `allowSpectators` | on / off | on | Off → spectators can join only in the lobby; a running game is then also not on the public list. |
 
-The controls and explanations live in `web/features/room-settings` (`RoomSettingsView`), shared by the lobby panel and the read-only in-game section (FR-LAYOUT-6).
+The controls and explanations live in `web/features/room-settings` (`RoomSettingsView`), shared by the lobby panel and the read-only in-game section (FR-LAYOUT-6). The last two settings form a separate group "Room"; they are not game rules, so the rules summary (FR-APP-8) does not list them.
 
 ## 5. Game screen – layout
 
 | Id | Requirement |
 |---|---|
-| FR-LAYOUT-1 | **Desktop:** board on the left; right column with, in order: action section (sticky at the top), event log, **Cards** (the notebook), **Room settings**. |
-| FR-LAYOUT-2 | **Mobile:** board on top, then action section, event log, Cards, Room settings. The action section is a direct child of `<main>` and uses `position: sticky; top: 0; bottom: 0` – it sticks to the bottom while the board fills the screen and to the top after scrolling past it (pure CSS, no scroll listeners). It has its own background and shadow. |
+| FR-LAYOUT-1 | **Desktop:** board on the left; right column with, in order: action section (sticky at the top), event log, **Cards** (the notebook; players only), **Spectators** (list, hidden when empty; the host has a remove button per spectator), **Room settings**. The same layout serves the end screen (§18) and the replay (§19). |
+| FR-LAYOUT-2 | **Mobile:** board on top, then action section, event log, Cards, Spectators, Room settings. The action section is a direct child of `<main>` and uses `position: sticky; top: 0; bottom: 0` – it sticks to the bottom while the board fills the screen and to the top after scrolling past it (pure CSS, no scroll listeners). It has its own background and shadow. |
 | FR-LAYOUT-3 | Event log, Cards and Room settings are **collapsible** (the first two expanded by default, Room settings collapsed); the state is remembered per browser (`localStorage` `ui:collapsed:<id>`). |
 | FR-LAYOUT-4 | Below the board, in one line: the **players bar** (left, scrolls horizontally if needed) and the **map controls** + / − / reset (right, always visible). |
 | FR-LAYOUT-5 | With 6 players the whole screen, including the Cards table, fits 360 px width without horizontal page scrolling. |
@@ -117,6 +121,7 @@ The sticky panel that always says what is going on and what I can do. Components
 | FR-ACT-7 | **Attention state:** when I must act (my turn with actions, or I must show a card) the section gets an orange-yellow framed highlight with a subtle shimmering animation. In the **last 10 s** (`URGENT_MS`) it additionally pulses red together with the timer. Colours are theme tokens; animation only without reduced motion. |
 | FR-ACT-8 | **Room card peek:** when my pawn stands in a room holding a face-down card, the section shows "Face-down card in this room:" with the card (only to me). |
 | FR-ACT-9 | An eliminated player sees the banner "You are out – you still have to show cards." |
+| FR-ACT-10 | A spectator sees the notice "You are watching this game" instead of controls – no buttons, no attention highlight; whose turn it is, the roll, the timer bar and suggestion results (without cards) stay visible. |
 
 ## 9. Dialogs
 
@@ -135,6 +140,7 @@ The sticky panel that always says what is going on and what I can do. Components
 | FR-LOG-2 | The **full** history is sent by the server (no window) so the log and notebook deductions are identical after refresh or on another device. |
 | FR-LOG-3 | The log never contains hidden information (no shown card ids, no room card ids). |
 | FR-LOG-4 | Suggestion and accusation entries start with icons of the three named cards (suspect, weapon, room; decorative, `aria-hidden`), followed by the unchanged sentence. |
+| FR-LOG-5 | Entries are **numbered** `#1…#N` (always, also during the game); entry *n* is replay step *n* (§19). |
 
 ## 11. Cards (detective notebook)
 
@@ -185,7 +191,7 @@ Full rules: [`game-rules.md`](game-rules.md). The domain functions live in `pack
 | FR-GAME-5 | **Suggestion** in the room entered this turn, or the room you were summoned to (or – with `suggestAfterStaying` – the room you started in). One per turn. It **replaces** movement: no roll/move/passage after it. Moves the named pawn and weapon into the room; a moved player becomes *summoned*. | `suggestion` |
 | FR-GAME-6 | **Disproving:** clockwise from the suggester, including eliminated players; players without a match pass automatically; the first with a match must show exactly one card of their choice; only the suggester sees it. | `suggestion` |
 | FR-GAME-7 | **Accusation:** on your own turn, not while a disproof is pending, only standing in a room; constrained by `accusationPlace` and `accuseAfterSuggestion`. Correct → win. Wrong → eliminated (sees the envelope privately, turn ends, pawn stays, keeps disproving). | `accusation` |
-| FR-GAME-8 | **End of game:** correct accusation, or the last non-eliminated player wins automatically. The room returns straight to the lobby with the last-game summary and a new game id. | `accusation`, `lobby` |
+| FR-GAME-8 | **End of game:** correct accusation, or the last non-eliminated player wins automatically. The room stays `FINISHED` on the end screen (§18) until the host starts a new game (`returnToLobby`: lobby with the last-game summary and a new game id). | `accusation`, `lobby` |
 | FR-GAME-9 | **End turn** any time during your turn except while a disproof is pending (also without using the full roll). | `turn-flow` |
 | FR-GAME-10 | **Room cards:** a player whose pawn has stood in a room with a face-down card this game (by any means) may see it privately; it stays there; never used for disproving; everyone sees which rooms hold one. | `room-cards` |
 
@@ -206,15 +212,65 @@ Full rules: [`game-rules.md`](game-rules.md). The domain functions live in `pack
 | FR-PRES-2 | **Lobby:** a player disconnected longer than the grace period is removed from the room. |
 | FR-PRES-3 | **Game:** an away player keeps the seat; their turns are skipped (`turn_skipped`) and when they must disprove the server shows a random matching card. If every remaining player is away, turns are not skipped. A returning player continues normally. |
 | FR-PRES-4 | Presence is visible in the lobby list and the players bar. |
+| FR-PRES-5 | **Spectators:** a spectator disconnected longer than the grace period is removed from the room in every phase; spectators never affect turns or timers. |
+| FR-PRES-6 | **End screen:** when the host becomes away, the first present player (else the first present spectator) becomes host, so "New game" is always available. Players away when "New game" is pressed are removed from the new lobby. |
 
 ## 15. Privacy guarantees
 
 | Id | Guarantee |
 |---|---|
-| FR-PRIV-1 | The envelope is never sent to anyone during the game, except privately to a player eliminated by a wrong accusation; it becomes public only when the game is finished (and in the lobby's last-game summary). |
+| FR-PRIV-1 | The envelope is never sent to anyone during the game, except privately to a player eliminated by a wrong accusation; it becomes public only when the game is finished (end screen, replay and the lobby's last-game summary). |
 | FR-PRIV-2 | A hand is sent only to its owner. Other players see only card counts. |
 | FR-PRIV-3 | A shown card is sent only to the suggester (`seenCards`); everyone else learns only who showed a card to whom. |
 | FR-PRIV-4 | Room card ids are sent only to players who have stood in that room; others see only which rooms hold a card. |
 | FR-PRIV-5 | The disprover alone receives the list of their matching cards. |
+| FR-PRIV-6 | Spectators receive only `room:state` and `game:state`, never `game:private` – also a member who was a player in a previous game of the room. Their game commands are refused (`NOT_A_PLAYER`). |
+| FR-PRIV-7 | The replay (all hands, envelope, room cards, shown cards) is served only for a finished game – on the end screen or in the lobby before the next start; during a game `GET /rooms/:code/replay` returns `REPLAY_NOT_AVAILABLE`. This is the only exception to FR-PRIV-1…5. |
+| FR-PRIV-8 | Public room list entries contain no names except the host's and nothing from the game. |
 
 Each guarantee is covered by API tests that record every event a third player's socket receives, and by e2e checks that the private text is absent from other players' DOM.
+
+## 16. Public room list (home screen)
+
+Code: `web/features/public-rooms` (`usePublicRooms` connects to the `/rooms` namespace), API `modules/public-rooms`.
+
+| Id | Requirement |
+|---|---|
+| FR-ROOMS-1 | The home screen subscribes to the unauthenticated `/rooms` namespace and shows the list live: full list on connect, then the full list again after any change of a room (at most once per second). No polling. |
+| FR-ROOMS-2 | Only rooms with `visibility = public` are listed: **"Waiting for players"** – rooms in the lobby (with a free seat first, then by player count); **"Games in progress"** – running games with `allowSpectators` on. Games with spectating off and rooms on the end screen are not listed. Empty state: "No public rooms – create your own". |
+| FR-ROOMS-3 | An entry shows "{host}'s room", the code, players `n/6`, "{n} watching" and a settings summary: a row of small icons (turn limit, show-card limit, room cards, automatic notes, accusation location) with a shared tooltip (FR-APP-9) listing every setting in words; the same text is the accessible name. |
+| FR-ROOMS-4 | Buttons: **Join** (lobby with a free seat) and **Watch** (lobby or running game). They use the nickname from the form above (2–24 characters; disabled otherwise); errors (`GAME_FULL`, `NAME_TAKEN`, `SPECTATORS_DISABLED`, `ROOM_NOT_FOUND` when the room vanished) are shown translated. |
+
+## 17. Spectators
+
+| Id | Requirement |
+|---|---|
+| FR-SPEC-1 | A member is a **player** or a **spectator**. Join as a spectator from the room link (FR-HOME-4) or the public list (FR-ROOMS-4): in the lobby always, in a running game only with `allowSpectators`, never on the end screen. Max 20 spectators (`MAX_SPECTATORS`). |
+| FR-SPEC-2 | Roles change only in the lobby (FR-LOBBY-8); during the game and on the end screen `room:set_role` returns `GAME_NOT_IN_LOBBY`. |
+| FR-SPEC-3 | In a running game a spectator sees the board, players bar, event log, spectator list and room settings; the action section shows the spectator notice (FR-ACT-10); there is no Cards section and no reachable squares. |
+| FR-SPEC-4 | The host may be a spectator and still manages the room (settings, start, kick, "New game"). |
+| FR-SPEC-5 | The host can remove a spectator in any phase – in the lobby and on the game screen (spectator list). |
+| FR-SPEC-6 | Spectators can change their nickname (unique among all members, FR-SES-5) and leave the room from the lobby (FR-SES-6); presence: FR-PRES-5; privacy: FR-PRIV-6. |
+
+## 18. End screen
+
+Code: `web/features/game/EndPanel.tsx` (action slot), domain `lobby/returnToLobby`, `reassignHost`.
+
+| Id | Requirement |
+|---|---|
+| FR-END-1 | After a win the room stays in phase `FINISHED`. Everyone (players and spectators) sees the game screen with the final board; the action section shows the winner ("You win!" / "{name} wins!", "Last detective standing" when won by elimination), the envelope solution and **Review game** (§19). Players still see their Cards. |
+| FR-END-2 | Only the host sees **New game** (`room:new_game`); others see "Waiting for the host to start a new game". |
+| FR-END-3 | "New game" returns the room to the lobby (same members and roles, characters kept but changeable, settings kept, absent players removed, new game id, "Last game" summary). It does not start a game: a public room is listed again under "Waiting for players" and the game starts with the normal Start. |
+| FR-END-4 | Nobody can join while the room is `FINISHED` (`GAME_NOT_IN_LOBBY`) and it is not on the public list. An away host is replaced (FR-PRES-6). |
+
+## 19. Replay
+
+Code: `web/features/replay` (`ReplayProvider`, `ReplayControls`, `RevealedCards`, `replayView.ts`), domain `replay/buildReplay`. The frames are computed by the server; the web only switches between them.
+
+| Id | Requirement |
+|---|---|
+| FR-REPLAY-1 | **Review game** (end screen, or "Last game" in the lobby until the next start) fetches `GET /rooms/:code/replay` and opens the replay: the game layout with the board of the current step. Any member (player or spectator) may open it. When the next game starts an open replay closes (only the last game is kept, in memory). |
+| FR-REPLAY-2 | Step 0 = the initial positions, step *n* = the state after log entry *n*. The board shows pawns, weapons, eliminated players, the active player and the current roll of that step; tokens animate for single steps and jump without animation for larger jumps. |
+| FR-REPLAY-3 | The action section becomes the **navigation bar**: First step, Previous step, "Step n of N", Next step, Last step (← / → keys outside text inputs) and **Exit review** (back to the end screen or lobby). Each viewer navigates locally in their browser. |
+| FR-REPLAY-4 | **Log in replay:** every entry is a "Go to step n" button; the current entry is highlighted (`aria-current="step"`), later entries are dimmed; "X showed a card to Y" entries also show the card. Entries where the selected player gave or received a card are highlighted. |
+| FR-REPLAY-5 | **Revealed cards** replaces the Cards section: every card with its owner (player's hand, "Face down in {room}", or Envelope). The **Player's knowledge** selector (default: me; for a spectator the first player in turn order) marks the cards that player knew at the current step ("known", eye icon: own hand, cards shown to them so far, room cards seen); others are dimmed. |

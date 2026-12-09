@@ -1,3 +1,5 @@
+> **Archived – not current.** Kept for history only. Current state: [`docs/README.md`](../../README.md). Do not use this file as a source of requirements or tasks.
+
 # Batch 05 Implementation Plan (public rooms, spectators, end screen, game replay)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -303,10 +305,10 @@ Spec: "Dokumentacja (ostatnie zadanie planu)" in batch 05.
 
 **Files:** `docs/product/overview.md`, `features.md`, `decisions.md`, `docs/technical/protocol.md`, `architecture.md`, `adr.md`, `testing.md`, `docs/history/README.md`, `docs/history/05-public-rooms-spectators-replay/{todo.md,plan.md}`, `docs/todo.md`.
 
-- [ ] **Step 1:** `overview.md` – scope (remove public rooms and spectators from "Out of scope"; joining as a player mid-game stays out), glossary: Spectator, Public room, End screen, Replay, Member.
-- [ ] **Step 2:** `features.md` – new sections: Public room list (`FR-ROOMS-*`), Spectators (`FR-SPEC-*`), End screen (`FR-END-*`), Replay (`FR-REPLAY-*`); update `FR-HOME-4/5`, `FR-LOBBY-1/3/4/6/7`, `FR-LOG-*` (numbering), §4.1 settings table (two new rows).
-- [ ] **Step 3:** `decisions.md` – `PD-16`, `PD-17` → *superseded*; new `PD-*`: end screen + "New game" via lobby; spectators see public state only, become players only in the lobby, may join a running game if allowed; replay reveals everything after the game, only the last game, in memory, served on demand; rooms private by default, spectating on by default; host may be a spectator.
-- [ ] **Step 4:** `protocol.md` – `POST /rooms/join` `role`, `GET /rooms/:code` fields, `GET /rooms/:code/replay`, `room:set_role`, `room:new_game`, `/rooms` namespace + `rooms:list`, `RoomSummary.spectators`, `RoomSettings` fields, error codes.
-- [ ] **Step 5:** `architecture.md` + `adr.md` – public-rooms module, repository change listener, unauthenticated read-only namespace (new ADR), replay frames built in the domain (new ADR); `testing.md` – spectator/replay privacy tests as hot spots.
-- [ ] **Step 6:** Archive: move batch 05 from `docs/todo.md` and this file to `docs/history/05-public-rooms-spectators-replay/` with the archive banner; add a row to `docs/history/README.md`; leave only open items in `docs/todo.md`.
-- [ ] **Step 7: Full Done** → green. **Commit** `docs: describe public rooms, spectators and replay; archive batch 05`
+- [x] **Step 1:** `overview.md` – scope (remove public rooms and spectators from "Out of scope"; joining as a player mid-game stays out), glossary: Spectator, Public room, End screen, Replay, Member.
+- [x] **Step 2:** `features.md` – new sections: Public room list (`FR-ROOMS-*`), Spectators (`FR-SPEC-*`), End screen (`FR-END-*`), Replay (`FR-REPLAY-*`); update `FR-HOME-4/5`, `FR-LOBBY-1/3/4/6/7`, `FR-LOG-*` (numbering), §4.1 settings table (two new rows).
+- [x] **Step 3:** `decisions.md` – `PD-16`, `PD-17` → *superseded*; new `PD-*`: end screen + "New game" via lobby; spectators see public state only, become players only in the lobby, may join a running game if allowed; replay reveals everything after the game, only the last game, in memory, served on demand; rooms private by default, spectating on by default; host may be a spectator.
+- [x] **Step 4:** `protocol.md` – `POST /rooms/join` `role`, `GET /rooms/:code` fields, `GET /rooms/:code/replay`, `room:set_role`, `room:new_game`, `/rooms` namespace + `rooms:list`, `RoomSummary.spectators`, `RoomSettings` fields, error codes.
+- [x] **Step 5:** `architecture.md` + `adr.md` – public-rooms module, repository change listener, unauthenticated read-only namespace (new ADR), replay frames built in the domain (new ADR); `testing.md` – spectator/replay privacy tests as hot spots.
+- [x] **Step 6:** Archive: move batch 05 from `docs/todo.md` and this file to `docs/history/05-public-rooms-spectators-replay/` with the archive banner; add a row to `docs/history/README.md`; leave only open items in `docs/todo.md`.
+- [x] **Step 7: Full Done** → green. **Commit** `docs: describe public rooms, spectators and replay; archive batch 05`

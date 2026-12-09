@@ -74,11 +74,11 @@ After a 30 s grace period a disconnected player leaves the lobby, or in a game b
 *Why:* a dropped connection must neither stop the game nor cost the seat.
 *Note:* an older plan specified 60 s; 30 s is the implemented value (`DEFAULT_GRACE_MS`).
 
-**PD-16 – No game-over screen; the room returns to the lobby immediately.**
+**PD-16 – No game-over screen; the room returns to the lobby immediately.** *(Superseded by PD-26.)*
 The lobby shows the last-game summary (winner, reason, solution); the host can start a new game with the same players.
 *Why:* fewer screens; "play again" becomes simply "start game". Superseded the earlier `room:restart` / `GameOverScreen` design.
 
-**PD-17 – No joining mid-game, no spectators.**
+**PD-17 – No joining mid-game, no spectators.** *(Superseded by PD-27; joining a running game as a player is still not possible.)*
 *Why:* hands are dealt at start; a late joiner has nothing to do. Out of scope for now.
 
 ## Game screen UX
@@ -113,3 +113,30 @@ Notebook storage key is versioned (`notebook:v2:`); older entries are ignored.
 **PD-25 – Visible build version on the home screen.**
 UTC build timestamp (minutes) plus optional short commit hash; `dev` locally. Computed at build time without git inside the Docker build (`.git` is ignored) – the hash is passed as `GIT_SHA`.
 *Why:* lets testers report which build they played.
+
+## Public rooms, spectators and replay
+
+**PD-26 – End screen; "New game" goes through the lobby.**
+A won game stays `FINISHED` on the game screen (final board, result, solution, "Review game"). Only the host has "New game" (`room:new_game`), which returns the room to the lobby (same members, characters kept but changeable, settings kept, absent players removed); the game is then started with the normal Start. Nobody joins while `FINISHED` and the room is not on the public list. An away host on the end screen is replaced by the first present player, else the first present spectator.
+*Why:* players want to look at the final board and review the game before moving on; going through the lobby lets new players join a public room before the next game and lets members switch roles. Replaces PD-16.
+*Where:* `lobby/returnToLobby` (host check in the domain, `NOT_HOST` / `GAME_NOT_FINISHED`), `reassignHost`, `GameService.settle`.
+
+**PD-27 – Spectators see the public state only.**
+A member is a player or a spectator (`Game.spectators`). Spectators get `room:state` + `game:state`, never `game:private`; player commands return `NOT_A_PLAYER`. They become players only in the lobby (`room:set_role`, needs a free seat). They may join a running game only when `allowSpectators` is on (default on); joining a running game **as a player** stays impossible. Max 20 spectators. A disconnected spectator is removed after the grace period in every phase. The host can remove spectators in any phase (players only in the lobby).
+*Why:* lets people follow friends' or public games without any chance of leaking cards; removing spectators at any time protects games from trolls. Replaces PD-17.
+
+**PD-28 – The host may be a spectator.**
+The host role is independent of the member role: a spectating host manages the room (settings, start, kick, new game). When the host leaves, the first remaining player becomes host, else the first spectator; the room is deleted only when no players and no spectators remain.
+*Why:* an organiser can run a table without playing; a room with only spectators left must still have someone in charge.
+
+**PD-29 – Replay reveals everything, only for the last finished game, served on demand.**
+After a game ends every member can review it step by step with all hands, the envelope, room cards and every shown card revealed – the only exception to the privacy rules, and only for a finished game (`FINISHED`, or the lobby before the next start). Only the last game is kept, in memory; the next start drops it. Each viewer navigates locally (no shared navigation). The replay is fetched on demand (`GET /rooms/:code/replay`, any member's token) instead of being pushed to the room when the game ends, as the original requirement said.
+*Why:* reviewing a finished game is how players learn deduction; nothing is secret any more once it is over. On demand gives the same result without re-sending a large payload on every lobby change, and late joiners get it for free.
+
+**PD-30 – Rooms are private by default; spectating is on by default.**
+New rooms have `visibility = private` and `allowSpectators = on`. Both are host settings, changed only in the lobby (PD-13), in their own "Room" group (not listed in the rules summary).
+*Why:* nobody's table appears on a public list without the host choosing it; within a room watching is harmless (public state only) and convenient.
+
+**PD-31 – Public room list without names except the host's.**
+Public rooms are listed live on the home screen (lobby rooms; running games only with spectators allowed; never `FINISHED`). An entry shows the host's nickname, counts, phase and a settings summary – no other members' names, nothing from the game.
+*Why:* enough to choose a table; the list is readable without a session, so it must not expose people who did not create the room.

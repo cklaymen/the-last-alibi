@@ -1,13 +1,14 @@
 # The Last Alibi
 
-An online deduction board game for 2–6 players (a "who, with what, and where" mechanic) with its own original presentation. Players join a private room via a code or a link, pick a character, and then take turns rolling dice, moving around the board, suggesting, disproving, and accusing. The first player to correctly name the contents of the envelope wins.
+An online deduction board game for 2–6 players (a "who, with what, and where" mechanic) with its own original presentation. Players join a room via a code, a link or the public room list, pick a character, and then take turns rolling dice, moving around the board, suggesting, disproving, and accusing. The first player to correctly name the contents of the envelope wins.
 
 - mobile first, responsive layout on desktop;
 - light / dark / system theme, PL / EN interface;
 - detective notebook saved in the browser;
 - room link (`/room/<code>`), remembered nickname, nickname change inside a room;
 - player presence: after 30 s of absence a player in the lobby leaves the room; during a game their turns are skipped and the server shows cards on their behalf;
-- after a game ends, everyone returns to the lobby of the same room with a summary of the last match.
+- public rooms listed live on the home screen; spectators who watch a game without seeing any cards;
+- after a game ends, an end screen with the solution and a step-by-step replay with all cards revealed; the host's "New game" returns everyone to the lobby of the same room.
 
 Documentation: [`docs/README.md`](docs/README.md) – features ([`docs/product/features.md`](docs/product/features.md)), game rules ([`docs/product/game-rules.md`](docs/product/game-rules.md), the "Implementation clarifications" section is binding), decisions, architecture, protocol and testing.
 
@@ -40,7 +41,7 @@ apps/e2e             Playwright tests (multi-player fixtures, Page Objects)
 
 ## Room settings
 
-The host sets house rules in the lobby (visible to everyone, kept between games): accusation location (any room / the named room), accusing after a suggestion in the same turn, suggesting after staying in a room, turn time limit (none–180 s, default 90 s), time to show a card (none–60 s, default 30 s), face-down cards in rooms (0–8) and automatic notes. Details: [`docs/product/features.md`](docs/product/features.md) §4.1 and `docs/product/game-rules.md` → "Implementation clarifications".
+The host sets house rules in the lobby (visible to everyone, kept between games): accusation location (any room / the named room), accusing after a suggestion in the same turn, suggesting after staying in a room, turn time limit (none–180 s, default 90 s), time to show a card (none–60 s, default 30 s), face-down cards in rooms (0–8) and automatic notes; plus room visibility (private by default / public) and whether spectators may join a running game (default on). Details: [`docs/product/features.md`](docs/product/features.md) §4.1 and `docs/product/game-rules.md` → "Implementation clarifications".
 
 ## Running locally (dev)
 
@@ -107,12 +108,12 @@ Before running E2E for the first time, install the browser: `pnpm --filter @myst
 
 ```
 apps/
-  api/        NestJS: modules/{session,rooms,game,presence,testing}, shared/
+  api/        NestJS: modules/{session,rooms,public-rooms,game,presence,testing}, shared/
   web/        React: app/, features/<feature>/, shared/{ui,i18n,errors,lib}
   e2e/        Playwright: fixtures/, pages/, tests/
 packages/
-  game/       src/{lobby,setup,board,movement,suggestion,accusation,turn-flow,presence,shared}
-  contracts/  src/{session,rooms,game,testing}, errors.ts, events.ts
+  game/       src/{lobby,setup,board,movement,suggestion,accusation,turn-flow,presence,replay,shared}
+  contracts/  src/{session,rooms,settings,public-rooms,replay,game,testing}, errors.ts, events.ts
 docker/       nginx configuration
 docs/         product/ (features, rules, decisions), technical/ (architecture, protocol, ADRs, testing), todo.md, history/
 ```

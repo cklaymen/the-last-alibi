@@ -126,7 +126,8 @@ Online-specific rules
 - Both timers are shown to every player; the last 10 s are highlighted for the player who has to act.
 - **Automatic notes** (default on): the notebook fills in conclusions that follow from the game history; manual marks always take precedence. When off, only facts (cards shown to the player) are filled in.
 - A disconnected player keeps their seat. After a **30 s** grace period (`DEFAULT_GRACE_MS`, configurable with `PRESENCE_GRACE_MS`) they leave the lobby, or – in a game – become "away": their turns are skipped and a matching card is shown automatically when they must disprove.
-- After the game the host can restart the room: everybody returns to the lobby with the same players and characters.
+- After the game the room stays on the end screen (final board, solution, replay) until the host presses "New game": everybody returns to the lobby with the same players (characters kept, but changeable) and the next game is started from the lobby.
+- **Spectators** (members who only watch) never play: they have no character, hand or notes, take no turns and never disprove; they become players only in the lobby. The room settings "Visibility" and "Spectators can join a running game" do not change any game rule.
 
 ## Character mapping (in-game identity)
 

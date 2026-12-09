@@ -34,6 +34,8 @@ A change is done when:
 
 Domain test helpers (`packages/game/test/helpers.ts`): `started`, `withState`, `unwrap`, `codeOf`, `diceRng`.
 
+Web component helper `renderWithGame(ui, overrides?, replay?)` (`apps/web/src/test/renderWithGame.tsx`) renders inside `GameContext` and `ReplayContext`; the optional third argument is a `fakeReplay({...})` value (closed replay with `vi.fn` actions by default).
+
 ## E2E conventions
 
 - Projects: `mobile-chromium` (iPhone 13) and `desktop-chromium` (1440×900); some layout tests use 360×780.
@@ -42,11 +44,15 @@ Domain test helpers (`packages/game/test/helpers.ts`): `started`, `withState`, `
 - Deterministic setup via the scenario API ([`protocol.md` §6](protocol.md#6-test-scenario-api)): hands, envelope, pawns, weapons, dice queue, active player, summoned players, room cards, settings, shortened time limits.
 - Privacy checks also assert that private text is **absent** from other players' DOM.
 - E2E may import only `@mystery-game/contracts`.
+- A won game stays on the end screen: tests that need the lobby again press **New game** as the host (there is no automatic return).
 
 ## Current suites
 
-Domain: `accusation`, `board`, `lobby`, `movement`, `presence`, `room-cards`, `settings`, `setup`, `suggestion`, `time-limits`, `turn-flow`.
-E2E: `accusation`, `board`, `dialogs`, `game-start`, `layout`, `lobby`, `notebook`, `preferences`, `presence`, `room-access`, `room-cards`, `settings`, `suggestion`, `timer`, `turn`.
+Domain: `accusation`, `board`, `end-screen`, `lobby`, `movement`, `presence`, `replay`, `room-cards`, `settings`, `setup`, `spectators`, `suggestion`, `time-limits`, `turn-flow`.
+API: `end-screen`, `game`, `presence`, `public-rooms`, `rooms`, `session`, `spectators`, `turn-clock`.
+E2E: `accusation`, `board`, `dialogs`, `game-start`, `layout`, `lobby`, `notebook`, `preferences`, `presence`, `public-rooms`, `replay`, `room-access`, `room-cards`, `rules-help`, `settings`, `spectators`, `suggestion`, `timer`, `turn`.
+
+**Known flaky:** `game-start.spec.ts` – "players bar sits next to the zoom buttons, which stay visible with 6 players at 360 px" fails about half of the runs, also on a clean `main` (open item in `docs/todo.md`). Rerun it before treating a failure as a regression.
 
 ## Areas that need extra care (regression hot spots)
 
@@ -55,3 +61,7 @@ E2E: `accusation`, `board`, `dialogs`, `game-start`, `layout`, `lobby`, `noteboo
 3. Room card ids must never reach players who have not stood in that room, nor public state/events.
 4. Deduction uses facts only, terminates, and manual marks always win in display.
 5. The notebook with 5 other players fits 360 px without horizontal page scroll.
+6. **Spectator privacy:** a spectator socket in a running game – also one that was a player in a previous game of the room – never receives `game:private`, hands, shown cards or room cards; spectators' game commands return `NOT_A_PLAYER` (`apps/api/test/spectators.test.ts`).
+7. **Replay privacy and alignment:** `GET /rooms/:code/replay` returns `REPLAY_NOT_AVAILABLE` while a game runs (also for a member with a previous game) and 401 for a token of another room (`apps/api/test/end-screen.test.ts`); `frames.length === events.length + 1` and the k-th `card_shown` frame carries the k-th reveal, also after `disprove_timed_out` (`packages/game/test/replay.test.ts`).
+8. **Host never lost:** host leaves while only spectators remain, host away on the end screen, spectating host leaves – the room keeps a present host or is deleted when no member is left.
+9. **Public list freshness:** every change of an entry (create, join, leave, role, settings incl. visibility, start, finish, new game, delete, presence removal) reaches `/rooms` subscribers; a room switched to private disappears; entries carry no names but the host's (`apps/api/test/public-rooms.test.ts`).

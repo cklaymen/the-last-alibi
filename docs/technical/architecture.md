@@ -44,7 +44,7 @@ Enforced by `pnpm lint`:
 |---|---|
 | `shared/` | Types and ids (`types.ts`), `Result` (`ok`/`fail`, `GameErrorCode`), guards (`requireActivePlayer`…), play helpers (`startTurn`, `nextPlayer`, `withEvents`), `shuffle`/random helpers |
 | `board/` | `layout.ts` – 24×25 grid, rooms, doors with direction, passages, start squares, render geometry (`BOARD_LAYOUT`) |
-| `lobby/` | create/join/leave/kick/rename, character choice, settings validation (`settings.ts`), `returnToLobby` |
+| `lobby/` | create/join (player or spectator, `MAX_SPECTATORS`), leave/kick/rename, `setRole`, host fallback, character choice, settings validation (`settings.ts`), `returnToLobby` (host's "New game"), `reassignHost` (away host on the end screen) |
 | `setup/` | `startGame`: pawns, weapons, envelope, dealing, turn order |
 | `room-cards/` | Laying out face-down room cards, visibility per player |
 | `movement/` | Roll, `reachableFor`, move, secret passage |
@@ -52,28 +52,30 @@ Enforced by `pnpm lint`:
 | `accusation/` | Accuse, elimination, win conditions |
 | `turn-flow/` | `endTurn`, `availableActions`, timeouts |
 | `presence/` | `resolveAway` – skipping away players, auto-disproving for them |
+| `replay/` | `replaySource` (finished game: `FINISHED` play or `lastPlay` in the lobby) and `buildReplay` – folds the event log into frames (ADR-21) |
 
 Every rule function is **pure and immutable**: `(game, …args) → GameResult` = `{ ok: true, game } | { ok: false, code }`. No exceptions, no I/O. Randomness via injected `Rng` (`() => number`), time never read inside the domain.
 
 ### `packages/contracts/src`
 
-`ids.ts` (Zod enums built from game ids), `session/`, `rooms/`, `settings/`, `game/` (public/private state, events, commands), `errors.ts` (`errorCodes`, `CommandResult`), `events.ts` (socket event names + typed `ClientToServerEvents` / `ServerToClientEvents`), `testing/` (scenario schema). Compile-time guards keep contract types identical to domain types (e.g. `RoomSettings`).
+`ids.ts` (Zod enums built from game ids), `session/`, `rooms/` (incl. `RoomInfo`, `MemberRole`), `settings/`, `public-rooms/` (`PublicRoom`), `replay/` (`ReplayResponse`, `ReplayFrame`), `game/` (public/private state, events, commands), `errors.ts` (`errorCodes`, `CommandResult`), `events.ts` (socket event names + typed `ClientToServerEvents` / `ServerToClientEvents`), `testing/` (scenario schema). Compile-time guards keep contract types identical to domain types (e.g. `RoomSettings`).
 
 ### `apps/api/src/modules`
 
 | Module | Responsibility |
 |---|---|
-| `session/` | `SessionRepository` (opaque UUID token → `{ roomCode, playerId }`), bearer/handshake parsing |
-| `rooms/` | HTTP: create / join / info / restore session (`RoomsController`, `RoomsService`) |
-| `game/` | `GameGateway` (Socket.IO transport), `GameService` (orchestration, commit pipeline), `commands/` (one handler per socket command + append-only registry `commands/index.ts`), `projection/GameProjector` (visibility), `notifier/` (room + per-player channels), `repository/` (in-memory `GameRepository`), `clock/` (`Clock`, `TurnClock`), `rng.ts` |
+| `session/` | `SessionRepository` (opaque UUID token → `{ roomCode, playerId }`; the id of a player or spectator), bearer/handshake parsing |
+| `rooms/` | HTTP: create / join (role) / info / restore session / replay (`RoomsController`, `RoomsService`) |
+| `public-rooms/` | `PublicRoomsService` (which rooms are listed, entry shape) and `PublicRoomsGateway` – unauthenticated read-only namespace `/rooms`, throttled `rooms:list` broadcasts driven by `GameRepository.onChange` (ADR-19) |
+| `game/` | `GameGateway` (Socket.IO transport), `GameService` (orchestration, commit pipeline), `commands/` (one handler per socket command + append-only registry `commands/index.ts`), `projection/GameProjector` (visibility), `notifier/` (room + per-player channels), `repository/` (in-memory `GameRepository` with `all()` and an `onChange` listener), `clock/` (`Clock`, `TurnClock`), `rng.ts` |
 | `presence/` | `PresenceRegistry` (sockets per player, grace timers), `Timer` abstraction, options from env |
 | `testing/` | `POST /testing/rooms/:code/scenario`, only when `ENABLE_TEST_API=1` |
 | `shared/` (src) | Zod payload validation, `AppError` → error code mapping filter, ack helper |
 
 ### `apps/web/src`
 
-- `app/` – `App`, `AppHeader`, `screens.tsx` (chooses Join / Lobby / Game by state), version.
-- `features/` – `join`, `session`, `lobby`, `game` (provider, context, selectors, `GameScreen`, `ActionSection`), `board`, `players`, `turn` (`TurnPanel`, action registry `actions.ts`, `useCommand`), `suggestion`, `accusation`, `disprove`, `room-cards`, `timer`, `event-log`, `notebook` (UI section "Cards"), `cards` (`CardTile`, `CardSelectGrid`, `CardHint`, avatars, `cardArt.ts`), `room-settings` (`RoomSettingsView`, shared by lobby and game), `rules-help` (header rules summary), `nickname`, `theme`, `locale`.
+- `app/` – `App`, `AppHeader`, `screens.tsx` (chooses Join / Lobby / Game by state; an open replay wins over `LOBBY` / `FINISHED`), version.
+- `features/` – `join`, `public-rooms` (home-screen list, `/rooms` socket), `session`, `lobby` (incl. `RoleToggle`, `SpectatorList`), `game` (provider, context, selectors, `GameScreen` / `GameLayout`, `ActionSection`, `SpectatorBanner`, `EndPanel`), `replay` (`ReplayProvider`, `ReplayControls`, `RevealedCards`, `replayView`), `board`, `players`, `turn` (`TurnPanel`, action registry `actions.ts`, `useCommand`), `suggestion`, `accusation`, `disprove`, `room-cards`, `timer`, `event-log`, `notebook` (UI section "Cards"), `cards` (`CardTile`, `CardSelectGrid`, `CardHint`, avatars, `cardArt.ts`), `room-settings` (`RoomSettingsView`, shared by lobby and game), `rules-help` (header rules summary), `nickname`, `theme`, `locale`.
 - `shared/` – `ui/` (Button, ModalDialog, Collapsible, Tooltip, ToggleGroup…), `i18n/`, `errors/`, `lib/` (router, storage).
 
 ## 4. Runtime data flow
@@ -82,23 +84,28 @@ Every rule function is **pure and immutable**: `(game, …args) → GameResult` 
 
 1. `POST /rooms` or `POST /rooms/join` → `{ room, session: { playerId, token } }`. The web stores the session (sessionStorage + localStorage fallback).
 2. Socket.IO connects with `auth: { token }`. Handshake middleware resolves the token to `socket.data.{roomCode, playerId}`; an unknown token is rejected (`UNAUTHORIZED`).
-3. The socket joins the room channel and `player:<id>` channel; presence marks the player online.
-4. The server immediately emits `room:state` and, if a game exists, `game:state` + `game:private`.
+3. The socket joins the room channel and `player:<id>` channel; presence marks the member online.
+4. The server immediately emits `room:state` and, if a game exists, `game:state` + `game:private` (players of that game only).
+
+Spectators use the same tokens, sessions and sockets as players. The home screen additionally connects – without a token – to the read-only `/rooms` namespace for the public room list (ADR-19).
 
 ### 4.2 Command lifecycle
 
 ```
 client emit("turn:move", payload, ack)
   → GameGateway: find handler in registry, identity from socket.data (never from payload)
-  → GameService.execute: Zod-parse payload → handler.execute(game, playerId, payload, deps)
+  → GameService.execute: Zod-parse payload → spectator? (NOT_A_PLAYER unless handler.allowSpectator)
+      → handler.execute(game, playerId, payload, deps)
       → pure domain function → GameResult
   → fail: ack({ ok:false, code })
   → ok:  commit(game):
-          settle   (resolveAway: skip away players / auto-disprove; auto return to lobby when finished)
-          save     (GameRepository)
+          settle   (IN_PROGRESS: resolveAway – skip away players / auto-disprove;
+                    FINISHED: reassignHost when the host is away; LOBBY: remove away players)
+          save     (GameRepository → onChange → throttled rooms:list on /rooms)
           clock.sync (start/pause/resume/cancel countdowns)
           publish  (StatePublisher → GameNotifier) room:state + game:state to the room,
                    game:private to each player
+         (skipped when the domain returned the unchanged game)
          ack({ ok:true })
 ```
 
@@ -108,7 +115,9 @@ Timer expiry and presence changes go through the same `commit` path, so every st
 
 `GameProjector` is **the only place** that decides visibility:
 - **Public** (`game:state`, to the room): players with card counts and presence, turn order, turn (dice, pending suggestion without cards), pawns, weapons, full event log, winner, envelope only when finished, settings, timer, rooms holding a room card.
-- **Private** (`game:private`, per player): hand, `availableActions`, `reachable`, `disproveRequest` (matching cards, disprover only), `seenCards`, envelope (only for a player eliminated by a wrong accusation), room cards of rooms the player has stood in.
+- **Private** (`game:private`, per player of the running/finished game; never to spectators – `privateState` returns null for anyone not in `turnOrder`): hand, `availableActions`, `reachable`, `disproveRequest` (matching cards, disprover only), `seenCards`, envelope (only for a player eliminated by a wrong accusation), room cards of rooms the player has stood in.
+
+- **Replay** (`GET /rooms/:code/replay`, any member): `GameProjector.replay` – everything revealed (hands, envelope, room cards, frames from `buildReplay`), but only when `replaySource` finds a finished game (`FINISHED`, or `lastPlay` in the lobby); otherwise `REPLAY_NOT_AVAILABLE`.
 
 Domain events are public by construction (they never contain card ids of shown or room cards). Any new private data requires an API test proving another player's socket never receives it.
 
@@ -122,15 +131,16 @@ Domain events are public by construction (they never contain card ids of shown o
 
 ### 4.5 Presence
 
-`PresenceRegistry` counts sockets per player (multiple tabs). On the last disconnect the player becomes `offline` and a grace timer (`PRESENCE_GRACE_MS`, default 30 000 ms) starts; on expiry the player is removed (lobby) or marked `away` (game), and `commit` applies `resolveAway`. Reconnecting cancels the timer.
+`PresenceRegistry` counts sockets per member (multiple tabs). On the last disconnect the member becomes `offline` and a grace timer (`PRESENCE_GRACE_MS`, default 30 000 ms) starts; on expiry a spectator is removed (any phase), a player is removed (lobby) or marked `away` (game / end screen), and `commit` settles it (`resolveAway`, or `reassignHost` on the end screen). Reconnecting cancels the timer.
 
 ### 4.6 State storage
 
-All rooms, games and sessions live **in memory** behind repository interfaces (`GameRepository`, `SessionRepository`). Restarting the API wipes everything. A room is deleted when its last player leaves.
+All rooms, games and sessions live **in memory** behind repository interfaces (`GameRepository`, `SessionRepository`). Restarting the API wipes everything. A room is deleted when its last member (player or spectator) leaves. A finished game is kept for the replay – as `play` while `FINISHED`, then as `Game.lastPlay` in the lobby until the next start (only the last game).
 
 ## 5. Web client design
 
 - **State:** `SessionProvider` (session lifecycle) and `GameProvider` (socket, `room`, public `game`, private `me`, `send`) in React context; derived values via **pure selectors** (`features/*/selectors.ts`). No Redux, no router library (tiny History API router with `/` and `/room/<code>`).
+- **Replay:** `ReplayProvider` (context) holds the fetched `ReplayResponse`, the current step and the "knowledge" perspective – local per browser; `replayView(replay, step)` turns a frame into a `PublicGameState`, so `GameLayout` renders the replay with the normal board, players bar and log. The web never computes frames.
 - **Server-driven UI:** buttons only from `me.availableActions`; clickable board targets only from `me.reachable`. Turn actions are registered in `features/turn/actions.ts` (each action is a component from its own feature).
 - **Commands:** `useCommand` emits with ack and exposes pending/error state; errors are translated codes.
 - **Shared card UI:** `CardTile`, `CardSelectGrid`, `CardIcon`, `CharacterAvatar`, `EnvelopeCards`; appearance mapped in one place (`cards/cardArt.ts`).
