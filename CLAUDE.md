@@ -44,6 +44,7 @@ apps/e2e             black-box Playwright (may import only contracts)
 - **Accessibility**: interactive elements need a role and accessible name. Playwright uses `getByRole`/`getByLabel` with EN names; `data-testid` only as a last resort.
 - **`localStorage`**: always wrapped in try/catch, and the app must work when storage throws.
 - **Tests**: TDD. Domain changes need Vitest tests per rule in `packages/game/test` (helpers in `test/helpers.ts`: `started`, `withState`, `unwrap`, `codeOf`, `diceRng`). API tests use `@nestjs/testing` + `socket.io-client`. UI changes need a Playwright spec. Use the test scenario API (`POST /testing/rooms/:code/scenario`, `ENABLE_TEST_API=1`) to set hands, pawns, dice and the active player.
+- **Simplest solution first** (owner's preference): reuse existing views/components rather than adding new ones, keep one implementation per concern (no in-memory fallbacks next to Redis, no duplicated state), and do not add safeguards or features nobody asked for – propose them in one line instead.
 - Keep files small and focused. Follow existing patterns; no new dependencies without a reason stated in the commit.
 
 ## Working on plan tasks (agents)
