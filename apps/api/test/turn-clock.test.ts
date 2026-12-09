@@ -8,6 +8,7 @@ import {
   type PlayerId,
 } from "@mystery-game/game";
 import { TurnClock } from "../src/modules/game/index.js";
+import { PUBLIC_ROOMS_THROTTLE_MS } from "../src/modules/public-rooms/index.js";
 import {
   applyScenario,
   createRoom,
@@ -181,6 +182,8 @@ describe("turn time limit", () => {
     const { alice, carol } = await threePlayers();
     expect(await alice.send("turn:accuse", ENVELOPE)).toEqual({ ok: true });
     await waitFor(() => carol.lastRoom()?.phase === "LOBBY");
+    // Let the throttled public room list broadcast fire; only turn timers could remain.
+    time.advance(PUBLIC_ROOMS_THROTTLE_MS);
     expect(time.pending()).toBe(0);
     await advance(10 * 60_000);
     expect(carol.lastRoom()?.phase).toBe("LOBBY");

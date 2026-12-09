@@ -14,6 +14,7 @@ import type {
   RoomSummary,
   SetRoleRequest,
 } from "./rooms/index.js";
+import type { PublicRoom } from "./public-rooms/index.js";
 import type { UpdateSettingsRequest } from "./settings/index.js";
 
 /**
@@ -76,4 +77,9 @@ export interface ServerToClientEvents {
   "game:state": (state: PublicGameState) => void;
   "game:private": (state: PrivateGameState) => void;
   "room:kicked": () => void;
+}
+
+/** Events of the unauthenticated `/rooms` namespace (no client commands). */
+export interface PublicRoomsServerEvents {
+  "rooms:list": (rooms: PublicRoom[]) => void;
 }

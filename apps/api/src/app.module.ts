@@ -1,6 +1,7 @@
 import { Controller, Get, Module, type DynamicModule } from "@nestjs/common";
 import { APP_FILTER } from "@nestjs/core";
 import { GameModule } from "./modules/game/index.js";
+import { PublicRoomsModule } from "./modules/public-rooms/index.js";
 import { RoomsModule } from "./modules/rooms/rooms.module.js";
 import { SessionModule } from "./modules/session/index.js";
 import { TestingModule } from "./modules/testing/testing.module.js";
@@ -28,6 +29,7 @@ export class AppModule {
         SessionModule,
         GameModule,
         RoomsModule,
+        PublicRoomsModule,
         ...(options.enableTestApi ? [TestingModule] : []),
       ],
       controllers: [HealthController],

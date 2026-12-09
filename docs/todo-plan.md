@@ -177,11 +177,11 @@ Spec: section 2 (channel, content of an entry).
   - `PublicRoomsGateway` on namespace `/rooms` (same `path: "/socket.io"`), **no auth middleware, no client commands**; on connection emits `rooms:list`; on repository change schedules one broadcast within `PUBLIC_ROOMS_THROTTLE_MS = 1000` via the injected `TIMER` (a pending broadcast absorbs further changes).
   - The authenticated game namespace is unchanged (connecting to `/` without a token still fails).
 
-- [ ] **Step 1: Write failing tests:** `new connection receives the current public list`; `private rooms are never listed`; `list follows visibility, phase and membership changes` (create public room → listed; join → `playerCount` 2; spectator joins → `spectatorCount` 1; start with `allowSpectators` on → `IN_PROGRESS`; with it off → gone; switch to private → gone; last member leaves → gone); `changes within the throttle window produce one broadcast` (fake timer); `entry contains only the host name` (no other player names in the payload).
-- [ ] **Step 2: Run** `pnpm --filter @mystery-game/api test -- public-rooms` → FAIL.
-- [ ] **Step 3: Implement.** Add an ADR draft note for D1 (unauthenticated read-only namespace).
-- [ ] **Step 4: Run** → PASS; `pnpm lint && pnpm typecheck && pnpm test`.
-- [ ] **Step 5: Commit** `feat(api): live public room list on the /rooms namespace`
+- [x] **Step 1: Write failing tests:** `new connection receives the current public list`; `private rooms are never listed`; `list follows visibility, phase and membership changes` (create public room → listed; join → `playerCount` 2; spectator joins → `spectatorCount` 1; start with `allowSpectators` on → `IN_PROGRESS`; with it off → gone; switch to private → gone; last member leaves → gone); `changes within the throttle window produce one broadcast` (fake timer); `entry contains only the host name` (no other player names in the payload).
+- [x] **Step 2: Run** `pnpm --filter @mystery-game/api test -- public-rooms` → FAIL.
+- [x] **Step 3: Implement.** Add an ADR draft note for D1 (unauthenticated read-only namespace).
+- [x] **Step 4: Run** → PASS; `pnpm lint && pnpm typecheck && pnpm test`.
+- [x] **Step 5: Commit** `feat(api): live public room list on the /rooms namespace`
 
 ## Task B2: Web – public room list on the home screen
 

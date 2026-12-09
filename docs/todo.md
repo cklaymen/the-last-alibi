@@ -36,8 +36,8 @@ Otwarty backlog / wymagania bieżącej partii prac. Cykl życia (todo → plan �
 
 ### 2. Lista publicznych pokoi
 
-- [ ] **Publiczny kanał Socket.IO bez tokenu** (osobna przestrzeń nazw, np. `/rooms`): po połączeniu serwer wysyła pełną listę (`rooms:list`), potem pełną listę ponownie po każdej zmianie publicznego pokoju (utworzenie, dołączenie/wyjście, zmiana ustawień, start/koniec gry, usunięcie), z ograniczeniem częstotliwości (np. max 1×/s). Żadnych komend od klienta. Uwierzytelniona przestrzeń gry bez zmian. _(Nowy wzorzec – dopisać ADR.)_
-- [ ] **Na liście tylko pokoje `public`.** Pozycja: kod, nick hosta, gracze `n/6`, liczba widzów, faza, skrót ustawień. Nigdy nicki pozostałych osób ani nic z gry.
+- [x] **Publiczny kanał Socket.IO bez tokenu** (osobna przestrzeń nazw, np. `/rooms`): po połączeniu serwer wysyła pełną listę (`rooms:list`), potem pełną listę ponownie po każdej zmianie publicznego pokoju (utworzenie, dołączenie/wyjście, zmiana ustawień, start/koniec gry, usunięcie), z ograniczeniem częstotliwości (np. max 1×/s). Żadnych komend od klienta. Uwierzytelniona przestrzeń gry bez zmian. _(Nowy wzorzec – dopisać ADR.)_
+- [x] **Na liście tylko pokoje `public`.** Pozycja: kod, nick hosta, gracze `n/6`, liczba widzów, faza, skrót ustawień. Nigdy nicki pozostałych osób ani nic z gry.
 - [ ] **Dwie sekcje na ekranie głównym** (pod formularzem nicku):
   - „Czekają na graczy” – pokoje w lobby; przyciski **Dołącz** (gdy jest miejsce) i **Obserwuj**.
   - „Trwające gry” – gry w toku z `allowSpectators` = wł.; przycisk **Obserwuj**. Gry z wyłączonym oglądaniem i pokoje na ekranie końca gry nie są pokazywane.

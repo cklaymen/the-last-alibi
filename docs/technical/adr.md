@@ -93,3 +93,8 @@ Short ADRs: **Context → Decision → Consequences**. Status is *Accepted* unle
 **Context:** the app runs on the owner's own server behind a Cloudflare Tunnel (no inbound ports); a push to `main` should rebuild and restart it. The repository is public.
 **Decision:** GitHub Actions: checks on GitHub-hosted runners, then `docker compose up -d --build` on a self-hosted runner on the server. Fork PR workflows require approval for all external contributors. Rejected: a server-side polling timer (equally safe, but no deploy history/logs in GitHub) and an inbound webhook (needs an exposed endpoint).
 **Consequences:** the runner user is in the `docker` group (root-equivalent), so foreign PR workflow runs must never be approved. Each deploy restarts the API and drops in-memory games.
+
+### ADR-19 – Public room list over an unauthenticated, read-only Socket.IO namespace
+**Context:** the home screen shows public rooms live, before the visitor has a session token; polling HTTP would be laggy or chatty.
+**Decision:** a separate namespace `/rooms` (same `/socket.io` path) with no auth middleware and no client commands. On connect it emits the full `rooms:list`; after every `GameRepository` save/delete one full-list broadcast is scheduled through the injected `Timer`, at most once per `PUBLIC_ROOMS_THROTTLE_MS` (1 s). `PublicRoomsService` decides what is listed (public rooms in `LOBBY`, or `IN_PROGRESS` with spectators allowed) and an entry carries only the host's name, counts, phase and settings. The authenticated game namespace is unchanged.
+**Consequences:** anyone can read the public list, so entries must never gain private or per-member data; the list is always sent whole (simple, small at this scale).
