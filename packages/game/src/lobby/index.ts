@@ -41,6 +41,7 @@ export function createGame(id: GameId, code: RoomCode, host: Player): Game {
     spectators: [],
     play: null,
     lastResult: null,
+    lastPlay: null,
     settings: DEFAULT_ROOM_SETTINGS,
   };
 }
@@ -177,8 +178,9 @@ export function kickPlayer(game: Game, byPlayerId: PlayerId, targetId: PlayerId)
 }
 
 /**
- * A FINISHED game goes straight back to the LOBBY of the same room: same
- * players and characters, new game id, `lastResult` keeps winner + envelope.
+ * A FINISHED game goes back to the LOBBY of the same room: same players and
+ * characters, new game id, `lastResult` keeps winner + envelope, `lastPlay`
+ * keeps the finished game for the replay until the next start.
  * GAME_NOT_FINISHED
  */
 export function returnToLobby(game: Game, newId: GameId): GameResult {
@@ -189,6 +191,7 @@ export function returnToLobby(game: Game, newId: GameId): GameResult {
     id: newId,
     phase: "LOBBY",
     play: null,
+    lastPlay: { play: game.play, players: game.players },
     lastResult: {
       winnerId: winner.playerId,
       winnerName: game.players.find((p) => p.id === winner.playerId)?.name ?? "",
@@ -196,4 +199,14 @@ export function returnToLobby(game: Game, newId: GameId): GameResult {
       envelope,
     },
   });
+}
+
+/**
+ * When the host is in `absent`, the first present player becomes host, else the
+ * first present spectator; otherwise (or when nobody is present) unchanged.
+ */
+export function reassignHost(game: Game, absent: readonly PlayerId[]): Game {
+  if (!absent.includes(game.hostId)) return game;
+  const next = members(game).find((m) => !absent.includes(m.id));
+  return next ? { ...game, hostId: next.id } : game;
 }

@@ -219,6 +219,11 @@ export interface Reveal {
 }
 
 export interface PlayState {
+  /** Pawn and weapon positions at the start (weapons are placed randomly and not in events); for the replay. */
+  readonly initial: {
+    readonly pawns: Readonly<Record<CharacterId, Location>>;
+    readonly weapons: Readonly<Record<WeaponId, RoomId>>;
+  };
   /** Participating players in SEAT_ORDER (clockwise, red first). */
   readonly turnOrder: readonly PlayerId[];
   readonly turn: Turn;
@@ -246,6 +251,12 @@ export interface LastResult {
   readonly envelope: Envelope;
 }
 
+/** A finished game kept for the replay: its play state and the players at the end. */
+export interface FinishedPlay {
+  readonly play: PlayState;
+  readonly players: readonly Player[];
+}
+
 export interface Game {
   readonly id: GameId;
   readonly roomCode: RoomCode;
@@ -259,6 +270,8 @@ export interface Game {
   readonly play: PlayState | null;
   /** Result of the previous game in this room; null before the first one ends. */
   readonly lastResult: LastResult | null;
+  /** The previous finished game (kept in LOBBY until the next start); null otherwise. */
+  readonly lastPlay: FinishedPlay | null;
   /** House rules; changed by the host in LOBBY only, kept across restarts. */
   readonly settings: RoomSettings;
 }

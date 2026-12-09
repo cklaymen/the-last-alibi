@@ -40,3 +40,5 @@ export {
   isSpectator,
   isMember,
 } from "./lobby/index.js";
+export { reassignHost } from "./lobby/index.js";
+export { buildReplay, replaySource, type Replay, type ReplayFrame } from "./replay/index.js";

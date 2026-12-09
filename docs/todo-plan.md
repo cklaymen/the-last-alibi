@@ -226,7 +226,7 @@ Spec: section 3 (data for the replay, host away on the end screen, "New game").
   - `interface Replay { hands: Record<string, CardId[]>; envelope: Envelope; roomCards: Partial<Record<RoomId, CardId>>; frames: ReplayFrame[] }`
   - `buildReplay(source: FinishedPlay): Replay` — frame 0 = `initial` (nobody eliminated, `known` = own hand); frame _n_ = frame _n−1_ after `events[n−1]`: `moved` → pawn of that player's character to `to`; `passage_used` → pawn to `to`; `suggested` → suspect's pawn and the weapon to `suggestion.room` (+ the summoned pawn's room counts as visited for that character's player); `accused` with `correct: false` → eliminated; `card_shown` → `shownCardId` = next entry of `play.reveals` (k-th `card_shown` ↔ k-th reveal), added to `known[toPlayerId]`; after every step, `known[p]` also gets the room card of any room p's pawn now stands in or has entered. `known` lists are deduplicated, ordered by `cardIds`.
 
-- [ ] **Step 1: Write failing tests** (`replay.test.ts`, using `started`, `withState`, `unwrap`, `diceRng`; drive a short game through the real domain functions, then finish it with an accusation):
+- [x] **Step 1: Write failing tests** (`replay.test.ts`, using `started`, `withState`, `unwrap`, `diceRng`; drive a short game through the real domain functions, then finish it with an accusation):
   - `has one frame per event plus the initial one`
   - `frame 0 equals the initial positions`
   - `moves, passages and summons move pawns and weapons`
@@ -234,10 +234,10 @@ Spec: section 3 (data for the replay, host away on the end screen, "New game").
   - `known grows with hand, shown cards and peeked room cards` (`roomCards: 2` setting; the card becomes known at the step the pawn enters that room, not earlier)
   - `wrong accusation marks the player eliminated from that frame on`
   - `end-screen.test.ts`: `startGame stores initial positions`; `returnToLobby keeps lastPlay and startGame clears it`; `replaySource is null during a game`; `reassignHost moves host to the first present player, then spectator`.
-- [ ] **Step 2: Run** `pnpm --filter @mystery-game/game test -- replay end-screen` → FAIL.
-- [ ] **Step 3: Implement** (fold over events; no other module changes).
-- [ ] **Step 4: Run** → PASS; rebuild `game`.
-- [ ] **Step 5: Commit** `feat(game): keep the finished game and build replay frames`
+- [x] **Step 2: Run** `pnpm --filter @mystery-game/game test -- replay end-screen` → FAIL.
+- [x] **Step 3: Implement** (fold over events; no other module changes).
+- [x] **Step 4: Run** → PASS; rebuild `game`.
+- [x] **Step 5: Commit** `feat(game): keep the finished game and build replay frames`
 
 ## Task C2: API – end screen, "New game", replay endpoint
 

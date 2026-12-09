@@ -79,6 +79,7 @@ export function startGame(game: Game, byPlayerId: PlayerId, rng: Rng): GameResul
   const first = turnOrder[0] as PlayerId;
   const play: PlayState = startTurn(
     {
+      initial: { pawns, weapons },
       turnOrder,
       turn: {
         playerId: first,
@@ -103,5 +104,5 @@ export function startGame(game: Game, byPlayerId: PlayerId, rng: Rng): GameResul
     first,
   );
 
-  return ok({ ...game, phase: "IN_PROGRESS", play });
+  return ok({ ...game, phase: "IN_PROGRESS", play, lastPlay: null });
 }

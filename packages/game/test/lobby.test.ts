@@ -30,6 +30,7 @@ describe("lobby", () => {
       spectators: [],
       play: null,
       lastResult: null,
+      lastPlay: null,
       settings: DEFAULT_ROOM_SETTINGS,
     });
   });
