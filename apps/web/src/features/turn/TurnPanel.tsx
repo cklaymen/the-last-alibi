@@ -9,7 +9,7 @@ import type { Send } from "./useCommand.js";
 
 type Props = {
   game: PublicGameState;
-  me: PrivateGameState;
+  me: PrivateGameState | null;
   myId: string;
   send: Send;
   /** Override for tests / extensions; defaults to the action registry. */
@@ -23,7 +23,8 @@ export function TurnPanel({ game, me, myId, send, registry = turnActions }: Prop
   const activeName = playerName(game, game.turn.playerId);
   const dice = game.turn.dice;
   const pending = game.turn.pendingSuggestion;
-  const actions = visibleActions(me.availableActions, registry);
+  const available = me?.availableActions ?? [];
+  const actions = visibleActions(available, registry);
 
   return (
     <section aria-label={t("region")} className="flex flex-col gap-3 rounded border border-line bg-surface-2 p-3">
@@ -42,13 +43,13 @@ export function TurnPanel({ game, me, myId, send, registry = turnActions }: Prop
           {t("waiting", { name: playerName(game, pending.disproverId) })}
         </p>
       )}
-      {me.availableActions.includes("move") && (
+      {available.includes("move") && (
         <p className="m-0 flex items-center gap-2 text-sm">
           <Footprints aria-hidden="true" className="size-4 shrink-0 text-brand-strong" />
           {t("moveHint")}
         </p>
       )}
-      {actions.length > 0 && (
+      {me && actions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {actions.map(({ id, Component }) => (
             <Component key={id} game={game} me={me} myId={myId} send={send} />

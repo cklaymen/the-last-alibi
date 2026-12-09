@@ -8,6 +8,7 @@ export const gameScreenMessages = defineMessages({
     log: "Event log",
     notebook: "Cards",
     settings: "Room settings",
+    watching: "You are watching this game",
   },
   pl: {
     loading: "Wczytywanie gry…",
@@ -16,5 +17,6 @@ export const gameScreenMessages = defineMessages({
     log: "Dziennik zdarzeń",
     notebook: "Karty",
     settings: "Ustawienia pokoju",
+    watching: "Oglądasz tę grę",
   },
 });

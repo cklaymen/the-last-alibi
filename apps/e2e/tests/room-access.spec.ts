@@ -13,7 +13,7 @@ test("the URL reflects the room and a shared link lets a friend join with their 
   await friend.goto(`/room/${code}`);
   await expect(friend.getByRole("heading", { name: `Join room ${code}` })).toBeVisible();
   await friend.getByLabel("Your nickname").fill("Bob");
-  await friend.getByRole("button", { name: "Join room" }).click();
+  await friend.getByRole("button", { name: "Join", exact: true }).click();
   await expect(friend.getByText(`room: ${code}`)).toBeVisible();
   await expect(page.getByRole("region", { name: "Players" }).getByText("Bob")).toBeVisible();
   await ctx.close();
@@ -22,7 +22,7 @@ test("the URL reflects the room and a shared link lets a friend join with their 
 test("a link to a room that does not exist shows an error", async ({ page }) => {
   await page.goto("/room/999999");
   await expect(page.getByRole("alert")).toContainText("This room does not exist.");
-  await expect(page.getByRole("button", { name: "Join room" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Join", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Create a new room instead" }).click();
   await expect(page).toHaveURL(/\/$/);
 });

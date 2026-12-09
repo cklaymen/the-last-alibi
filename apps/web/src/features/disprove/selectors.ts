@@ -32,7 +32,7 @@ export function currentTurnSuggestion(
  * Result of the current turn's suggestion as seen by `me`; null when there is
  * no suggestion in this turn. Only the suggester learns which card was shown.
  */
-export function suggestionOutcome(game: PublicGameState, me: PrivateGameState): SuggestionOutcome | null {
+export function suggestionOutcome(game: PublicGameState, me: PrivateGameState | null): SuggestionOutcome | null {
   const events = game.events.map((e) => e.event);
   const idx = currentSuggestionIndex(events);
   const suggested = events[idx];
@@ -50,8 +50,8 @@ export function suggestionOutcome(game: PublicGameState, me: PrivateGameState): 
 }
 
 /** The newest card `byId` showed me, if I am the suggester. */
-function shownToMe(me: PrivateGameState, suggesterId: string, byId: string): CardId | null {
-  if (me.playerId !== suggesterId) return null;
+function shownToMe(me: PrivateGameState | null, suggesterId: string, byId: string): CardId | null {
+  if (!me || me.playerId !== suggesterId) return null;
   const last = me.seenCards.at(-1);
   return last && last.fromPlayerId === byId ? last.cardId : null;
 }

@@ -35,4 +35,13 @@ export class LobbyPage {
   selected(label: string) {
     return this.setting(label).locator("option:checked");
   }
+
+  spectators() {
+    return this.page.getByRole("region", { name: "Spectators" });
+  }
+
+  /** "I play" / "I watch" radio of my role. */
+  role(name: "I play" | "I watch") {
+    return this.page.getByRole("radiogroup", { name: "My role" }).getByRole("radio", { name });
+  }
 }

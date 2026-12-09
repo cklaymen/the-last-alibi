@@ -25,4 +25,11 @@ export class JoinPage {
     await this.page.getByLabel("Room code").fill(code);
     await this.page.getByRole("button", { name: "Join room" }).click();
   }
+
+  /** Opens the room link and joins as a spectator ("Watch"). */
+  async watchRoom(nickname: string, code: string): Promise<void> {
+    await this.page.goto(`/room/${code}`);
+    await this.page.getByLabel("Your nickname").fill(nickname);
+    await this.page.getByRole("button", { name: "Watch" }).click();
+  }
 }

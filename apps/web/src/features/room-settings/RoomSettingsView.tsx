@@ -4,6 +4,7 @@ import {
   MAX_ROOM_CARDS,
   accusationPlaces,
   disproveTimeLimits,
+  roomVisibilities,
   turnTimeLimits,
   type RoomSettings,
   type UpdateSettingsRequest,
@@ -20,9 +21,13 @@ type Props = {
   onChange?: ((patch: UpdateSettingsRequest) => void) | undefined;
 };
 
-/** The house-rule controls with an explanation button each; used in the lobby and (read-only) in the game. */
+/**
+ * The house-rule controls and the "Room" group (visibility, spectators), each with an
+ * explanation button; used in the lobby and (read-only) in the game.
+ */
 export function RoomSettingsView({ settings, onChange }: Props) {
   const t = useT(roomSettingsMessages);
+  const roomGroupId = useId();
   const disabled = !onChange;
   const change = (patch: UpdateSettingsRequest) => onChange?.(patch);
   const seconds = (value: number | null) => (value === null ? t("limit_none") : t("seconds", { n: String(value) }));
@@ -74,6 +79,22 @@ export function RoomSettingsView({ settings, onChange }: Props) {
         checked={settings.autoNotes}
         onChange={(autoNotes) => change({ autoNotes })}
       />
+      <div role="group" aria-labelledby={roomGroupId} className="mt-1 grid gap-2 border-t border-line pt-2">
+        <h3 id={roomGroupId} className="m-0 text-sm font-bold">
+          {t("room_group")}
+        </h3>
+        <SelectRow
+          {...row("visibility", "info_visibility")}
+          value={settings.visibility}
+          options={roomVisibilities.map((id) => ({ value: id, label: t(`visibility_${id}`) }))}
+          onChange={(visibility) => change({ visibility })}
+        />
+        <CheckRow
+          {...row("allow_spectators", "info_allow_spectators")}
+          checked={settings.allowSpectators}
+          onChange={(allowSpectators) => change({ allowSpectators })}
+        />
+      </div>
     </div>
   );
 }

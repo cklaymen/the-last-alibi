@@ -16,7 +16,7 @@ vi.mock("socket.io-client", () => ({ io: (...args: unknown[]) => ioMock(...args)
 
 const room = {
   id: "g", code: "1234", hostId: "p0", maxPlayers: 6, phase: "LOBBY", lastResult: null,
-  players: [{ id: "p1", name: "Ada", presence: "online" }],
+  players: [{ id: "p1", name: "Ada", presence: "online" }], spectators: [],
   settings: testSettings,
 };
 

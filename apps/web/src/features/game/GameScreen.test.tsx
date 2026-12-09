@@ -89,4 +89,19 @@ describe("GameScreen", () => {
     const players = within(screen.getByRole("region", { name: "Players" })).getAllByRole("listitem");
     expect(players[0]).toHaveAccessibleName(/ – eliminated$/);
   });
+
+  it("spectator sees the banner, no Cards section, no action buttons", () => {
+    renderScreen({
+      myId: "s1",
+      me: null,
+      room: { id: "g1", code: "ABCD", hostId: "p1", maxPlayers: 6, phase: "IN_PROGRESS", players: [], spectators: [{ id: "s1", name: "Zed", presence: "online" }], lastResult: null, settings: makeSettings() },
+    });
+    expect(screen.getByRole("region", { name: "Board" })).toBeInTheDocument();
+    const actions = screen.getByRole("region", { name: "Actions" });
+    expect(within(actions).getByText("You are watching this game")).toBeInTheDocument();
+    expect(within(actions).queryAllByRole("button")).toHaveLength(0);
+    expect(actions).toHaveAttribute("data-attention", "none");
+    expect(screen.queryByRole("region", { name: "Cards" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Event log" })).toBeInTheDocument();
+  });
 });

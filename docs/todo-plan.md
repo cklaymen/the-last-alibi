@@ -151,13 +151,13 @@ Spec: section 1 (settings panel, link screen buttons, lobby toggle, spectator UI
 
 UI copy (EN / PL): settings group "Room" / "Pokój"; "Visibility" / "Widoczność" with "Private" / "Prywatny", "Public" / "Publiczny"; "Spectators can join a running game" / "Widzowie mogą dołączyć do trwającej gry"; role toggle radio group "I play" / "Gram", "I watch" / "Oglądam"; list heading "Spectators" / "Widzowie"; link screen buttons "Join" / "Dołącz", "Watch" / "Obserwuj"; game banner "You are watching this game" / "Oglądasz tę grę". Settings explanations follow the existing info-button pattern.
 
-- [ ] **Step 1: Write failing tests:** `RoomSettingsView.test.tsx` (`renders the Room group with visibility and spectators`), `rulesItems` test (`room fields are not listed as rules`), `LobbyScreen.test.tsx` (`role toggle sends room:set_role`, `spectators are listed`, `Start counts only players`), `GameScreen.test.tsx` (`spectator sees the banner, no Cards section, no action buttons` with `me = null`), `JoinRoomScreen.test.tsx` (`running game with spectators allowed shows only Watch`, `lobby shows Join and Watch`).
-- [ ] **Step 2: Run** `cd apps/web && npx vitest run src/features/{room-settings,lobby,game,join}` → FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same → PASS.
-- [ ] **Step 5: E2E** `spectators.spec.ts`: `a spectator watches a running game` (host + player start; third user opens the link, clicks "Watch", sees the board, the banner, no "Cards" region, no "Roll dice" button); `switching to spectator frees the character in the lobby`. Run `pnpm --filter @mystery-game/e2e exec playwright test spectators --workers=2` → PASS.
-- [ ] **Step 6: Full Done** `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e` → green.
-- [ ] **Step 7: Commit** `feat(web): spectator role in the lobby and spectator game view`
+- [x] **Step 1: Write failing tests:** `RoomSettingsView.test.tsx` (`renders the Room group with visibility and spectators`), `rulesItems` test (`room fields are not listed as rules`), `LobbyScreen.test.tsx` (`role toggle sends room:set_role`, `spectators are listed`, `Start counts only players`), `GameScreen.test.tsx` (`spectator sees the banner, no Cards section, no action buttons` with `me = null`), `JoinRoomScreen.test.tsx` (`running game with spectators allowed shows only Watch`, `lobby shows Join and Watch`).
+- [x] **Step 2: Run** `cd apps/web && npx vitest run src/features/{room-settings,lobby,game,join}` → FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same → PASS.
+- [x] **Step 5: E2E** `spectators.spec.ts`: `a spectator watches a running game` (host + player start; third user opens the link, clicks "Watch", sees the board, the banner, no "Cards" region, no "Roll dice" button); `switching to spectator frees the character in the lobby`. Run `pnpm --filter @mystery-game/e2e exec playwright test spectators --workers=2` → PASS.
+- [x] **Step 6: Full Done** `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e` → green.
+- [x] **Step 7: Commit** `feat(web): spectator role in the lobby and spectator game view`
 
 ## Task B1: API – public room list over `/rooms`
 

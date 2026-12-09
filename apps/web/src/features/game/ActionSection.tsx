@@ -7,8 +7,10 @@ import { TurnPanel, type Send } from "../turn/index.js";
 import { useT } from "../../shared/i18n/index.js";
 import { gameScreenMessages } from "./i18n.js";
 import { attentionFor } from "./selectors.js";
+import { SpectatorBanner } from "./SpectatorBanner.js";
 
-export type ActionSlotProps = { game: PublicGameState; me: PrivateGameState; myId: string; send: Send };
+/** `me` is null for a spectator (no private state). */
+export type ActionSlotProps = { game: PublicGameState; me: PrivateGameState | null; myId: string; send: Send };
 export type ActionSlot = ComponentType<ActionSlotProps>;
 
 /**
@@ -21,6 +23,7 @@ export const actionSlots: readonly ActionSlot[] = [
   DisprovePanel,
   SuggestionResult,
   RoomCardPeek,
+  SpectatorBanner,
 ];
 
 /** `timerUrgent` overrides the urgency derived from my own running timer. */

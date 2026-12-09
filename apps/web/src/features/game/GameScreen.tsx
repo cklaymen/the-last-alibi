@@ -11,13 +11,14 @@ import { useT } from "../../shared/i18n/index.js";
 import { Collapsible } from "../../shared/ui/Collapsible.js";
 import { ActionSection } from "./ActionSection.js";
 import { useGame } from "./GameContext.js";
+import { isSpectator } from "./selectors.js";
 import { gameScreenMessages } from "./i18n.js";
 
 /** In-progress game: board + side panel (desktop) / stacked sections (mobile). */
 export function GameScreen() {
-  const { game, me, myId, send } = useGame();
+  const { room, game, me, myId, send } = useGame();
   const t = useT(gameScreenMessages);
-  if (!game || !me)
+  if (!game || (!me && !isSpectator(room, myId)))
     return (
       <main className="flex flex-1 items-center justify-center p-4">
         <p className="m-0 text-muted">{t("loading")}</p>
@@ -26,7 +27,8 @@ export function GameScreen() {
   return <GameLayout game={game} me={me} myId={myId} send={send} />;
 }
 
-type LayoutProps = { game: PublicGameState; me: PrivateGameState; myId: string; send: Send };
+/** `me` null = spectator: no reachable cells, no Cards section, spectator banner in Actions. */
+type LayoutProps = { game: PublicGameState; me: PrivateGameState | null; myId: string; send: Send };
 
 /**
  * Board column | right column: Actions → Event log → hand + Notebook → Players.
@@ -60,7 +62,7 @@ export function GameLayout({ game, me, myId, send }: LayoutProps) {
               <UserX aria-hidden="true" className="size-5 shrink-0" />
               {t("eliminated")}
             </p>
-            {me.envelope && <EnvelopeCards envelope={me.envelope} compact />}
+            {me?.envelope && <EnvelopeCards envelope={me.envelope} compact />}
           </div>
         )}
 
@@ -70,9 +72,11 @@ export function GameLayout({ game, me, myId, send }: LayoutProps) {
           <EventLog game={game} />
         </Collapsible>
 
-        <Collapsible id="notebook" title={t("notebook")}>
-          <Notebook />
-        </Collapsible>
+        {me && (
+          <Collapsible id="notebook" title={t("notebook")}>
+            <Notebook />
+          </Collapsible>
+        )}
 
         <Collapsible id="settings" title={t("settings")} defaultOpen={false}>
           <RoomSettingsView settings={game.settings} />

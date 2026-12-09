@@ -5,14 +5,14 @@ import { CommandError, useCommand, type Send } from "../turn/index.js";
 import { useT } from "../../shared/i18n/index.js";
 import { disproveMessages } from "./i18n.js";
 
-type Props = { game: PublicGameState; me: PrivateGameState; send: Send };
+type Props = { game: PublicGameState; me: PrivateGameState | null; send: Send };
 
 /** Shown only to the player who must show a card; no pass option. */
 export function DisprovePanel({ game, me, send }: Props) {
   const t = useT(disproveMessages);
   const card = useT(cardMessages);
   const { run, busy, error } = useCommand(send);
-  const request = me.disproveRequest;
+  const request = me?.disproveRequest;
   if (!request) return null;
   const suggester = playerName(game, request.suggesterId);
   const { suspect, weapon, room } = request.suggestion;

@@ -56,4 +56,9 @@ describe("rulesItems", () => {
   it("base items are never optional", () => {
     expect(rulesItems(defaults).slice(0, 5).every((i) => !i.optional)).toBe(true);
   });
+
+  it("room fields are not listed as rules", () => {
+    const changed = optional({ ...defaults, visibility: "public", allowSpectators: false });
+    expect(changed).toEqual(optional(defaults));
+  });
 });

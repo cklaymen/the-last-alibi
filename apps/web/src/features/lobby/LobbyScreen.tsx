@@ -5,12 +5,14 @@ import { useT } from "../../shared/i18n/index.js";
 import { Button } from "../../shared/ui/Button.js";
 import { ErrorMessage } from "../../shared/ui/ErrorMessage.js";
 import { ScreenLayout } from "../../shared/ui/ScreenLayout.js";
-import { useGame } from "../game/index.js";
+import { isSpectator, useGame } from "../game/index.js";
 import { CharacterPicker } from "./CharacterPicker.js";
 import { lobbyMessages } from "./i18n.js";
 import { LastGame } from "./LastGame.js";
 import { PlayerList } from "./PlayerList.js";
+import { RoleToggle } from "./RoleToggle.js";
 import { RoomSettingsPanel } from "./RoomSettingsPanel.js";
+import { SpectatorList } from "./SpectatorList.js";
 
 export function LobbyScreen() {
   const t = useT(lobbyMessages);
@@ -20,6 +22,7 @@ export function LobbyScreen() {
   const [kicking, setKicking] = useState(false);
 
   const isHost = room.hostId === myId;
+  const watching = isSpectator(room, myId);
   const canStart =
     room.players.length >= 2 && room.players.every((p) => p.characterId != null);
 
@@ -50,11 +53,23 @@ export function LobbyScreen() {
         onKick={isHost ? (playerId) => void kick(playerId) : undefined}
         busy={kicking}
       />
-      <CharacterPicker
-        players={room.players}
+      <SpectatorList
+        room={room}
         myId={myId}
-        onChoose={(characterId) => void run(send("room:choose_character", { characterId }))}
+        onKick={isHost ? (memberId) => void kick(memberId) : undefined}
+        busy={kicking}
       />
+      <RoleToggle
+        role={watching ? "spectator" : "player"}
+        onChange={(role) => void run(send("room:set_role", { role }))}
+      />
+      {watching ? null : (
+        <CharacterPicker
+          players={room.players}
+          myId={myId}
+          onChoose={(characterId) => void run(send("room:choose_character", { characterId }))}
+        />
+      )}
       <RoomSettingsPanel />
       {!connected ? (
         <p role="status" className="m-0 text-center text-sm text-muted">

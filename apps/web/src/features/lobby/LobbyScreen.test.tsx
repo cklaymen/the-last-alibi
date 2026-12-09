@@ -95,4 +95,38 @@ describe("LobbyScreen", () => {
     renderWithGame(<LobbyScreen />, { room: lobby, game: null, me: null });
     expect(screen.queryByRole("region", { name: "Last game" })).toBeNull();
   });
+
+  it("role toggle sends room:set_role", async () => {
+    const send = vi.fn(async () => ({ ok: true as const }));
+    renderWithGame(<LobbyScreen />, { room: lobby, myId: "p2", game: null, me: null, send });
+    const role = screen.getByRole("radiogroup", { name: "My role" });
+    expect(within(role).getByRole("radio", { name: "I play" })).toBeChecked();
+    await userEvent.click(within(role).getByRole("radio", { name: "I watch" }));
+    expect(send).toHaveBeenCalledWith("room:set_role", { role: "spectator" });
+  });
+
+  it("spectators are listed; a spectator has no character picker", async () => {
+    const send = vi.fn(async () => ({ ok: true as const }));
+    const room = { ...lobby, spectators: [{ id: "s1", name: "Cyd", presence: "online" as const }] };
+    const { unmount } = renderWithGame(<LobbyScreen />, { room, game: null, me: null, send });
+    const spectators = screen.getByRole("region", { name: "Spectators" });
+    expect(within(spectators).getByText("Cyd")).toBeInTheDocument();
+    await userEvent.click(within(spectators).getByRole("button", { name: "Remove Cyd" }));
+    expect(send).toHaveBeenCalledWith("room:kick", { playerId: "s1" });
+    unmount();
+
+    renderWithGame(<LobbyScreen />, { room, myId: "s1", game: null, me: null });
+    expect(screen.getByRole("radio", { name: "I watch" })).toBeChecked();
+    expect(screen.queryByRole("region", { name: "Select character" })).toBeNull();
+  });
+
+  it("Start counts only players", () => {
+    const room = {
+      ...lobby,
+      players: [lobby.players[0]!, { id: "p2", name: "Bob", characterId: "blue" as const, presence: "online" as const }],
+      spectators: [{ id: "s1", name: "Cyd", presence: "online" as const }],
+    };
+    renderWithGame(<LobbyScreen />, { room, game: null, me: null });
+    expect(screen.getByRole("button", { name: "Start game" })).toBeEnabled();
+  });
 });

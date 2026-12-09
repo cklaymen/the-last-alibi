@@ -84,4 +84,9 @@ export class GamePage {
     if (await roomRadio.isEnabled()) await roomRadio.click();
     await this.page.getByRole("button", { name: "Confirm accusation" }).click();
   }
+
+  /** Banner shown to spectators in the action section. */
+  spectatorBanner() {
+    return this.actions().getByText("You are watching this game");
+  }
 }

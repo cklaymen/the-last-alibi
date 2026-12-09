@@ -1,4 +1,4 @@
-import { errorCodes, type RoomSessionResponse } from "@mystery-game/contracts";
+import { errorCodes, type MemberRole, type RoomInfo, type RoomSessionResponse } from "@mystery-game/contracts";
 import { apiUrl } from "../../config.js";
 
 /** Failed request. `code` is a server ErrorCode, or "connect" for network failures. */
@@ -40,16 +40,15 @@ const json = (body: object): RequestInit => ({
 
 export const roomsApi = {
   create: (playerName: string) => request("/rooms", json({ playerName })),
-  join: (playerName: string, roomCode: string) =>
-    request("/rooms/join", json({ playerName, roomCode })),
+  join: (playerName: string, roomCode: string, role: MemberRole = "player") =>
+    request("/rooms/join", json({ playerName, roomCode, role })),
   restore: (roomCode: string, token: string) =>
     request(`/rooms/${encodeURIComponent(roomCode)}/session`, {
       headers: { Authorization: `Bearer ${token}` },
     }),
   /**
-   * Checks that a room exists (GET /rooms/:code). Rejects with ApiError
-   * "ROOM_NOT_FOUND" when it does not; the body is not used.
+   * What the join-by-link screen needs (GET /rooms/:code). Rejects with ApiError
+   * "ROOM_NOT_FOUND" when the room does not exist.
    */
-  check: (roomCode: string) =>
-    request<unknown>(`/rooms/${encodeURIComponent(roomCode)}`).then(() => undefined),
+  info: (roomCode: string) => request<RoomInfo>(`/rooms/${encodeURIComponent(roomCode)}`),
 };
