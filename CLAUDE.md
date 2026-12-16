@@ -18,7 +18,7 @@ pnpm build
 pnpm test:e2e      # Playwright, starts API :3100 + web :5174 (first run: pnpm --filter @mystery-game/e2e exec playwright install chromium)
 ```
 Single package / file: `pnpm --filter @mystery-game/<game|contracts|api|web> test -- <pattern>`.
-**Done = `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e` all green.** Report failures with their output; never claim success without running them.
+**Done = `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e` all green** – run it once, at the end of a whole batch or before a merge. During single tasks run only the minimum that tells you something: the tests of what you touched. Report failures with their output; never claim success without running them.
 
 ## Architecture (enforced by `pnpm lint`)
 
@@ -44,14 +44,14 @@ apps/e2e             black-box Playwright (may import only contracts)
 - **Accessibility**: interactive elements need a role and accessible name. Playwright uses `getByRole`/`getByLabel` with EN names; `data-testid` only as a last resort.
 - **`localStorage`**: always wrapped in try/catch, and the app must work when storage throws.
 - **Tests**: TDD. Domain changes need Vitest tests per rule in `packages/game/test` (helpers in `test/helpers.ts`: `started`, `withState`, `unwrap`, `codeOf`, `diceRng`). API tests use `@nestjs/testing` + `socket.io-client`. UI changes need a Playwright spec. Use the test scenario API (`POST /testing/rooms/:code/scenario`, `ENABLE_TEST_API=1`) to set hands, pawns, dice and the active player.
-- **Simplest solution first** (owner's preference): reuse existing views/components rather than adding new ones, keep one implementation per concern (no in-memory fallbacks next to Redis, no duplicated state), and do not add safeguards or features nobody asked for – propose them in one line instead.
+- **Simplest solution first** (owner's preference): reuse existing views/components rather than adding new ones, keep one implementation per concern (no in-memory fallbacks next to Redis, no duplicated state), and do not add safeguards or features nobody asked for – propose them in one line instead. Avoid overthinking and overengineering: if a problem needs a lot of tokens or effort, first look for a simpler alternative that is good enough.
 - Keep files small and focused. Follow existing patterns; no new dependencies without a reason stated in the commit.
 
 ## Working on plan tasks (agents)
 
 - When a batch of todo items is split into agent tasks, the plan goes to `docs/todo-plan.md` (template: `docs/history/03-house-rules-and-game-ux/plan.md`); its last task is always the docs update + archiving.
 - One task = one worktree + branch `todo/<ID>-<short-name>` off the current `main`. Do only that task. If you need to change a file owned by another task beyond appending, stop and report.
-- Steps: read the task + the plan's Global Constraints + Review Focus → failing test → implement → green → run the full Done commands → tick `[x]` in the plan → update docs → commit.
+- Steps: read the task + the plan's Global Constraints + Review Focus → failing test → implement → green → run the tests of what you touched → tick `[x]` in the plan → update docs → commit.
 - Hot files are append-only, and merge conflicts in them are resolved by keeping both entries: `apps/api/src/modules/game/commands/index.ts`, `apps/api/src/modules/testing/scenario.ts`, `packages/contracts/src/testing/index.ts`, `packages/game/src/index.ts`, `apps/web/src/features/game/ActionSection.tsx`, `apps/e2e/pages/GamePage.ts`.
 - Commit messages: Conventional Commits (`feat(scope): …`, `fix: …`, `docs: …`). Commit only when the task asks or the user says so; never push without being asked.
 
