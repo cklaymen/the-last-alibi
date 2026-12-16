@@ -15,6 +15,8 @@ COPY apps/e2e/package.json apps/e2e/
 COPY games/alibi/game/package.json games/alibi/game/
 COPY games/alibi/contracts/package.json games/alibi/contracts/
 COPY packages/ui/package.json packages/ui/
+COPY packages/game-sdk/package.json packages/game-sdk/
+COPY packages/game-dev-host/package.json packages/game-dev-host/
 RUN pnpm install --frozen-lockfile
 COPY . .
 # The web talks to the API through nginx on the same origin (/api, /socket.io).

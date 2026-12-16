@@ -9,7 +9,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --parallel",
-    "lint": "pnpm --filter @mystery-game/game --filter @mystery-game/contracts build && eslint --cache --cache-location node_modules/.cache/eslint .",
+    "lint": "pnpm --filter @mystery-game/game --filter @mystery-game/contracts --filter @party-games/game-sdk build && eslint --cache --cache-location node_modules/.cache/eslint .",
     "test": "turbo run test",
     "test:e2e": "pnpm --filter @mystery-game/game --filter @mystery-game/contracts build && pnpm --filter @mystery-game/e2e e2e",
     "typecheck": "turbo run typecheck"

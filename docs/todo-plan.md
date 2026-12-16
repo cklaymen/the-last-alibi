@@ -131,8 +131,8 @@ Sequential, inline. P6 needs only P2, so it may go before P3–P5 if preferred.
 
 ## P2 – `@party-games/game-sdk` and `@party-games/game-dev-host`
 
-- [ ] `packages/game-sdk`: the contract above with unit tests (sign → verify round trip, wrong secret/expired → error, schemas).
-- [ ] `packages/game-dev-host`: `startDevHost({ mount, apiUrl, game })`, plain DOM:
+- [x] `packages/game-sdk`: the contract above with unit tests (sign → verify round trip, wrong secret/expired → error, schemas).
+- [x] `packages/game-dev-host`: `startDevHost({ mount, apiUrl, game })`, plain DOM:
   - without `?token`: a form with the number of players and spectators → `POST {apiUrl}/testing/sessions` → links `?token=…` (one per member);
   - with `?token`: mounts the game with a local `ctx` and offers a locale/theme switch.
 - **Done:** unit tests green.

@@ -12,6 +12,9 @@ import tseslint from "typescript-eslint";
 const elements = [
   // packages/ui – shared UI of the platform and its games (consumed from source)
   { type: "ui", pattern: "packages/ui" },
+  // packages/game-sdk – platform ↔ game contract (ADR-22); packages/game-dev-host – standalone game page (ADR-24)
+  { type: "game-sdk", pattern: "packages/game-sdk" },
+  { type: "game-dev-host", pattern: "packages/game-dev-host" },
   // games/alibi/game – pure domain
   { type: "game-shared", pattern: "games/alibi/game/src/shared" },
   { type: "game-module", pattern: "games/alibi/game/src/*", capture: ["module"] },
@@ -52,6 +55,8 @@ const entry = (/** @type {string} */ type) => ({
 const policies = [
   // ── packages/ui ───────────────────────────────────────────────────────────
   { from: { element: { type: "ui" } }, allow: [el("ui")] },
+  { from: { element: { type: "game-sdk" } }, allow: [el("game-sdk")] },
+  { from: { element: { type: "game-dev-host" } }, allow: [el("game-dev-host"), el("game-sdk")] },
 
   // ── games/alibi/game ────────────────────────────────────────────────────────
   { from: { element: { type: "game-shared" } }, allow: [el("game-shared")] },

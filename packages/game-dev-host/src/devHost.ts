@@ -1,0 +1,128 @@
+import { decodeJwt } from "jose";
+import {
+  createTestSessionResponseSchema,
+  gameTokenClaimsSchema,
+  type GameHostContext,
+  type HostSettings,
+  type MountGame,
+  type Observable,
+} from "@party-games/game-sdk";
+
+/**
+ * Standalone page for a game (ADR-24), plain DOM. Without `?token` it creates a test session
+ * (`POST {apiUrl}/testing/sessions`) and lists one link per member; with `?token` it mounts the
+ * game with a local `ctx` and offers a locale/theme switch.
+ */
+export interface DevHostOptions {
+  mount: MountGame;
+  /** Game API base, e.g. "/games/alibi/api". */
+  apiUrl: string;
+  /** Game id, e.g. "alibi". */
+  game: string;
+  root?: HTMLElement;
+}
+
+export function startDevHost({ mount, apiUrl, game, root = document.body }: DevHostOptions): void {
+  const token = new URLSearchParams(window.location.search).get("token");
+  if (token) mountWithToken(root, token, game, mount);
+  else renderLauncher(root, apiUrl);
+}
+
+function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: Record<string, string | boolean> = {},
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[K] {
+  const node: HTMLElementTagNameMap[K] = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function numberField(name: string, label: string, value: number) {
+  return h("label", {}, `${label} `, h("input", { type: "number", name, min: "0", max: "10", value: String(value) }));
+}
+
+function renderLauncher(root: HTMLElement, apiUrl: string): void {
+  const result = h("div");
+  const form = h(
+    "form",
+    {},
+    numberField("players", "Players", 3),
+    " ",
+    numberField("spectators", "Spectators", 0),
+    " ",
+    h("button", { type: "submit" }, "Create session"),
+  );
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    void createSession(apiUrl, Number(data.get("players")), Number(data.get("spectators")), result);
+  });
+  root.replaceChildren(h("main", {}, h("h1", {}, "Game dev host"), form, result));
+}
+
+async function createSession(apiUrl: string, players: number, spectators: number, result: HTMLElement): Promise<void> {
+  try {
+    const res = await fetch(`${apiUrl}/testing/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ players, spectators }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { sessionId, tokens } = createTestSessionResponseSchema.parse(await res.json());
+    const items = tokens.map((m) =>
+      h("li", {}, h("a", { href: `?token=${encodeURIComponent(m.token)}`, target: "_blank" }, `${m.nick} (${m.role})`)),
+    );
+    result.replaceChildren(h("p", {}, `Session ${sessionId}`), h("ul", {}, ...items));
+  } catch (error) {
+    result.replaceChildren(h("p", { role: "alert" }, `Could not create a session: ${(error as Error).message}`));
+  }
+}
+
+function createObservable<T>(initial: T): Observable<T> & { set(value: T): void } {
+  let value = initial;
+  const listeners = new Set<(value: T) => void>();
+  return {
+    get: () => value,
+    set(next) {
+      value = next;
+      listeners.forEach((fn) => fn(value));
+    },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+}
+
+function select(name: string, label: string, options: string[], value: string, onChange: (value: string) => void) {
+  const el = h("select", { name }, ...options.map((o) => h("option", { value: o, selected: o === value }, o)));
+  el.addEventListener("change", () => onChange(el.value));
+  return h("label", {}, `${label} `, el);
+}
+
+function mountWithToken(root: HTMLElement, token: string, game: string, mount: MountGame): void {
+  const claims = gameTokenClaimsSchema.parse(decodeJwt(token));
+  const initialLocale: HostSettings["locale"] = navigator.language.toLowerCase().startsWith("pl") ? "pl" : "en";
+  const settings = createObservable<HostSettings>({ locale: initialLocale });
+  const initialTheme = document.documentElement.dataset.theme ?? "light";
+  document.documentElement.dataset.theme = initialTheme;
+
+  const toolbar = h(
+    "div",
+    { className: "dev-host-toolbar" },
+    select("locale", "Locale", ["en", "pl"], initialLocale, (v) => settings.set({ locale: v as HostSettings["locale"] })),
+    " ",
+    select("theme", "Theme", ["light", "dark"], initialTheme, (v) => (document.documentElement.dataset.theme = v)),
+  );
+  const slot = h("div");
+  root.replaceChildren(toolbar, slot);
+
+  const ctx: GameHostContext = {
+    token,
+    me: { id: claims.sub, nick: claims.nick, role: claims.role },
+    settings,
+    basePath: `/games/${game}/${claims.sessionId}`,
+  };
+  mount(slot, ctx);
+}
