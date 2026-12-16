@@ -9,11 +9,11 @@ WORKDIR /app
 FROM base AS build
 # Install with only manifests first for better layer caching.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc turbo.json tsconfig.base.json ./
-COPY apps/api/package.json apps/api/
-COPY apps/web/package.json apps/web/
+COPY games/alibi/api/package.json games/alibi/api/
+COPY games/alibi/web/package.json games/alibi/web/
 COPY apps/e2e/package.json apps/e2e/
-COPY packages/game/package.json packages/game/
-COPY packages/contracts/package.json packages/contracts/
+COPY games/alibi/game/package.json games/alibi/game/
+COPY games/alibi/contracts/package.json games/alibi/contracts/
 RUN pnpm install --frozen-lockfile
 COPY . .
 # The web talks to the API through nginx on the same origin (/api, /socket.io).
@@ -27,11 +27,11 @@ RUN pnpm turbo run build --filter=@mystery-game/api --filter=@mystery-game/web
 FROM base AS api
 ENV NODE_ENV=production PORT=3000
 COPY --from=build /app /app
-WORKDIR /app/apps/api
+WORKDIR /app/games/alibi/api
 EXPOSE 3000
 CMD ["node", "dist/main.js"]
 
 FROM nginx:1.27-alpine AS web
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/apps/web/dist /usr/share/nginx/html
+COPY --from=build /app/games/alibi/web/dist /usr/share/nginx/html
 EXPOSE 80

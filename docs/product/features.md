@@ -30,7 +30,7 @@ Code locations are given as hints (`feature folder` or file) so a reader – hum
 | FR-HOME-4 | Opening a room link `/room/<code>` without a session shows "Join room {code}" (nickname only) with a "Create a new room instead" option. The screen loads the room info first (`GET /rooms/:code`) and offers **Join** (lobby with a free seat) and/or **Watch** (lobby, or a running game with `allowSpectators` on). When neither is possible it shows why (`SPECTATORS_DISABLED` for a running game, `GAME_NOT_IN_LOBBY` on the end screen). A malformed or unknown code reports `ROOM_NOT_FOUND`. |
 | FR-HOME-5 | Joining as a player is refused when the room is full (`GAME_FULL`, max 6) or not in the lobby (`GAME_NOT_IN_LOBBY`); joining as a spectator when a running game does not allow spectators (`SPECTATORS_DISABLED`), on the end screen (`GAME_NOT_IN_LOBBY`) or with 20 spectators (`GAME_FULL`). The nickname must be unique among all members of that room (`NAME_TAKEN`, case-insensitive; the same nickname in another room is fine). |
 | FR-HOME-7 | Below the nickname form: the live **public room list** (§16). |
-| FR-HOME-6 | The footer shows the **build version**: UTC build time `YYYY-MM-DDTHH:MMZ`, optionally followed by the short commit hash (`2026-11-16T14:32Z (13c8392)`); `dev` when running `pnpm dev`. Computed at build time (`__APP_VERSION__` in `apps/web/vite.config.ts`, `GIT_SHA` build arg in Docker). |
+| FR-HOME-6 | The footer shows the **build version**: UTC build time `YYYY-MM-DDTHH:MMZ`, optionally followed by the short commit hash (`2026-11-16T14:32Z (13c8392)`); `dev` when running `pnpm dev`. Computed at build time (`__APP_VERSION__` in `games/alibi/web/vite.config.ts`, `GIT_SHA` build arg in Docker). |
 
 ## 3. Session and reconnection
 
@@ -58,7 +58,7 @@ Code locations are given as hints (`feature folder` or file) so a reader – hum
 
 ### 4.1 Room settings (house rules)
 
-Defined in `packages/game/src/shared/types.ts` (`DEFAULT_ROOM_SETTINGS`, option constants). Rule semantics: [`game-rules.md` → Implementation clarifications](game-rules.md#implementation-clarifications-binding-for-this-project).
+Defined in `games/alibi/game/src/shared/types.ts` (`DEFAULT_ROOM_SETTINGS`, option constants). Rule semantics: [`game-rules.md` → Implementation clarifications](game-rules.md#implementation-clarifications-binding-for-this-project).
 
 | Setting (UI label) | Field | Options | Default | Effect |
 |---|---|---|---|---|
@@ -180,7 +180,7 @@ Overall mark (automatic): ✓ when the card is held by someone (✓ at a player,
 
 ## 12. Gameplay mechanics (summary)
 
-Full rules: [`game-rules.md`](game-rules.md). The domain functions live in `packages/game/src/<module>`.
+Full rules: [`game-rules.md`](game-rules.md). The domain functions live in `games/alibi/game/src/<module>`.
 
 | Id | Mechanic | Module |
 |---|---|---|

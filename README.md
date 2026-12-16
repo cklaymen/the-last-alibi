@@ -17,24 +17,24 @@ Documentation: [`docs/README.md`](docs/README.md) – features ([`docs/product/f
 | Area | Technologies |
 |---|---|
 | Monorepo | pnpm 10 (workspaces), Turborepo 2, TypeScript 5.9 (strict), Node.js ≥ 22 |
-| Domain (`packages/game`) | pure TypeScript with no runtime dependencies, immutable functions returning `Result`, injected RNG |
-| Contracts (`packages/contracts`) | Zod 4 – HTTP/WebSocket schemas, Socket.IO event types, error codes |
-| API (`apps/api`) | NestJS 11, Socket.IO 4, in-memory repositories (interfaces ready for a database) |
-| Web (`apps/web`) | React 19, Vite 7, Tailwind CSS 4 (CSS tokens for themes), lucide-react, socket.io-client; no Redux and no routing library |
+| Domain (`games/alibi/game`) | pure TypeScript with no runtime dependencies, immutable functions returning `Result`, injected RNG |
+| Contracts (`games/alibi/contracts`) | Zod 4 – HTTP/WebSocket schemas, Socket.IO event types, error codes |
+| API (`games/alibi/api`) | NestJS 11, Socket.IO 4, in-memory repositories (interfaces ready for a database) |
+| Web (`games/alibi/web`) | React 19, Vite 7, Tailwind CSS 4 (CSS tokens for themes), lucide-react, socket.io-client; no Redux and no routing library |
 | Tests | Vitest (domain, API with `@nestjs/testing` and socket.io-client, web with Testing Library + jsdom), Playwright (E2E, `mobile-chromium` and `desktop-chromium` projects) |
 | Deployment | Docker (multi-stage), docker compose, nginx (static web + proxy for `/api` and `/socket.io`) |
 
 ### Architecture at a glance
 
 ```
-packages/game        game rules (pure functions)          ◄── the only source of rules
-packages/contracts   Zod + types shared by API and web
-apps/api             transport (HTTP + Socket.IO), sessions, presence, state projections
-apps/web             views; shows only the actions allowed by the server
-apps/e2e             Playwright tests (multi-player fixtures, Page Objects)
+games/alibi/game        game rules (pure functions)          ◄── the only source of rules
+games/alibi/contracts   Zod + types shared by API and web
+games/alibi/api         transport (HTTP + Socket.IO), sessions, presence, state projections
+games/alibi/web         views; shows only the actions allowed by the server
+apps/e2e                Playwright tests (multi-player fixtures, Page Objects)
 ```
 
-- **The server is authoritative.** The client sends an intent (e.g. `turn:move`), the server validates it with functions from `packages/game` and broadcasts the state.
+- **The server is authoritative.** The client sends an intent (e.g. `turn:move`), the server validates it with functions from `games/alibi/game` and broadcasts the state.
 - **Projections.** The public state (`game:state`) goes to everyone, while the private state (`game:private`: hand, allowed actions, reachable cells, disprove request, shown cards) goes only to its owner. The envelope and other players' cards never reach the public state.
 - **Identity.** A player receives a session token when creating or joining a room; the socket authenticates with the token in the handshake.
 - **Feature folders** in every layer; i18n dictionaries per feature (EN + PL).
@@ -108,12 +108,12 @@ Before running E2E for the first time, install the browser: `pnpm --filter @myst
 
 ```
 apps/
-  api/        NestJS: modules/{session,rooms,public-rooms,game,presence,testing}, shared/
-  web/        React: app/, features/<feature>/, shared/{ui,i18n,errors,lib}
   e2e/        Playwright: fixtures/, pages/, tests/
-packages/
+games/alibi/
   game/       src/{lobby,setup,board,movement,suggestion,accusation,turn-flow,presence,replay,shared}
   contracts/  src/{session,rooms,settings,public-rooms,replay,game,testing}, errors.ts, events.ts
+  api/        NestJS: modules/{session,rooms,public-rooms,game,presence,testing}, shared/
+  web/        React: app/, features/<feature>/, shared/{ui,i18n,errors,lib}
 docker/       nginx configuration
 docs/         product/ (features, rules, decisions), technical/ (architecture, protocol, ADRs, testing), todo.md, history/
 ```

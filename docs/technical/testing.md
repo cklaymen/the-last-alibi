@@ -27,14 +27,14 @@ A change is done when:
 
 | Level | Tool | Location | What | Required for |
 |---|---|---|---|---|
-| Domain | Vitest | `packages/game/test/<module>.test.ts` | Every rule and edge case, deterministic `Rng` | Every domain change (TDD, one test per rule) |
-| API | Vitest + `@nestjs/testing` + `socket.io-client` | `apps/api/test` | Commands, authorization, timers (fake clock/timer), presence, **no private-data leakage** (record every event a third socket receives) | Every API change; every new private field |
+| Domain | Vitest | `games/alibi/game/test/<module>.test.ts` | Every rule and edge case, deterministic `Rng` | Every domain change (TDD, one test per rule) |
+| API | Vitest + `@nestjs/testing` + `socket.io-client` | `games/alibi/api/test` | Commands, authorization, timers (fake clock/timer), presence, **no private-data leakage** (record every event a third socket receives) | Every API change; every new private field |
 | Web | Vitest + Testing Library + jsdom | next to the code (`*.test.ts(x)`) | Pure selectors, deduction, notebook model, complex components, i18n key completeness | Logic in components/selectors |
 | E2E | Playwright | `apps/e2e/tests/<feature>.spec.ts` | User scenarios with several browser contexts | Every UI change |
 
-Domain test helpers (`packages/game/test/helpers.ts`): `started`, `withState`, `unwrap`, `codeOf`, `diceRng`.
+Domain test helpers (`games/alibi/game/test/helpers.ts`): `started`, `withState`, `unwrap`, `codeOf`, `diceRng`.
 
-Web component helper `renderWithGame(ui, overrides?, replay?)` (`apps/web/src/test/renderWithGame.tsx`) renders inside `GameContext` and `ReplayContext`; the optional third argument is a `fakeReplay({...})` value (closed replay with `vi.fn` actions by default).
+Web component helper `renderWithGame(ui, overrides?, replay?)` (`games/alibi/web/src/test/renderWithGame.tsx`) renders inside `GameContext` and `ReplayContext`; the optional third argument is a `fakeReplay({...})` value (closed replay with `vi.fn` actions by default).
 
 ## E2E conventions
 
@@ -61,7 +61,7 @@ E2E: `accusation`, `board`, `dialogs`, `game-start`, `layout`, `lobby`, `noteboo
 3. Room card ids must never reach players who have not stood in that room, nor public state/events.
 4. Deduction uses facts only, terminates, and manual marks always win in display.
 5. The notebook with 5 other players fits 360 px without horizontal page scroll.
-6. **Spectator privacy:** a spectator socket in a running game – also one that was a player in a previous game of the room – never receives `game:private`, hands, shown cards or room cards; spectators' game commands return `NOT_A_PLAYER` (`apps/api/test/spectators.test.ts`).
-7. **Replay privacy and alignment:** `GET /rooms/:code/replay` returns `REPLAY_NOT_AVAILABLE` while a game runs (also for a member with a previous game) and 401 for a token of another room (`apps/api/test/end-screen.test.ts`); `frames.length === events.length + 1` and the k-th `card_shown` frame carries the k-th reveal, also after `disprove_timed_out` (`packages/game/test/replay.test.ts`).
+6. **Spectator privacy:** a spectator socket in a running game – also one that was a player in a previous game of the room – never receives `game:private`, hands, shown cards or room cards; spectators' game commands return `NOT_A_PLAYER` (`games/alibi/api/test/spectators.test.ts`).
+7. **Replay privacy and alignment:** `GET /rooms/:code/replay` returns `REPLAY_NOT_AVAILABLE` while a game runs (also for a member with a previous game) and 401 for a token of another room (`games/alibi/api/test/end-screen.test.ts`); `frames.length === events.length + 1` and the k-th `card_shown` frame carries the k-th reveal, also after `disprove_timed_out` (`games/alibi/game/test/replay.test.ts`).
 8. **Host never lost:** host leaves while only spectators remain, host away on the end screen, spectating host leaves – the room keeps a present host or is deleted when no member is left.
-9. **Public list freshness:** every change of an entry (create, join, leave, role, settings incl. visibility, start, finish, new game, delete, presence removal) reaches `/rooms` subscribers; a room switched to private disappears; entries carry no names but the host's (`apps/api/test/public-rooms.test.ts`).
+9. **Public list freshness:** every change of an entry (create, join, leave, role, settings incl. visibility, start, finish, new game, delete, presence removal) reaches `/rooms` subscribers; a room switched to private disappears; entries carry no names but the host's (`games/alibi/api/test/public-rooms.test.ts`).

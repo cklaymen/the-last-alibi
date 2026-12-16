@@ -7,10 +7,10 @@ How the application is built and the technical requirements every change must re
 | Area | Technology |
 |---|---|
 | Monorepo | pnpm 10 workspaces, Turborepo 2, TypeScript 5.9 `strict`, Node.js ≥ 22 |
-| Domain `packages/game` | Plain TypeScript, **zero runtime dependencies** |
-| Contracts `packages/contracts` | Zod 4 schemas + inferred types |
-| API `apps/api` | NestJS 11, Socket.IO 4, in-memory repositories |
-| Web `apps/web` | React 19, Vite 7, Tailwind CSS 4 (CSS tokens), lucide-react icons, socket.io-client |
+| Domain `games/alibi/game` | Plain TypeScript, **zero runtime dependencies** |
+| Contracts `games/alibi/contracts` | Zod 4 schemas + inferred types |
+| API `games/alibi/api` | NestJS 11, Socket.IO 4, in-memory repositories |
+| Web `games/alibi/web` | React 19, Vite 7, Tailwind CSS 4 (CSS tokens), lucide-react icons, socket.io-client |
 | Tests | Vitest (all packages), Testing Library + jsdom (web), `@nestjs/testing` + socket.io-client (API), Playwright (e2e) |
 | Lint | ESLint flat config + `eslint-plugin-boundaries` (`eslint.config.mjs`) |
 | Deployment | Multi-stage `Dockerfile`, `docker-compose.yml` (api + nginx web, optional Cloudflare Tunnel profile) |
@@ -18,27 +18,27 @@ How the application is built and the technical requirements every change must re
 ## 2. Layers
 
 ```
-packages/game        pure domain rules              ◄── the only source of game rules
+games/alibi/game        pure domain rules              ◄── the only source of game rules
       ▲
-packages/contracts   Zod schemas + types            (imports ids/constants from game)
+games/alibi/contracts   Zod schemas + types            (imports ids/constants from game)
       ▲                      ▲
-apps/api             apps/web                        (web: only static data + types from game)
-transport, sessions, views; renders what the
-presence, projection, server allows
+games/alibi/api         games/alibi/web                (web: only static data + types from game)
+transport, sessions,    views; renders what the
+presence, projection,   server allows
 timers
       ▲
-apps/e2e             black-box Playwright           (may import only contracts)
+apps/e2e                black-box Playwright           (may import only contracts)
 ```
 
 Enforced by `pnpm lint`:
 - Dependency direction as above; no reverse imports.
-- `apps/web` may import from `@mystery-game/game` only **static data and types** (ids, `BOARD_LAYOUT`, option lists) – a whitelist in `eslint.config.mjs`. It never calls rule functions.
+- `games/alibi/web` may import from `@mystery-game/game` only **static data and types** (ids, `BOARD_LAYOUT`, option lists) – a whitelist in `eslint.config.mjs`. It never calls rule functions.
 - **Feature folders** in every layer; another feature/module is imported only through its `index.ts` (exception: `game/src/board/layout.ts`). Tests may import fixtures/i18n of other web features.
 - `game` and `contracts` are consumed from `dist/` – rebuild them after changes (`pnpm --filter @mystery-game/game --filter @mystery-game/contracts build`).
 
 ## 3. Modules
 
-### `packages/game/src`
+### `games/alibi/game/src`
 
 | Module | Responsibility |
 |---|---|
@@ -56,11 +56,11 @@ Enforced by `pnpm lint`:
 
 Every rule function is **pure and immutable**: `(game, …args) → GameResult` = `{ ok: true, game } | { ok: false, code }`. No exceptions, no I/O. Randomness via injected `Rng` (`() => number`), time never read inside the domain.
 
-### `packages/contracts/src`
+### `games/alibi/contracts/src`
 
 `ids.ts` (Zod enums built from game ids), `session/`, `rooms/` (incl. `RoomInfo`, `MemberRole`), `settings/`, `public-rooms/` (`PublicRoom`), `replay/` (`ReplayResponse`, `ReplayFrame`), `game/` (public/private state, events, commands), `errors.ts` (`errorCodes`, `CommandResult`), `events.ts` (socket event names + typed `ClientToServerEvents` / `ServerToClientEvents`), `testing/` (scenario schema). Compile-time guards keep contract types identical to domain types (e.g. `RoomSettings`).
 
-### `apps/api/src/modules`
+### `games/alibi/api/src/modules`
 
 | Module | Responsibility |
 |---|---|
@@ -72,7 +72,7 @@ Every rule function is **pure and immutable**: `(game, …args) → GameResult` 
 | `testing/` | `POST /testing/rooms/:code/scenario`, only when `ENABLE_TEST_API=1` |
 | `shared/` (src) | Zod payload validation, `AppError` → error code mapping filter, ack helper |
 
-### `apps/web/src`
+### `games/alibi/web/src`
 
 - `app/` – `App`, `AppHeader`, `screens.tsx` (chooses Join / Lobby / Game by state; an open replay wins over `LOBBY` / `FINISHED`), version.
 - `features/` – `join`, `public-rooms` (home-screen list, `/rooms` socket), `session`, `lobby` (incl. `RoleToggle`, `SpectatorList`), `game` (provider, context, selectors, `GameScreen` / `GameLayout`, `ActionSection`, `SpectatorBanner`, `EndPanel`), `replay` (`ReplayProvider`, `ReplayControls`, `RevealedCards`, `replayView`), `board`, `players`, `turn` (`TurnPanel`, action registry `actions.ts`, `useCommand`), `suggestion`, `accusation`, `disprove`, `room-cards`, `timer`, `event-log`, `notebook` (UI section "Cards"), `cards` (`CardTile`, `CardSelectGrid`, `CardHint`, avatars, `cardArt.ts`), `room-settings` (`RoomSettingsView`, shared by lobby and game), `rules-help` (header rules summary), `nickname`, `theme`, `locale`.
@@ -123,7 +123,7 @@ Domain events are public by construction (they never contain card ids of shown o
 
 ### 4.4 Timers
 
-`TurnClock` (`apps/api/src/modules/game/clock/turn-clock.ts`) keeps per-room countdowns using an injected `Clock` and `Timer`:
+`TurnClock` (`games/alibi/api/src/modules/game/clock/turn-clock.ts`) keeps per-room countdowns using an injected `Clock` and `Timer`:
 - A **turn key** (`<gameId>:<index of last turn-start event>`) identifies the current turn; a new key starts a fresh turn countdown.
 - While a suggestion is pending the turn countdown is **paused** (remaining time kept) and a disprove countdown runs, keyed by the suggestion.
 - On expiry the service re-checks `isCurrent(key)`; stale expiries (turn changed, game ended, room deleted) are ignored. The domain then applies the timeout (end turn / random card).
@@ -156,12 +156,12 @@ All rooms, games and sessions live **in memory** behind repository interfaces (`
 | Errors | Codes, not texts. New `GameErrorCode` → `contracts/errors.ts` → EN+PL in `web/shared/errors/i18n.ts`. |
 | Commands | New socket command = `commands/<name>.handler.ts` + one appended entry in `commands/index.ts`; ack with `CommandResult`; state pushed via `game:state` / `game:private`. |
 | i18n | Every UI string in `features/<x>/i18n.ts` with `en` and `pl`; `pl` typed by `en` (completeness enforced by TypeScript). |
-| Styles | Tailwind with CSS tokens from `apps/web/src/styles.css` only; a new colour = a token defined for both light and dark themes; AA contrast. |
+| Styles | Tailwind with CSS tokens from `games/alibi/web/src/styles.css` only; a new colour = a token defined for both light and dark themes; AA contrast. |
 | Motion | Animations only under `prefers-reduced-motion: no-preference`. |
 | Accessibility | Interactive elements have a role and an accessible name; tests select by role/label in EN. |
 | Storage | `localStorage`/`sessionStorage` always in try/catch; app must work when it throws. |
 | Size | Small, focused files; follow existing patterns; no new dependency without a stated reason. |
-| Hot files | Append-only (merge conflicts: keep both): `apps/api/src/modules/game/commands/index.ts`, `apps/api/src/modules/testing/scenario.ts`, `packages/contracts/src/testing/index.ts`, `packages/game/src/index.ts`, `apps/web/src/features/game/ActionSection.tsx`, `apps/e2e/pages/GamePage.ts`. |
+| Hot files | Append-only (merge conflicts: keep both): `games/alibi/api/src/modules/game/commands/index.ts`, `games/alibi/api/src/modules/testing/scenario.ts`, `games/alibi/contracts/src/testing/index.ts`, `games/alibi/game/src/index.ts`, `games/alibi/web/src/features/game/ActionSection.tsx`, `apps/e2e/pages/GamePage.ts`. |
 
 ## 7. Configuration and deployment
 

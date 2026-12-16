@@ -14,10 +14,10 @@
     "@mystery-game/game": "workspace:*",
     "@vitejs/plugin-react": "^5.0.0",
     "lucide-react": "^0.468.0",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "socket.io-client": "^4.8.1",
-    "vite": "^7.1.0"
+    "vite": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

@@ -7,31 +7,31 @@ import tseslint from "typescript-eslint";
 /**
  * Element descriptors. Order matters: the first matching descriptor wins, so the
  * specific folders come before the package-wide catch-alls. Workspace imports such as
- * `@mystery-game/game` resolve to `packages/game/dist`, which the catch-alls cover.
+ * `@mystery-game/game` resolve to `games/alibi/game/dist`, which the catch-alls cover.
  */
 const elements = [
-  // packages/game – pure domain
-  { type: "game-shared", pattern: "packages/game/src/shared" },
-  { type: "game-module", pattern: "packages/game/src/*", capture: ["module"] },
-  { type: "game", pattern: "packages/game" },
-  // packages/contracts
-  { type: "contracts", pattern: "packages/contracts" },
-  // apps/api – NestJS
-  { type: "api-shared", pattern: "apps/api/src/shared" },
-  { type: "api-module", pattern: "apps/api/src/modules/*", capture: ["module"] },
-  { type: "api", pattern: "apps/api" },
-  // apps/web – React
-  { type: "web-shared", pattern: "apps/web/src/shared" },
-  { type: "web-feature", pattern: "apps/web/src/features/*", capture: ["feature"] },
-  { type: "web-app", pattern: "apps/web/src/app" },
-  { type: "web", pattern: "apps/web" },
+  // games/alibi/game – pure domain
+  { type: "game-shared", pattern: "games/alibi/game/src/shared" },
+  { type: "game-module", pattern: "games/alibi/game/src/*", capture: ["module"] },
+  { type: "game", pattern: "games/alibi/game" },
+  // games/alibi/contracts
+  { type: "contracts", pattern: "games/alibi/contracts" },
+  // games/alibi/api – NestJS
+  { type: "api-shared", pattern: "games/alibi/api/src/shared" },
+  { type: "api-module", pattern: "games/alibi/api/src/modules/*", capture: ["module"] },
+  { type: "api", pattern: "games/alibi/api" },
+  // games/alibi/web – React
+  { type: "web-shared", pattern: "games/alibi/web/src/shared" },
+  { type: "web-feature", pattern: "games/alibi/web/src/features/*", capture: ["feature"] },
+  { type: "web-app", pattern: "games/alibi/web/src/app" },
+  { type: "web", pattern: "games/alibi/web" },
   // apps/e2e – Playwright
   { type: "e2e", pattern: "apps/e2e" },
 ];
 
 const files = [
   // App-wide runtime configuration (API/socket URLs) – importable from any web layer.
-  { category: "config", pattern: "apps/web/src/config.ts" },
+  { category: "config", pattern: "games/alibi/web/src/config.ts" },
   {
     category: "test",
     pattern: ["**/*.test.ts", "**/*.test.tsx", "**/test/**", "**/testFixtures.ts"],
@@ -40,7 +40,7 @@ const files = [
 
 /** Shorthands for selectors. */
 const el = (/** @type {string} */ type) => ({ to: { element: { type } } });
-/** `apps/web/src/config.ts` (part of the `web` element, file category "config"). */
+/** `games/alibi/web/src/config.ts` (part of the `web` element, file category "config"). */
 const webConfig = { to: { element: { type: "web" }, file: { categories: "config" } } };
 /** Public API of an element: its `index.ts` (or `index.tsx`). */
 const entry = (/** @type {string} */ type) => ({
@@ -48,7 +48,7 @@ const entry = (/** @type {string} */ type) => ({
 });
 
 const policies = [
-  // ── packages/game ────────────────────────────────────────────────────────
+  // ── games/alibi/game ────────────────────────────────────────────────────────
   { from: { element: { type: "game-shared" } }, allow: [el("game-shared")] },
   {
     from: { element: { type: "game-module" } },
@@ -61,10 +61,10 @@ const policies = [
   },
   { from: { element: { type: "game" } }, allow: [el("game"), el("game-shared"), el("game-module")] },
 
-  // ── packages/contracts (may import identifiers from game) ─────────────────
+  // ── games/alibi/contracts (may import identifiers from game) ─────────────────
   { from: { element: { type: "contracts" } }, allow: [el("contracts"), el("game")] },
 
-  // ── apps/api ──────────────────────────────────────────────────────────────
+  // ── games/alibi/api ──────────────────────────────────────────────────────────────
   { from: { element: { type: "api-shared" } }, allow: [el("api-shared"), el("contracts"), el("game")] },
   {
     from: { element: { type: "api-module" } },
@@ -75,7 +75,7 @@ const policies = [
     allow: [el("api"), el("api-shared"), el("api-module"), el("contracts"), el("game")],
   },
 
-  // ── apps/web ──────────────────────────────────────────────────────────────
+  // ── games/alibi/web ──────────────────────────────────────────────────────────────
   { from: { element: { type: "web-shared" } }, allow: [el("web-shared"), webConfig, el("contracts"), el("game")] },
   {
     from: { element: { type: "web-feature" } },
@@ -140,7 +140,7 @@ export default tseslint.config(
       "boundaries/legacy-templates": false,
       "import/resolver": {
         typescript: {
-          project: ["apps/*/tsconfig.json", "packages/*/tsconfig.json"],
+          project: ["apps/*/tsconfig.json", "packages/*/tsconfig.json", "games/*/*/tsconfig.json"],
           alwaysTryTypes: true,
           noWarnOnMultipleProjects: true,
         },
@@ -159,7 +159,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/web/src/**/*.{ts,tsx}"],
+    files: ["games/alibi/web/src/**/*.{ts,tsx}"],
     plugins: { "@typescript-eslint": tseslint.plugin },
     rules: {
       "@typescript-eslint/no-restricted-imports": [

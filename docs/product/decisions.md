@@ -16,7 +16,7 @@ The 29 clue cards of the 2020 edition are not used.
 **PD-2 – Movement "up to" the dice total.**
 A player may stop on any reachable square within the total, instead of moving exactly the number rolled.
 *Why:* on a touch screen choosing a destination is the natural interaction; exact counting adds friction and invites "wasted" turns.
-*Where:* `packages/game/src/movement/reachable.ts`.
+*Where:* `games/alibi/game/src/movement/reachable.ts`.
 
 **PD-3 – Suggestion only after entering (or being summoned) – staying is a house rule.**
 By default a suggestion requires entering the room this turn or having been moved there by someone else's suggestion. The rulebook behaviour (suggest after staying) is the host option `suggestAfterStaying` (default off).

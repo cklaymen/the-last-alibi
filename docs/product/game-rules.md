@@ -131,7 +131,7 @@ Online-specific rules
 
 ## Character mapping (in-game identity)
 
-The app uses neutral, colour-based ids; display names live only in `apps/web/src/features/cards/i18n.ts` and artwork in `cardArt.ts`.
+The app uses neutral, colour-based ids; display names live only in `games/alibi/web/src/features/cards/i18n.ts` and artwork in `cardArt.ts`.
 
 | id | Classic equivalent | EN name | PL name |
 |---|---|---|---|

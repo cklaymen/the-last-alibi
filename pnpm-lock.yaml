@@ -4,6 +4,24 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    react:
+      specifier: ^19.1.0
+      version: 19.2.8
+    react-dom:
+      specifier: ^19.1.0
+      version: 19.2.8
+    typescript:
+      specifier: ^5.9.0
+      version: 5.9.3
+    vite:
+      specifier: ^7.1.0
+      version: 7.3.6
+    zod:
+      specifier: ^4.4.3
+      version: 4.4.3
+
 importers:
 
   .:
@@ -24,20 +42,26 @@ importers:
         specifier: ^2.6.0
         version: 2.10.7
       typescript:
-        specifier: ^5.9.0
+        specifier: 'catalog:'
         version: 5.9.3
       typescript-eslint:
         specifier: 8.72.1
         version: 8.72.1(eslint@10.14.0(jiti@2.7.0))(typescript@5.9.3)
 
-  apps/api:
+  apps/e2e:
+    devDependencies:
+      '@playwright/test':
+        specifier: ^1.55.0
+        version: 1.62.0
+
+  games/alibi/api:
     dependencies:
       '@mystery-game/contracts':
         specifier: workspace:*
-        version: link:../../packages/contracts
+        version: link:../contracts
       '@mystery-game/game':
         specifier: workspace:*
-        version: link:../../packages/game
+        version: link:../game
       '@nestjs/common':
         specifier: ^11.1.0
         version: 11.1.28(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -63,7 +87,7 @@ importers:
         specifier: ^4.8.1
         version: 4.8.3
       zod:
-        specifier: ^4.4.3
+        specifier: 'catalog:'
         version: 4.4.3
     devDependencies:
       '@nestjs/testing':
@@ -79,20 +103,29 @@ importers:
         specifier: ^3.2.7
         version: 3.2.7(@types/node@24.13.3)(jiti@2.7.0)(jsdom@26.1.0)(lightningcss@1.33.0)(tsx@4.23.1)
 
-  apps/e2e:
-    devDependencies:
-      '@playwright/test':
-        specifier: ^1.55.0
-        version: 1.62.0
+  games/alibi/contracts:
+    dependencies:
+      '@mystery-game/game':
+        specifier: workspace:*
+        version: link:../game
+      zod:
+        specifier: 'catalog:'
+        version: 4.4.3
 
-  apps/web:
+  games/alibi/game:
+    devDependencies:
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@24.13.3)(jiti@2.7.0)(jsdom@26.1.0)(lightningcss@1.33.0)(tsx@4.23.1)
+
+  games/alibi/web:
     dependencies:
       '@mystery-game/contracts':
         specifier: workspace:*
-        version: link:../../packages/contracts
+        version: link:../contracts
       '@mystery-game/game':
         specifier: workspace:*
-        version: link:../../packages/game
+        version: link:../game
       '@vitejs/plugin-react':
         specifier: ^5.0.0
         version: 5.2.0(vite@7.3.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.1))
@@ -100,16 +133,16 @@ importers:
         specifier: ^0.468.0
         version: 0.468.0(react@19.2.8)
       react:
-        specifier: ^19.1.0
+        specifier: 'catalog:'
         version: 19.2.8
       react-dom:
-        specifier: ^19.1.0
+        specifier: 'catalog:'
         version: 19.2.8(react@19.2.8)
       socket.io-client:
         specifier: ^4.8.1
         version: 4.8.3
       vite:
-        specifier: ^7.1.0
+        specifier: 'catalog:'
         version: 7.3.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.1)
     devDependencies:
       '@tailwindcss/vite':
@@ -139,21 +172,6 @@ importers:
       vitest:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@24.13.3)(jsdom@26.1.0)(vite@7.3.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.1))
-
-  packages/contracts:
-    dependencies:
-      '@mystery-game/game':
-        specifier: workspace:*
-        version: link:../game
-      zod:
-        specifier: ^4.1.0
-        version: 4.4.3
-
-  packages/game:
-    devDependencies:
-      vitest:
-        specifier: ^3.2.0
-        version: 3.2.7(@types/node@24.13.3)(jiti@2.7.0)(jsdom@26.1.0)(lightningcss@1.33.0)(tsx@4.23.1)
 
 packages:
 
@@ -2046,10 +2064,6 @@ packages:
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
-
-  picomatch@4.0.5:
-    resolution: {integrity: sha512-RvwwcruNjI1ncT5xRakeyS9Lf8lcItv34KD+aif+VH9kduAyfYBipGh12274xtenIPZ119/R9BdTBa8gAwSh0A==}
-    engines: {node: '>=12'}
 
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
@@ -3959,10 +3973,6 @@ snapshots:
 
   fast-safe-stringify@2.1.1: {}
 
-  fdir@6.5.0(picomatch@4.0.5):
-    optionalDependencies:
-      picomatch: 4.0.5
-
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
@@ -4384,8 +4394,6 @@ snapshots:
   pathval@2.0.1: {}
 
   picocolors@1.1.1: {}
-
-  picomatch@4.0.5: {}
 
   picomatch@4.0.7: {}
 
@@ -4847,8 +4855,8 @@ snapshots:
   vite@7.3.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.1):
     dependencies:
       esbuild: 0.28.1
-      fdir: 6.5.0(picomatch@4.0.5)
-      picomatch: 4.0.5
+      fdir: 6.5.0(picomatch@4.0.7)
+      picomatch: 4.0.7
       postcss: 8.5.25
       rollup: 4.62.3
       tinyglobby: 0.2.17
@@ -4874,7 +4882,7 @@ snapshots:
       expect-type: 1.4.0
       magic-string: 0.30.21
       pathe: 2.0.3
-      picomatch: 4.0.5
+      picomatch: 4.0.7
       std-env: 3.10.0
       tinybench: 2.9.0
       tinyexec: 0.3.2

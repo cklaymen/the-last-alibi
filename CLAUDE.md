@@ -23,16 +23,16 @@ Single package / file: `pnpm --filter @mystery-game/<game|contracts|api|web> tes
 ## Architecture (enforced by `pnpm lint`)
 
 ```
-packages/game        pure domain rules        ← the only source of game rules
-packages/contracts   Zod schemas + types      (imports ids from game)
-apps/api             transport, sessions, presence, projections, timers
-apps/web             views; renders only what the server allows
-apps/e2e             black-box Playwright (may import only contracts)
+games/alibi/game        pure domain rules        ← the only source of game rules
+games/alibi/contracts   Zod schemas + types      (imports ids from game)
+games/alibi/api         transport, sessions, presence, projections, timers
+games/alibi/web         views; renders only what the server allows
+apps/e2e                black-box Playwright (may import only contracts)
 ```
 - **Server is authoritative.** The web never validates moves or decides visibility. Allowed buttons come from `me.availableActions`, reachable cells from `me.reachable`. The web may import only **static data** from `@mystery-game/game` (ids, board layout, option lists) and types; lint enforces a whitelist in `eslint.config.mjs`.
-- **Feature folders** in every layer (`packages/game/src/<module>`, `apps/api/src/modules/<module>`, `apps/web/src/features/<feature>`). Import another feature/module **only through its `index.ts`** (exception: `game/src/board/layout.ts`). Tests may import fixtures/i18n from other web features.
+- **Feature folders** in every layer (`games/alibi/game/src/<module>`, `games/alibi/api/src/modules/<module>`, `games/alibi/web/src/features/<feature>`). Import another feature/module **only through its `index.ts`** (exception: `game/src/board/layout.ts`). Tests may import fixtures/i18n from other web features.
 - **Domain**: pure, immutable functions returning `GameResult` (`ok(game)` / `fail(code)`), no exceptions. Randomness via injected `Rng`, time via injected `Clock`/`Timer`. No `Math.random()`, `Date.now()` or `setTimeout` in logic.
-- **Error codes, not texts.** A new `GameErrorCode` must also be added to `packages/contracts/src/errors.ts` and translated (EN+PL) in `apps/web/src/shared/errors/i18n.ts`.
+- **Error codes, not texts.** A new `GameErrorCode` must also be added to `games/alibi/contracts/src/errors.ts` and translated (EN+PL) in `games/alibi/web/src/shared/errors/i18n.ts`.
 - **Projections**: `GameProjector` is the only place deciding visibility. The envelope, hands, shown cards and room cards never go into public state or events. When you add private data, add an API test proving another player's socket never receives it.
 - **API**: new socket command = new `commands/<name>.handler.ts` + one entry in `commands/index.ts` (append-only). Commands use ack (`CommandResult`), and state is pushed via `game:state` / `game:private`. Identity comes from the handshake token, never from the payload.
 - **Web**: game state lives in React context with pure selectors (no Redux, no router lib). Turn actions use the registry in `features/turn/actions.ts`. Shared card UI: `CardTile`, `CardSelectGrid`.
@@ -40,10 +40,10 @@ apps/e2e             black-box Playwright (may import only contracts)
 ## Conventions
 
 - **i18n**: every UI string goes in `features/<x>/i18n.ts` with `en` and `pl` (`pl` typed by `en`).
-- **Styles**: Tailwind with CSS tokens from `apps/web/src/styles.css` only. A new colour means a token defined in both light and dark themes. Animations go only under `prefers-reduced-motion: no-preference`.
+- **Styles**: Tailwind with CSS tokens from `games/alibi/web/src/styles.css` only. A new colour means a token defined in both light and dark themes. Animations go only under `prefers-reduced-motion: no-preference`.
 - **Accessibility**: interactive elements need a role and accessible name. Playwright uses `getByRole`/`getByLabel` with EN names; `data-testid` only as a last resort.
 - **`localStorage`**: always wrapped in try/catch, and the app must work when storage throws.
-- **Tests**: TDD. Domain changes need Vitest tests per rule in `packages/game/test` (helpers in `test/helpers.ts`: `started`, `withState`, `unwrap`, `codeOf`, `diceRng`). API tests use `@nestjs/testing` + `socket.io-client`. UI changes need a Playwright spec. Use the test scenario API (`POST /testing/rooms/:code/scenario`, `ENABLE_TEST_API=1`) to set hands, pawns, dice and the active player.
+- **Tests**: TDD. Domain changes need Vitest tests per rule in `games/alibi/game/test` (helpers in `test/helpers.ts`: `started`, `withState`, `unwrap`, `codeOf`, `diceRng`). API tests use `@nestjs/testing` + `socket.io-client`. UI changes need a Playwright spec. Use the test scenario API (`POST /testing/rooms/:code/scenario`, `ENABLE_TEST_API=1`) to set hands, pawns, dice and the active player.
 - **Simplest solution first** (owner's preference): reuse existing views/components rather than adding new ones, keep one implementation per concern (no in-memory fallbacks next to Redis, no duplicated state), and do not add safeguards or features nobody asked for – propose them in one line instead. Avoid overthinking and overengineering: if a problem needs a lot of tokens or effort, first look for a simpler alternative that is good enough.
 - Keep files small and focused. Follow existing patterns; no new dependencies without a reason stated in the commit.
 
@@ -52,7 +52,7 @@ apps/e2e             black-box Playwright (may import only contracts)
 - When a batch of todo items is split into agent tasks, the plan goes to `docs/todo-plan.md` (template: `docs/history/03-house-rules-and-game-ux/plan.md`); its last task is always the docs update + archiving.
 - One task = one worktree + branch `todo/<ID>-<short-name>` off the current `main`. Do only that task. If you need to change a file owned by another task beyond appending, stop and report.
 - Steps: read the task + the plan's Global Constraints + Review Focus → failing test → implement → green → run the tests of what you touched → tick `[x]` in the plan → update docs → commit.
-- Hot files are append-only, and merge conflicts in them are resolved by keeping both entries: `apps/api/src/modules/game/commands/index.ts`, `apps/api/src/modules/testing/scenario.ts`, `packages/contracts/src/testing/index.ts`, `packages/game/src/index.ts`, `apps/web/src/features/game/ActionSection.tsx`, `apps/e2e/pages/GamePage.ts`.
+- Hot files are append-only, and merge conflicts in them are resolved by keeping both entries: `games/alibi/api/src/modules/game/commands/index.ts`, `games/alibi/api/src/modules/testing/scenario.ts`, `games/alibi/contracts/src/testing/index.ts`, `games/alibi/game/src/index.ts`, `games/alibi/web/src/features/game/ActionSection.tsx`, `apps/e2e/pages/GamePage.ts`.
 - Commit messages: Conventional Commits (`feat(scope): …`, `fix: …`, `docs: …`). Commit only when the task asks or the user says so; never push without being asked.
 
 ## Gotchas

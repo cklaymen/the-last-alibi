@@ -1,6 +1,6 @@
 # Protocol – HTTP, Socket.IO, state and errors
 
-Single source of truth is `packages/contracts` (Zod schemas); this page is a readable map of it. Field-level details: `packages/contracts/src/game/index.ts`, `rooms/index.ts`, `settings/index.ts`, `public-rooms/index.ts`, `replay/index.ts`, `events.ts`, `errors.ts`.
+Single source of truth is `games/alibi/contracts` (Zod schemas); this page is a readable map of it. Field-level details: `games/alibi/contracts/src/game/index.ts`, `rooms/index.ts`, `settings/index.ts`, `public-rooms/index.ts`, `replay/index.ts`, `events.ts`, `errors.ts`.
 
 ## 1. HTTP
 
@@ -86,18 +86,18 @@ Events never carry hidden card ids; the client derives the log text and notebook
 
 ## 5. Error codes
 
-Defined in `packages/contracts/src/errors.ts` (`errorCodes`), mirrored from `GameErrorCode` in the domain, translated in `apps/web/src/shared/errors/i18n.ts`.
+Defined in `games/alibi/contracts/src/errors.ts` (`errorCodes`), mirrored from `GameErrorCode` in the domain, translated in `games/alibi/web/src/shared/errors/i18n.ts`.
 
 - Transport / session: `INVALID_PAYLOAD`, `UNAUTHORIZED`, `ROOM_NOT_FOUND`, `NAME_TAKEN`, `INTERNAL`.
 - Lobby: `GAME_FULL`, `PLAYER_ALREADY_JOINED`, `PLAYER_NOT_FOUND`, `CHARACTER_TAKEN`, `NOT_HOST`, `NOT_ENOUGH_PLAYERS`, `CHARACTER_REQUIRED`, `GAME_NOT_IN_LOBBY`, `GAME_NOT_FINISHED`, `CANNOT_KICK_SELF`, `INVALID_SETTINGS`.
 - Spectators and replay: `SPECTATORS_DISABLED` (409), `NOT_A_PLAYER` (403), `REPLAY_NOT_AVAILABLE` (409).
 - Game: `GAME_NOT_IN_PROGRESS`, `NOT_YOUR_TURN`, `PLAYER_ELIMINATED`, `DISPROVE_PENDING`, `ALREADY_ROLLED`, `ALREADY_MOVED`, `NOT_ROLLED`, `UNREACHABLE`, `NO_SECRET_PASSAGE`, `CANNOT_SUGGEST`, `ALREADY_SUGGESTED`, `NOT_YOUR_DISPROVE`, `CARD_NOT_MATCHING`, `NOT_IN_ROOM`, `WRONG_ROOM`, `ACCUSE_AFTER_SUGGESTION_DISABLED`.
 
-Adding a code: domain `GameErrorCode` → `errorCodes` → HTTP status in `apps/api/src/shared/app-error.ts` → EN + PL translation.
+Adding a code: domain `GameErrorCode` → `errorCodes` → HTTP status in `games/alibi/api/src/shared/app-error.ts` → EN + PL translation.
 
 ## 6. Test scenario API
 
-`POST /testing/rooms/:code/scenario` (module loaded only with `ENABLE_TEST_API=1`; Playwright sets it). Applied to a **started** game; all fields optional; players referenced **by name**. Schema: `packages/contracts/src/testing/index.ts`.
+`POST /testing/rooms/:code/scenario` (module loaded only with `ENABLE_TEST_API=1`; Playwright sets it). Applied to a **started** game; all fields optional; players referenced **by name**. Schema: `games/alibi/contracts/src/testing/index.ts`.
 
 | Field | Effect |
 |---|---|

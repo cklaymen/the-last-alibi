@@ -114,9 +114,9 @@ Sequential, inline. P6 needs only P2, so it may go before P3–P5 if preferred.
 
 ## P0 – Monorepo layout (no behaviour change)
 
-- [ ] `git mv` `packages/game|contracts` → `games/alibi/game|contracts`, `apps/api|web` → `games/alibi/api|web`. `apps/e2e` stays (P5 splits it).
-- [ ] `pnpm-workspace.yaml`: add `games/*/*` and a `catalog:` (react, react-dom, typescript, vite, zod). Use `catalog:` in every `package.json`.
-- [ ] Update paths in `eslint.config.mjs`, `turbo.json`, `tsconfig` references, `Dockerfile`, `docker-compose.yml`, `.github/workflows/deploy.yml` and the root scripts (`lint`, `test:e2e` build filters).
+- [x] `git mv` `packages/game|contracts` → `games/alibi/game|contracts`, `apps/api|web` → `games/alibi/api|web`. `apps/e2e` stays (P5 splits it).
+- [x] `pnpm-workspace.yaml`: add `games/*/*` and a `catalog:` (react, react-dom, typescript, vite, zod). Use `catalog:` in every `package.json`.
+- [x] Update paths in `eslint.config.mjs`, `turbo.json`, `tsconfig` references, `Dockerfile`, `docker-compose.yml`, `.github/workflows/deploy.yml` and the root scripts (`lint`, `test:e2e` build filters).
 - **Done:** `pnpm lint && pnpm typecheck && pnpm build` green and a few e2e smoke specs (e.g. `lobby`, `turn`) – it is a move only.
 
 ## P1 – `@party-games/ui`
