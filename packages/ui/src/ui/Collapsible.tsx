@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { readFlag, writeFlag } from "../lib/storage.js";
+import { readFlag, writeFlag } from "../storage.js";
 
 type Props = { id: string; title: string; defaultOpen?: boolean; children: ReactNode };
 

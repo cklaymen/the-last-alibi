@@ -1,4 +1,4 @@
-import { useT } from "../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { appMessages } from "./i18n.js";
 
 export function Loading() {

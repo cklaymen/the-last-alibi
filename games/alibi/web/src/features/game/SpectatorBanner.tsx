@@ -1,5 +1,5 @@
 import { Eye } from "lucide-react";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import type { ActionSlotProps } from "./ActionSection.js";
 import { gameScreenMessages } from "./i18n.js";
 

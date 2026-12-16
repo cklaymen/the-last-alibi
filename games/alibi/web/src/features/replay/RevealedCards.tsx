@@ -3,7 +3,7 @@ import type { ReplayResponse } from "@mystery-game/contracts";
 import { characterIds, roomIds, weaponIds, type CardId } from "@mystery-game/game";
 import { CardTile, cardMessages } from "../cards/index.js";
 import { orderedPlayers, playerName } from "../players/index.js";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { replayMessages } from "./i18n.js";
 
 type Props = {

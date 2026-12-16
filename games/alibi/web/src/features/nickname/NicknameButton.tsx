@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { UserPen } from "lucide-react";
 import { useGame } from "../game/index.js";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { nicknameMessages } from "./i18n.js";
 import { RenameDialog } from "./RenameDialog.js";
 

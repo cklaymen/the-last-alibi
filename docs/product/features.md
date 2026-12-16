@@ -15,10 +15,10 @@ Code locations are given as hints (`feature folder` or file) so a reader – hum
 | FR-APP-3 | Theme choice is stored in `localStorage` (`theme`) and applied before first paint by an inline script in `index.html` (no flash). The user's choice overrides the system preference. | `features/theme` |
 | FR-APP-4 | Language is stored in `localStorage`; `<html lang>` follows it. All UI text exists in EN and PL. | `features/locale`, per-feature `i18n.ts` |
 | FR-APP-5 | Server errors arrive as codes and are shown translated (EN/PL). | `web/shared/errors` |
-| FR-APP-6 | The app keeps working when `localStorage`/`sessionStorage` throws (private mode etc.); only persistence is lost. | `web/shared/lib/storage.ts` and every store |
-| FR-APP-7 | Animations run only under `prefers-reduced-motion: no-preference`; otherwise static colours/borders remain. | `web/src/styles.css` |
+| FR-APP-6 | The app keeps working when `localStorage`/`sessionStorage` throws (private mode etc.); only persistence is lost. | `packages/ui/src/storage.ts` and every store |
+| FR-APP-7 | Animations run only under `prefers-reduced-motion: no-preference`; otherwise static colours/borders remain. | `packages/ui/src/styles.css`, `web/src/styles.css` |
 | FR-APP-8 | **Rules** button in the header (every screen) opens "How to play": five one-line base rules, then "In this room" lines generated from the current room settings, each marked with a "Room setting" chip. Outside a room one line says the host can change some rules. | `features/rules-help` (`rulesItems.ts`) |
-| FR-APP-9 | **One tooltip behaviour** in the HTML UI (`shared/ui/Tooltip.tsx`): hover shows / leave hides (mouse), click or tap pins it, a second click, `Escape` or a press outside closes it; the bubble is linked with `aria-describedby`. Used by the Cards table headers and hand marker and by the room-setting explanations; the board's SVG tooltips follow the same rules. | `web/shared/ui/Tooltip.tsx` |
+| FR-APP-9 | **One tooltip behaviour** in the HTML UI (`@party-games/ui` → `Tooltip`): hover shows / leave hides (mouse), click or tap pins it, a second click, `Escape` or a press outside closes it; the bubble is linked with `aria-describedby`. Used by the Cards table headers and hand marker and by the room-setting explanations; the board's SVG tooltips follow the same rules. | `packages/ui/src/ui/Tooltip.tsx` |
 
 ## 2. Home screen (join / create)
 

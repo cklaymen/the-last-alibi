@@ -3,7 +3,7 @@ import type { GameEvent, PublicGameState } from "@mystery-game/contracts";
 import type { CardId } from "@mystery-game/game";
 import { CardIcon, CardTile, cardMessages } from "../cards/index.js";
 import { playerName } from "../players/index.js";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { describeEvent } from "./describe.js";
 import { eventLogMessages } from "./i18n.js";
 

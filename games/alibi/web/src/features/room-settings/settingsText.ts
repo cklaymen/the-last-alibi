@@ -1,5 +1,5 @@
 import type { RoomSettings } from "@mystery-game/contracts";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { roomSettingsMessages } from "./i18n.js";
 
 export type SettingText = { key: keyof RoomSettings; label: string; value: string };

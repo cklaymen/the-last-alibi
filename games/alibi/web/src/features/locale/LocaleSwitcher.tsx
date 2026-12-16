@@ -1,5 +1,5 @@
-import { locales, setLocale, useLocale, useT } from "../../shared/i18n/index.js";
-import { ToggleGroup } from "../../shared/ui/ToggleGroup.js";
+import { locales, setLocale, useLocale, useT } from "@party-games/ui";
+import { ToggleGroup } from "@party-games/ui";
 import { localeMessages } from "./i18n.js";
 
 /** EN / PL buttons (aria-pressed). Visible text is the short code. */

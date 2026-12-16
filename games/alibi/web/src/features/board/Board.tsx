@@ -14,7 +14,7 @@ import {
 } from "@mystery-game/game";
 import { cardIcon, cardMessages, characterColorVar } from "../cards/index.js";
 import { myPlayer } from "../players/index.js";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,

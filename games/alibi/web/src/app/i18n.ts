@@ -1,4 +1,4 @@
-import { defineMessages } from "../shared/i18n/index.js";
+import { defineMessages } from "@party-games/ui";
 
 export const appMessages = defineMessages({
   en: { loading: "Loading…", settings: "Settings" },

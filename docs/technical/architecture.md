@@ -76,7 +76,7 @@ Every rule function is **pure and immutable**: `(game, …args) → GameResult` 
 
 - `app/` – `App`, `AppHeader`, `screens.tsx` (chooses Join / Lobby / Game by state; an open replay wins over `LOBBY` / `FINISHED`), version.
 - `features/` – `join`, `public-rooms` (home-screen list, `/rooms` socket), `session`, `lobby` (incl. `RoleToggle`, `SpectatorList`), `game` (provider, context, selectors, `GameScreen` / `GameLayout`, `ActionSection`, `SpectatorBanner`, `EndPanel`), `replay` (`ReplayProvider`, `ReplayControls`, `RevealedCards`, `replayView`), `board`, `players`, `turn` (`TurnPanel`, action registry `actions.ts`, `useCommand`), `suggestion`, `accusation`, `disprove`, `room-cards`, `timer`, `event-log`, `notebook` (UI section "Cards"), `cards` (`CardTile`, `CardSelectGrid`, `CardHint`, avatars, `cardArt.ts`), `room-settings` (`RoomSettingsView`, shared by lobby and game), `rules-help` (header rules summary), `nickname`, `theme`, `locale`.
-- `shared/` – `ui/` (Button, ModalDialog, Collapsible, Tooltip, ToggleGroup…), `i18n/`, `errors/`, `lib/` (router, storage).
+- `shared/` – `ui/GameTitle`, `errors/`, `lib/router`. Shared components (Button, ModalDialog, Collapsible, Tooltip, ToggleGroup, TextField, ErrorMessage, ScreenLayout), i18n helpers (`defineMessages`, `useT`, locale) and the `localStorage` flag helper come from `@party-games/ui` (`packages/ui`, consumed from source, with the shared CSS tokens in `styles.css`).
 
 ## 4. Runtime data flow
 
@@ -156,7 +156,7 @@ All rooms, games and sessions live **in memory** behind repository interfaces (`
 | Errors | Codes, not texts. New `GameErrorCode` → `contracts/errors.ts` → EN+PL in `web/shared/errors/i18n.ts`. |
 | Commands | New socket command = `commands/<name>.handler.ts` + one appended entry in `commands/index.ts`; ack with `CommandResult`; state pushed via `game:state` / `game:private`. |
 | i18n | Every UI string in `features/<x>/i18n.ts` with `en` and `pl`; `pl` typed by `en` (completeness enforced by TypeScript). |
-| Styles | Tailwind with CSS tokens from `games/alibi/web/src/styles.css` only; a new colour = a token defined for both light and dark themes; AA contrast. |
+| Styles | Tailwind with CSS tokens only: shared tokens in `packages/ui/src/styles.css` (`@party-games/ui`), game-only tokens (board, pawns, attention) in `games/alibi/web/src/styles.css`; a new colour = a token defined for both light and dark themes; AA contrast. |
 | Motion | Animations only under `prefers-reduced-motion: no-preference`. |
 | Accessibility | Interactive elements have a role and an accessible name; tests select by role/label in EN. |
 | Storage | `localStorage`/`sessionStorage` always in try/catch; app must work when it throws. |

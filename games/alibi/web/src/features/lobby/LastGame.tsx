@@ -1,6 +1,6 @@
 import type { LastResult } from "@mystery-game/contracts";
 import { Trophy } from "lucide-react";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { EnvelopeCards } from "../cards/index.js";
 import { ReviewButton } from "../replay/index.js";
 import { lobbyMessages } from "./i18n.js";

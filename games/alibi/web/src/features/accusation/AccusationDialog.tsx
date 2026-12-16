@@ -11,8 +11,8 @@ import {
 } from "@mystery-game/game";
 import { CardSelectGrid } from "../cards/index.js";
 import { useCardAnnotations } from "../suggestion/index.js";
-import { ModalDialog, primaryButtonClass, secondaryButtonClass } from "../../shared/ui/ModalDialog.js";
-import { useT } from "../../shared/i18n/index.js";
+import { ModalDialog, primaryButtonClass, secondaryButtonClass } from "@party-games/ui";
+import { useT } from "@party-games/ui";
 import { accusationMessages } from "./i18n.js";
 
 type Props = {

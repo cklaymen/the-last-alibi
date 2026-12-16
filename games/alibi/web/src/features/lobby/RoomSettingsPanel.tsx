@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { UpdateSettingsRequest } from "@mystery-game/contracts";
 import { useErrorText } from "../../shared/errors/index.js";
-import { useT } from "../../shared/i18n/index.js";
-import { ErrorMessage } from "../../shared/ui/ErrorMessage.js";
+import { useT } from "@party-games/ui";
+import { ErrorMessage } from "@party-games/ui";
 import { useGame } from "../game/index.js";
 import { RoomSettingsView } from "../room-settings/index.js";
 import { lobbyMessages } from "./i18n.js";

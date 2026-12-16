@@ -12,6 +12,7 @@
   "dependencies": {
     "@mystery-game/contracts": "workspace:*",
     "@mystery-game/game": "workspace:*",
+    "@party-games/ui": "workspace:*",
     "@vitejs/plugin-react": "^5.0.0",
     "lucide-react": "^0.468.0",
     "react": "catalog:",

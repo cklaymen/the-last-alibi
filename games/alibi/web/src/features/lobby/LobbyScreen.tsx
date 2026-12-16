@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { CommandResult } from "@mystery-game/contracts";
 import { useErrorText } from "../../shared/errors/index.js";
-import { useT } from "../../shared/i18n/index.js";
-import { Button } from "../../shared/ui/Button.js";
-import { ErrorMessage } from "../../shared/ui/ErrorMessage.js";
-import { ScreenLayout } from "../../shared/ui/ScreenLayout.js";
+import { useT } from "@party-games/ui";
+import { Button } from "@party-games/ui";
+import { ErrorMessage } from "@party-games/ui";
+import { ScreenLayout } from "@party-games/ui";
 import { isSpectator, useGame } from "../game/index.js";
 import { CharacterPicker } from "./CharacterPicker.js";
 import { lobbyMessages } from "./i18n.js";

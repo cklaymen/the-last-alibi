@@ -4,7 +4,7 @@ import { DisprovePanel, SuggestionResult } from "../disprove/index.js";
 import { RoomCardPeek } from "../room-cards/index.js";
 import { TimerBar, isUrgent, useCountdown } from "../timer/index.js";
 import { TurnPanel, type Send } from "../turn/index.js";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { gameScreenMessages } from "./i18n.js";
 import { attentionFor } from "./selectors.js";
 import { SpectatorBanner } from "./SpectatorBanner.js";

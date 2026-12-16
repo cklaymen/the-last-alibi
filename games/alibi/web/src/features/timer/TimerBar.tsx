@@ -1,6 +1,6 @@
 import type { PublicGameState } from "@mystery-game/contracts";
 import { playerName } from "../players/index.js";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { timerMessages } from "./i18n.js";
 import { isUrgent, useCountdown } from "./useCountdown.js";
 

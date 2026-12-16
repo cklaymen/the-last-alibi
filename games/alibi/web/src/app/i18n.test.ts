@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { errorCodes } from "@mystery-game/contracts";
-import type { Messages } from "../shared/i18n/index.js";
+import type { Messages } from "@party-games/ui";
 import { errorMessages } from "../shared/errors/index.js";
 import { cardMessages } from "../features/cards/index.js";
 import { joinMessages } from "../features/join/i18n.js";

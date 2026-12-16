@@ -121,12 +121,12 @@ Sequential, inline. P6 needs only P2, so it may go before P3–P5 if preferred.
 
 ## P1 – `@party-games/ui`
 
-- [ ] Create `packages/ui` and move into it:
+- [x] Create `packages/ui` and move into it:
   - tokens and base CSS from `games/alibi/web/src/styles.css` (the game keeps only its own tokens, e.g. board and card colours);
   - `shared/ui/*` (Button, ModalDialog, Collapsible, Tooltip, ToggleGroup, TextField, ErrorMessage, ScreenLayout);
   - `shared/i18n` helpers;
   - `shared/lib/storage.ts`.
-- [ ] Alibi web imports them from `@party-games/ui`. Move the tests with the components.
+- [x] Alibi web imports them from `@party-games/ui`. Move the tests with the components.
 - **Done:** web unit tests + `pnpm build` green; e2e `layout` only.
 
 ## P2 – `@party-games/game-sdk` and `@party-games/game-dev-host`

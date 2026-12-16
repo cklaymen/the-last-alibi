@@ -1,5 +1,5 @@
 import { Dices, DoorOpen, Hourglass } from "lucide-react";
-import { useT } from "../../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { turnMessages } from "../i18n.js";
 import type { ActionProps } from "../types.js";
 import { SimpleAction } from "./SimpleAction.js";

@@ -9,8 +9,8 @@ import {
   type RoomSettings,
   type UpdateSettingsRequest,
 } from "@mystery-game/contracts";
-import { useT } from "../../shared/i18n/index.js";
-import { Tooltip } from "../../shared/ui/Tooltip.js";
+import { useT } from "@party-games/ui";
+import { Tooltip } from "@party-games/ui";
 import { roomSettingsMessages } from "./i18n.js";
 
 const roomCardCounts = Array.from({ length: MAX_ROOM_CARDS + 1 }, (_, i) => i);

@@ -2,9 +2,9 @@ import { useState } from "react";
 import { History } from "lucide-react";
 import { ApiError } from "../session/index.js";
 import { useErrorText } from "../../shared/errors/index.js";
-import { useT } from "../../shared/i18n/index.js";
-import { ErrorMessage } from "../../shared/ui/ErrorMessage.js";
-import { secondaryButtonClass } from "../../shared/ui/ModalDialog.js";
+import { useT } from "@party-games/ui";
+import { ErrorMessage } from "@party-games/ui";
+import { secondaryButtonClass } from "@party-games/ui";
 import { useReplay } from "./ReplayContext.js";
 import { replayMessages } from "./i18n.js";
 

@@ -1,6 +1,6 @@
 import { Gavel, Hourglass, Layers, NotebookPen, Timer, type LucideIcon } from "lucide-react";
 import type { RoomSettings } from "@mystery-game/contracts";
-import { Tooltip } from "../../shared/ui/Tooltip.js";
+import { Tooltip } from "@party-games/ui";
 import { useSettingsText } from "../room-settings/index.js";
 
 const icons: { key: keyof RoomSettings; Icon: LucideIcon; showValue: boolean }[] = [

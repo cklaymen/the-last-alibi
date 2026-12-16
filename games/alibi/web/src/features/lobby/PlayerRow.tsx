@@ -1,6 +1,6 @@
 import type { PlayerSummary } from "@mystery-game/contracts";
 import { UserMinus, WifiOff } from "lucide-react";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { CharacterAvatar } from "../cards/index.js";
 import { lobbyMessages } from "./i18n.js";
 

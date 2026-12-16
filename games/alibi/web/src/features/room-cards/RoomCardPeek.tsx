@@ -1,7 +1,7 @@
 import type { PrivateGameState, PublicGameState } from "@mystery-game/contracts";
 import { myRoom } from "../board/index.js";
 import { CardTile } from "../cards/index.js";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { roomCardMessages } from "./i18n.js";
 
 type Props = { game: PublicGameState; me: PrivateGameState | null; myId: string };

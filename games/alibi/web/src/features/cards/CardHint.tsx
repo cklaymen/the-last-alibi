@@ -1,5 +1,5 @@
 import { Hand } from "lucide-react";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { cardMessages } from "./i18n.js";
 
 /** Notebook mark of a card (same values as the notebook feature). */

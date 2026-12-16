@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { setLocale } from "../../shared/i18n/index.js";
+import { setLocale } from "@party-games/ui";
 import { renderWithGame } from "../../test/renderWithGame.js";
 import { RulesButton } from "./RulesButton.js";
 

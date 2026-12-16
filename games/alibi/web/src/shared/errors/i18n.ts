@@ -1,4 +1,4 @@
-import { defineMessages } from "../i18n/index.js";
+import { defineMessages } from "@party-games/ui";
 
 /** Text for every server ErrorCode (see contracts/errors.ts) plus client-side errors. */
 export const errorMessages = defineMessages({

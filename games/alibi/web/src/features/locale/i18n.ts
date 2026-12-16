@@ -1,4 +1,4 @@
-import { defineMessages } from "../../shared/i18n/index.js";
+import { defineMessages } from "@party-games/ui";
 
 /** Language names are shown in their own language on purpose. */
 export const localeMessages = defineMessages({

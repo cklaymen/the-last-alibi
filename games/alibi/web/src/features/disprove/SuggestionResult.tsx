@@ -3,7 +3,7 @@ import { Eye } from "lucide-react";
 import type { PrivateGameState, PublicGameState } from "@mystery-game/contracts";
 import { CardTile } from "../cards/index.js";
 import { playerName } from "../players/index.js";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { disproveMessages } from "./i18n.js";
 import { suggestionOutcome } from "./selectors.js";
 

@@ -10,6 +10,8 @@ import tseslint from "typescript-eslint";
  * `@mystery-game/game` resolve to `games/alibi/game/dist`, which the catch-alls cover.
  */
 const elements = [
+  // packages/ui – shared UI of the platform and its games (consumed from source)
+  { type: "ui", pattern: "packages/ui" },
   // games/alibi/game – pure domain
   { type: "game-shared", pattern: "games/alibi/game/src/shared" },
   { type: "game-module", pattern: "games/alibi/game/src/*", capture: ["module"] },
@@ -48,6 +50,9 @@ const entry = (/** @type {string} */ type) => ({
 });
 
 const policies = [
+  // ── packages/ui ───────────────────────────────────────────────────────────
+  { from: { element: { type: "ui" } }, allow: [el("ui")] },
+
   // ── games/alibi/game ────────────────────────────────────────────────────────
   { from: { element: { type: "game-shared" } }, allow: [el("game-shared")] },
   {
@@ -76,10 +81,10 @@ const policies = [
   },
 
   // ── games/alibi/web ──────────────────────────────────────────────────────────────
-  { from: { element: { type: "web-shared" } }, allow: [el("web-shared"), webConfig, el("contracts"), el("game")] },
+  { from: { element: { type: "web-shared" } }, allow: [el("web-shared"), el("ui"), webConfig, el("contracts"), el("game")] },
   {
     from: { element: { type: "web-feature" } },
-    allow: [el("web-shared"), webConfig, el("contracts"), el("game"), entry("web-feature")],
+    allow: [el("web-shared"), el("ui"), webConfig, el("contracts"), el("game"), entry("web-feature")],
   },
   {
     // Tests may reach into other features (fixtures, i18n dictionaries) and the web test helpers.
@@ -88,7 +93,7 @@ const policies = [
   },
   {
     from: { element: { type: "web-app" } },
-    allow: [el("web-app"), el("web-shared"), webConfig, el("contracts"), el("game"), el("web"), entry("web-feature")],
+    allow: [el("web-app"), el("web-shared"), el("ui"), webConfig, el("contracts"), el("game"), el("web"), entry("web-feature")],
   },
   {
     from: { element: { type: "web-app" }, file: { categories: "test" } },
@@ -96,7 +101,7 @@ const policies = [
   },
   {
     from: { element: { type: "web" } },
-    allow: [el("web"), el("web-app"), el("web-shared"), webConfig, el("web-feature"), el("contracts"), el("game")],
+    allow: [el("web"), el("web-app"), el("web-shared"), el("ui"), webConfig, el("web-feature"), el("contracts"), el("game")],
   },
 
   // ── apps/e2e (black box: talks to the app, shares only contracts) ─────────

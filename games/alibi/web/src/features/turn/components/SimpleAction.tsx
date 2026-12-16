@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { primaryButtonClass, secondaryButtonClass } from "../../../shared/ui/ModalDialog.js";
+import { primaryButtonClass, secondaryButtonClass } from "@party-games/ui";
 import { CommandError } from "../CommandError.js";
 import { useCommand, type Send } from "../useCommand.js";
 

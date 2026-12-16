@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { useT } from "../../shared/i18n/index.js";
-import { Button } from "../../shared/ui/Button.js";
-import { TextField } from "../../shared/ui/TextField.js";
+import { useT } from "@party-games/ui";
+import { Button } from "@party-games/ui";
+import { TextField } from "@party-games/ui";
 import { joinMessages } from "./i18n.js";
 
 type Props = { canJoin: boolean; onJoin: (roomCode: string) => void };

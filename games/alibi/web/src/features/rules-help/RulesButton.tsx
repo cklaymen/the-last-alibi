@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { CircleHelp } from "lucide-react";
-import { useT } from "../../shared/i18n/index.js";
-import { ModalDialog, secondaryButtonClass } from "../../shared/ui/ModalDialog.js";
+import { useT } from "@party-games/ui";
+import { ModalDialog, secondaryButtonClass } from "@party-games/ui";
 import { GameContext } from "../game/index.js";
 import { rulesHelpMessages } from "./i18n.js";
 import { rulesItems } from "./rulesItems.js";

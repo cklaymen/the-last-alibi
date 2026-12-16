@@ -1,12 +1,12 @@
 import { useId, useState } from "react";
 import { useErrorText } from "../../shared/errors/index.js";
-import { useT } from "../../shared/i18n/index.js";
-import { ErrorMessage } from "../../shared/ui/ErrorMessage.js";
+import { useT } from "@party-games/ui";
+import { ErrorMessage } from "@party-games/ui";
 import {
   ModalDialog,
   primaryButtonClass,
   secondaryButtonClass,
-} from "../../shared/ui/ModalDialog.js";
+} from "@party-games/ui";
 import { nicknameMessages } from "./i18n.js";
 import { saveNickname } from "./storage.js";
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useT } from "../../shared/i18n/index.js";
-import { ScreenLayout } from "../../shared/ui/ScreenLayout.js";
+import { useT } from "@party-games/ui";
+import { ScreenLayout } from "@party-games/ui";
 import { loadNickname } from "../nickname/index.js";
 import { PublicRooms, usePublicRooms } from "../public-rooms/index.js";
 import { roomsApi, useSession } from "../session/index.js";

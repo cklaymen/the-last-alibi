@@ -1,5 +1,5 @@
 import type { Triple } from "@mystery-game/contracts";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { CardTile } from "./CardTile.js";
 import { cardMessages } from "./i18n.js";
 

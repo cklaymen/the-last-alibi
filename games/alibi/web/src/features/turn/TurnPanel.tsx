@@ -1,7 +1,7 @@
 import { Footprints } from "lucide-react";
 import type { PrivateGameState, PublicGameState } from "@mystery-game/contracts";
 import { isMyTurn, playerName } from "../players/index.js";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { turnActions, visibleActions } from "./actions.js";
 import { turnMessages } from "./i18n.js";
 import type { TurnAction } from "./types.js";

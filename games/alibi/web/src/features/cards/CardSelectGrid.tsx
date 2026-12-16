@@ -1,5 +1,5 @@
 import type { CardId } from "@mystery-game/game";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { CardHint, type CardAnnotation } from "./CardHint.js";
 import { CardTile } from "./CardTile.js";
 import { cardMessages } from "./i18n.js";

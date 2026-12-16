@@ -1,5 +1,5 @@
 import type { CharacterId } from "@mystery-game/game";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { characterColorVar } from "./cardArt.js";
 import { cardMessages } from "./i18n.js";
 

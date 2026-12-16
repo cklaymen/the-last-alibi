@@ -1,4 +1,4 @@
-import { defineMessages } from "../../shared/i18n/index.js";
+import { defineMessages } from "@party-games/ui";
 
 /** Display names for every card. Placeholder identity – swap names here only. */
 export const cardMessages = defineMessages({

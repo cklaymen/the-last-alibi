@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useErrorText } from "../../shared/errors/index.js";
-import { useT } from "../../shared/i18n/index.js";
-import { Button } from "../../shared/ui/Button.js";
-import { ErrorMessage } from "../../shared/ui/ErrorMessage.js";
-import { TextField } from "../../shared/ui/TextField.js";
+import { useT } from "@party-games/ui";
+import { Button } from "@party-games/ui";
+import { ErrorMessage } from "@party-games/ui";
+import { TextField } from "@party-games/ui";
 import { joinMessages } from "./i18n.js";
 import { RoomCodeRow } from "./RoomCodeRow.js";
 

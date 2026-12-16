@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
-import { useT } from "../../shared/i18n/index.js";
-import { ToggleGroup } from "../../shared/ui/ToggleGroup.js";
+import { useT } from "@party-games/ui";
+import { ToggleGroup } from "@party-games/ui";
 import { themeMessages } from "./i18n.js";
 import {
   setThemePreference,

@@ -40,7 +40,7 @@ apps/e2e                black-box Playwright (may import only contracts)
 ## Conventions
 
 - **i18n**: every UI string goes in `features/<x>/i18n.ts` with `en` and `pl` (`pl` typed by `en`).
-- **Styles**: Tailwind with CSS tokens from `games/alibi/web/src/styles.css` only. A new colour means a token defined in both light and dark themes. Animations go only under `prefers-reduced-motion: no-preference`.
+- **Styles**: Tailwind with CSS tokens only: shared ones in `packages/ui/src/styles.css`, game-only ones in `games/alibi/web/src/styles.css`. Shared components (Button, ModalDialog, Tooltip, …), i18n helpers and the storage helper come from `@party-games/ui`. A new colour means a token defined in both light and dark themes. Animations go only under `prefers-reduced-motion: no-preference`.
 - **Accessibility**: interactive elements need a role and accessible name. Playwright uses `getByRole`/`getByLabel` with EN names; `data-testid` only as a last resort.
 - **`localStorage`**: always wrapped in try/catch, and the app must work when storage throws.
 - **Tests**: TDD. Domain changes need Vitest tests per rule in `games/alibi/game/test` (helpers in `test/helpers.ts`: `started`, `withState`, `unwrap`, `codeOf`, `diceRng`). API tests use `@nestjs/testing` + `socket.io-client`. UI changes need a Playwright spec. Use the test scenario API (`POST /testing/rooms/:code/scenario`, `ENABLE_TEST_API=1`) to set hands, pawns, dice and the active player.

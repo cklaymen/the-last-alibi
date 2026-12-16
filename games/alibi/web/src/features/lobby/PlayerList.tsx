@@ -1,5 +1,5 @@
 import type { RoomSummary } from "@mystery-game/contracts";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { lobbyMessages } from "./i18n.js";
 import { PlayerRow } from "./PlayerRow.js";
 

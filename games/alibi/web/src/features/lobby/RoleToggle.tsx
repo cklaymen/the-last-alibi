@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { MemberRole } from "@mystery-game/contracts";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { lobbyMessages } from "./i18n.js";
 
 const roles: readonly MemberRole[] = ["player", "spectator"];

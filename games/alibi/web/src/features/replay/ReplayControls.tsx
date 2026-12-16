@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, X } from "lucide-react";
-import { useT } from "../../shared/i18n/index.js";
-import { secondaryButtonClass } from "../../shared/ui/ModalDialog.js";
+import { useT } from "@party-games/ui";
+import { secondaryButtonClass } from "@party-games/ui";
 import { replayMessages } from "./i18n.js";
 
 type Props = { step: number; total: number; onGoTo: (step: number) => void; onExit: () => void };

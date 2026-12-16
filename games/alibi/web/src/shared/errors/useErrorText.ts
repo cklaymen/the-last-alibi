@@ -1,4 +1,4 @@
-import { useLocale, type Locale } from "../i18n/index.js";
+import { useLocale, type Locale } from "@party-games/ui";
 import { errorMessages } from "./i18n.js";
 
 export function errorText(locale: Locale, code: string): string {

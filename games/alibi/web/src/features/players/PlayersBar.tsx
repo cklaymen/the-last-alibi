@@ -1,7 +1,7 @@
 import { Moon, WifiOff, X } from "lucide-react";
 import type { PublicGameState } from "@mystery-game/contracts";
 import { CharacterAvatar, cardMessages } from "../cards/index.js";
-import { useLocale, useT } from "../../shared/i18n/index.js";
+import { useLocale, useT } from "@party-games/ui";
 import { playersMessages } from "./i18n.js";
 import { orderedPlayers, pluralCategory } from "./selectors.js";
 

@@ -8,10 +8,10 @@ import {
   type WeaponId,
 } from "@mystery-game/game";
 import { CardHint, CardSelectGrid, CardTile, cardMessages } from "../cards/index.js";
-import { useT } from "../../shared/i18n/index.js";
+import { useT } from "@party-games/ui";
 import { suggestionMessages } from "./i18n.js";
 import { useCardAnnotations } from "./useCardAnnotations.js";
-import { ModalDialog, primaryButtonClass, secondaryButtonClass } from "../../shared/ui/ModalDialog.js";
+import { ModalDialog, primaryButtonClass, secondaryButtonClass } from "@party-games/ui";
 
 type Props = {
   /** The room my pawn is in (fixed part of the suggestion). */
