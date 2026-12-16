@@ -39,7 +39,7 @@ Exact values (option lists, defaults, limits) are defined once in code; document
    | What changed | Update |
    |---|---|
    | Anything visible or behavioural | `product/features.md` – extend the right section; new `FR-*` ids |
-   | A rule, a host option, a default | `product/game-rules.md` → Implementation clarifications; settings table in `features.md` §4.1 |
+   | A rule, a host option, a default | `product/game-rules.md` → Implementation clarifications; settings table in `features.md` §4.2 |
    | A choice between alternatives, a deviation from the rulebook, a "won't do" | `product/decisions.md` – new `PD-*` |
    | Socket command, event, state field, error code, endpoint, scenario field | `technical/protocol.md` |
    | New module, pattern, dependency, layer rule, infrastructure | `technical/architecture.md`; a structural choice also gets an `ADR-*` in `technical/adr.md` |

@@ -37,7 +37,7 @@ Short ADRs: **Context → Decision → Consequences**. Status is *Accepted* unle
 ### ADR-7 – Identity from an opaque session token
 **Context:** initially identity was the nickname, letting anyone impersonate another player.
 **Decision:** create/join issue an opaque UUID token; the socket authenticates in the handshake; payloads never contain identity; host recognised by `hostId`. Tokens are stored per room in `sessionStorage` with a `localStorage` fallback.
-**Consequences:** refresh-safe sessions, multiple players per browser (one per tab); no expiry (in-memory, wiped on restart).
+**Consequences:** refresh-safe sessions, multiple players per browser (one per tab); no expiry (in-memory, wiped on restart). Since ADR-22 this token is the **platform** session token (`platform-api`); a game gets identity from a platform-signed JWT instead.
 
 ### ADR-8 – In-memory repositories behind interfaces
 **Context:** small private games; persistence was not required for the first release.
@@ -76,7 +76,7 @@ Short ADRs: **Context → Decision → Consequences**. Status is *Accepted* unle
 
 ### ADR-15 – CSS tokens and Tailwind; themes via `data-theme`
 **Context:** light/dark themes with AA contrast and no hardcoded colours.
-**Decision:** all colours are CSS custom properties in `apps/web/src/styles.css`, defined for both themes; Tailwind utilities reference tokens; `data-theme` on `<html>` is set before paint.
+**Decision:** all colours are CSS custom properties (today: shared tokens in `packages/ui/src/styles.css`, game-only tokens in `games/alibi/web/src/styles.css`), defined for both themes; Tailwind utilities reference tokens; `data-theme` on `<html>` is set before paint.
 **Consequences:** a new colour = a new token in both themes.
 
 ### ADR-16 – Build-time version without git in the image
@@ -86,7 +86,7 @@ Short ADRs: **Context → Decision → Consequences**. Status is *Accepted* unle
 
 ### ADR-17 – Black-box e2e with a test-only scenario API
 **Context:** e2e tests need deterministic hands, dice and positions without reaching into server internals.
-**Decision:** Playwright tests import only contracts; deterministic setup through `POST /testing/rooms/:code/scenario`, enabled only by `ENABLE_TEST_API=1`.
+**Decision:** Playwright tests import only contracts; deterministic setup through the scenario endpoint (now `POST /games/alibi/api/testing/sessions/:id/scenario`), enabled only by `ENABLE_TEST_API=1`. Since ADR-24 there are two suites: the game suite (`games/alibi/e2e`, standalone) and the platform suite (`apps/e2e`), which may also import `platform-contracts` and `game-sdk`.
 **Consequences:** the scenario schema grows append-only with each feature; it must never be enabled in production.
 
 ### ADR-18 – Continuous deployment through a self-hosted runner
@@ -98,19 +98,21 @@ Short ADRs: **Context → Decision → Consequences**. Status is *Accepted* unle
 **Context:** the home screen shows public rooms live, before the visitor has a session token; polling HTTP would be laggy or chatty.
 **Decision:** a separate namespace `/rooms` (same `/socket.io` path) with no auth middleware and no client commands. On connect it emits the full `rooms:list`; after every `GameRepository` save/delete one full-list broadcast is scheduled through the injected `Timer`, at most once per `PUBLIC_ROOMS_THROTTLE_MS` (1 s). `PublicRoomsService` decides what is listed (public rooms in `LOBBY`, or `IN_PROGRESS` with spectators allowed) and an entry carries only the host's name, counts, phase and settings. The authenticated game namespace is unchanged.
 **Consequences:** anyone can read the public list, so entries must never gain private or per-member data; the list is always sent whole (simple, small at this scale).
+*Since ADR-22 the namespace lives in `platform-api` and is driven by room changes; it lists every public room (the platform does not know the game's phase) and entries carry the game, counts and the host's name instead of phase and settings.*
 
 ### ADR-20 – Spectators are room members in the domain
+*Status: Superseded by ADR-22 – spectators are platform room members (`apps/platform-api/src/modules/rooms/domain`); the game only receives a JWT with `role` and treats a member outside its `players` as a spectator.*
 **Context:** spectators need roles, name uniqueness, host fallback, limits and a role switch that are testable like other rules.
 **Decision:** `Game.spectators` next to `Game.players`; spectators use the same session tokens and sockets as players. Rules (`joinAsSpectator`, `setRole`, `removeSpectator`, `reassignHost`) live in `packages/game/src/lobby`. The API refuses player commands from spectators in one place (`GameService.execute`, `NOT_A_PLAYER` unless the handler sets `allowSpectator`), and `GameProjector.privateState` returns nothing for a member outside the game's `turnOrder`.
 **Consequences:** no second identity mechanism; privacy for spectators rests on the projector like everything else and is covered by API tests.
 
 ### ADR-21 – Replay frames built in the domain from the finished game
 **Context:** a step-by-step replay needs the board after every event, but weapons are placed randomly and are not in the event log, and the web must not contain game logic (ADR-2).
-**Decision:** `startGame` stores the initial pawn and weapon positions in `PlayState.initial`; the finished play is kept (`FINISHED`, then `Game.lastPlay` until the next start). A pure domain function `buildReplay` folds the event log into `events.length + 1` frames (pawns, weapons, eliminated, active player, last roll, shown card from the k-th `reveals` entry, per-player known cards). The API serves it on demand (`GET /rooms/:code/replay`); the web only switches frames. Rejected: storing snapshots during the game (more state, more code paths) and replaying in the browser (rule logic in the web).
+**Decision:** `startGame` stores the initial pawn and weapon positions in `PlayState.initial`; the finished play is kept (`FINISHED`, then `Game.lastPlay` until the next start). A pure domain function `buildReplay` folds the event log into `events.length + 1` frames (pawns, weapons, eliminated, active player, last roll, shown card from the k-th `reveals` entry, per-player known cards). The API serves it on demand (now `GET /games/alibi/api/sessions/:id/replay`); the web only switches frames. Rejected: storing snapshots during the game (more state, more code paths) and replaying in the browser (rule logic in the web).
 **Consequences:** frames are deterministic and unit-tested in `packages/game/test/replay.test.ts`; only the last game is available and only in memory; a new event type must be handled in `buildReplay` if it changes board state.
 
 ### ADR-22 – Game platform: the platform owns rooms and people, a game owns only its mechanics
-*Status: Accepted – being implemented in batch 07 (`docs/todo-plan.md`). Supersedes ADR-20 once implemented.*
+*Status: Accepted (implemented in batch 07). Supersedes ADR-20.*
 **Context:** the product grows into **Party Games**, a platform for several party games. Rooms, joining, invitations, spectators, presence, and later chat, accounts, rankings and game history are the same for every game and must not be duplicated in each game.
 **Decision:** a **platform** (`apps/platform-api` and `apps/platform-web`, the shell) owns identity (nickname, theme, locale), rooms, members and roles, invitations, the public room list, presence and the choice of game. Each **game** is an independent app with its own API and web (`games/<id>/{game,contracts,api,web}`) that holds only its mechanics: game setup (e.g. characters, house rules), play, projections, timers, end screen and replay.
 
@@ -128,14 +130,22 @@ Contract (`packages/game-sdk`, the only platform package a game may import besid
 **Presence:** the platform states the fact (a member is away, a member is a spectator); the game decides what it means for its rules (skip the turn, what a spectator sees).
 **Consequences:** no room or presence logic in games; a new game implements only the contract. Rejected: room logic shared as a library inside every game (still duplicated at runtime, and two sources of truth for the members); a player list fixed when the session starts (no inviting during game setup). Game results for history and rankings are a later extension of the same contract. Each service keeps its own state (later its own Redis database, batch 06).
 
+**Implementation clarifications** (the platform never knows the game's phase, so it asks and reacts to refusals):
+- *Grace period expired* for a player of a game: the platform calls `DELETE …/players/:id?reason=kicked`. 200 (alibi: setup) → the member is removed from the game and the room. 409 (play / end screen) → the member stays and becomes `away`; the platform sends `player.presence away`. A spectator, or anyone in a room without a game, is simply removed from the room.
+- *Away host* is replaced by the first present player, else spectator, in any state of the room (not only on the end screen); the game is told with `host.changed`, and host-only game commands follow the new host.
+- *Spectator join after a game is selected* needs `allowSpectators` (`SPECTATORS_DISABLED`); a player refused by the game falls back to spectator only under the same setting.
+- *Leaving* is an explicit room command `room:leave` (reason `left` for the game); a game that has started keeps the player as permanently away.
+- `room:select_game` is allowed only while no game is selected (`GAME_ALREADY_SELECTED`); switching goes through `room:change_game`.
+- The game's refusal codes (`GAME_FULL`, `GAME_ALREADY_STARTED`) are passed through unchanged to the room command or join request.
+
 ### ADR-23 – Games are loaded into the shell with Module Federation
-*Status: Accepted – being implemented in batch 07.*
+*Status: Accepted (implemented in batch 07).*
 **Context:** the shell (navigation, room, later chat) stays on screen while a game runs, and games are built and deployed separately.
 **Decision:** Module Federation 2.0 (`@module-federation/vite`). The shell is the host; every game web is a remote that exposes only `./mount` (ADR-22). `react` and `react-dom` are shared singletons; one version for the whole repository through a **pnpm catalog**. Shared look: `packages/ui` (CSS tokens, base components, i18n helpers) is bundled into every app at build time. The theme needs nothing extra: the shell sets `data-theme` on `<html>` and the tokens apply to the game too. Rejected: plain `import()` of an ES module (simpler, no shared React, but the owner wants to use MF), iframes (sizing, focus, URLs).
-**Consequences:** a React upgrade is done for all apps at once (the catalog enforces it). Game CSS must not leak into the shell; Tailwind preflight is loaded once by the shell. Everything a game gets from the shell goes through `ctx`; there are no globals and no `window` events. The room bar (invite link, members, "Change game") belongs to the shell and stays on screen above the game.
+**Consequences:** a React upgrade is done for all apps at once (the catalog enforces it). Game CSS must not leak into the shell: the remote's `mount` loads the game CSS, which includes `@party-games/ui/styles.css`, so the identical, cascade-layered Tailwind preflight and tokens load a second time – harmless (checked by `apps/e2e/tests/module-federation.spec.ts`); split it only if it ever restyles the shell. The remote entry is a same-origin absolute path (`/games/alibi/remoteEntry.js`), so the game build is always served from the shell's origin. Everything a game gets from the shell goes through `ctx`; there are no globals and no `window` events. The room bar (invite link, members, "Change game") belongs to the shell and stays on screen above the game.
 
 ### ADR-24 – A game runs standalone with a dev host
-*Status: Accepted – being implemented in batch 07.*
+*Status: Accepted (implemented in batch 07).*
 **Context:** a game must be developed and tested without starting the platform.
-**Decision:** `packages/game-dev-host` is a tiny page without a framework. It creates a session through the game's test API (`POST /testing/sessions`, only with `ENABLE_TEST_API=1`; returns the session and a token for each player and spectator), shows one link per member and calls the game's `mount` with a local `ctx` (locale and theme switch). A game web has two entries: `mount.ts` (the remote) and `main.tsx` (standalone, using the dev host). Game e2e tests run standalone; platform e2e tests cover the path room → game with the real game.
+**Decision:** `packages/game-dev-host` is a tiny page without a framework. It creates a session through the game's test API (`POST /testing/sessions`, only with `ENABLE_TEST_API=1`; returns the session and a token for each player and spectator), shows one link per member and calls the game's `mount` with a local `ctx` (locale and theme switch). A game web has two entries: `mount.tsx` (the remote) and `main.tsx` (standalone, using the dev host). Game e2e tests run standalone; platform e2e tests cover the path room → game with the real game.
 **Consequences:** most tests do not need the platform. The test API signs tokens with the same secret, so it must never be enabled in production (as ADR-17).

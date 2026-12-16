@@ -120,14 +120,14 @@ Deviations from the official rules (intentional)
 - 2-player games use normal dealing (9/9) by default; the official 4-cards-in-rooms variant is available through the "Face-down cards in rooms" option (set it to 4). Clue cards are not used.
 
 Online-specific rules
-- All house-rule options are set by the host in the lobby only, are visible to every player and are kept when the room returns to the lobby after a game.
+- All house-rule options are set by the host in the game setup (`LOBBY`) only, are visible to every player and are kept when the game returns to setup after "New game".
 - **Turn time limit:** none / 30 / 60 / 90 / 120 / 180 s, default 90 s. When it runs out, the server ends the turn. The turn timer is paused (not reset) while a suggestion is waiting to be disproved and resumes with the remaining time.
 - **Time to show a card:** none / 15 / 30 / 45 / 60 s, default 30 s. When it runs out, the server shows one of the disprover's matching cards at random.
 - Both timers are shown to every player; the last 10 s are highlighted for the player who has to act.
 - **Automatic notes** (default on): the notebook fills in conclusions that follow from the game history; manual marks always take precedence. When off, only facts (cards shown to the player) are filled in.
-- A disconnected player keeps their seat. After a **30 s** grace period (`DEFAULT_GRACE_MS`, configurable with `PRESENCE_GRACE_MS`) they leave the lobby, or – in a game – become "away": their turns are skipped and a matching card is shown automatically when they must disprove.
-- After the game the room stays on the end screen (final board, solution, replay) until the host presses "New game": everybody returns to the lobby with the same players (characters kept, but changeable) and the next game is started from the lobby.
-- **Spectators** (members who only watch) never play: they have no character, hand or notes, take no turns and never disprove; they become players only in the lobby. The room settings "Visibility" and "Spectators can join a running game" do not change any game rule.
+- A disconnected player keeps their seat. After a **30 s** grace period (`DEFAULT_GRACE_MS`, configurable with `PRESENCE_GRACE_MS`) they leave the game setup (and the room), or – during play and on the end screen – become "away": their turns are skipped and a matching card is shown automatically when they must disprove. Absence is detected by the platform and reported to the game (`player.presence`); a player who leaves the room during play is permanently away.
+- After the game the room stays on the end screen (final board, solution, replay) until the host presses "New game": everybody returns to the game setup with the same players (characters kept, but changeable; players who left are dropped) and the next game is started from there.
+- **Spectators** (members who only watch) never play: they have no character, hand or notes, take no turns and never disprove; the game accepts new players only in setup (at most 6; otherwise `GAME_FULL` / `GAME_ALREADY_STARTED`). The platform's room settings "Visibility" and "Spectators can join" do not change any game rule.
 
 ## Character mapping (in-game identity)
 

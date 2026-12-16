@@ -2,84 +2,6 @@
 
 Otwarty backlog / wymagania bieżącej partii prac. Cykl życia (todo → plan → aktualizacja dokumentacji → archiwum w `history/NN-<temat>/`): [`docs/README.md` → Work lifecycle](README.md#work-lifecycle-todo--plan--docs--history). Obecny stan aplikacji: [`docs/README.md`](README.md). Zakończone partie: [`history/`](history/README.md).
 
-## Do zrobienia – partia 07: Party Games – platforma gier (shell + gry jako mikrofrontendy)
-
-**Cel:** platforma gier imprezowych **Party Games**. Pod `/` działa aplikacja platformy (shell), a każda gra jest **osobną, niezależną aplikacją** (własne API i własny front) osadzaną w shellu przez **Module Federation**. Na razie jedna gra: The Last Alibi (`/games/alibi`). Decyzje: ADR-22…24 w `technical/adr.md`. Plan zadań: `todo-plan.md`.
-
-**Zasada: maksymalnie prosto.** Bez nowych funkcji poza opisanymi niżej – przenosimy to, co jest, w nowe miejsca. Czat, konta, rankingi i historia gier przyjdą później, ale ich miejsce to platforma.
-
-**Kolejność:** partia 07 **przed** 06. Partia 06 jest już opisana pod nowy podział (osobny Redis w każdym serwisie).
-
-### 1. Podział odpowiedzialności
-
-- [ ] **Platforma (shell + `platform-api`):**
-  - nawigacja (pasek u góry),
-  - nick, motyw, język,
-  - pokoje: tworzenie, dołączanie przez kod/link, role gracz/widz, wyrzucanie, widoczność publiczna, zgoda na widzów,
-  - lista publicznych pokoi,
-  - obecność: online / offline / away,
-  - wybór gry, sesja gry (utworzenie, zamknięcie).
-- [ ] **Gra (`alibi-api` + `alibi-web`):** wyłącznie mechanika:
-  - konfiguracja przed startem (postacie, zasady domowe),
-  - rozgrywka,
-  - projekcje (co widzi gracz, a co widz),
-  - timery,
-  - ekran końca, „Nowa gra” z tymi samymi graczami,
-  - przegląd partii.
-- [ ] **Kto gra, decyduje gra.** Platforma prosi grę o dodanie gracza. Gra przyjmuje go albo odmawia: pełny skład albo partia już trwa. Przy odmowie członek zostaje widzem, jeśli pokój na to pozwala.
-- [ ] **Obecność:** fakt ustala platforma, skutek – gra. Platforma wysyła zdarzenie (`player.presence`), a gra stosuje swoją regułę (pomija turę, pokazuje kartę automatycznie, usuwa gracza w fazie konfiguracji).
-- [ ] **Widzowie:** platforma decyduje, kto jest widzem (rola w tokenie). Gra decyduje, co widz widzi.
-
-### 2. Pokój i przepływ
-
-- [ ] Strona główna (shell): utwórz pokój / dołącz kodem / lista publicznych pokoi.
-- [ ] **Widok pokoju = pasek pokoju + obszar treści.** Pasek pokoju jest widoczny zawsze, także w trakcie gry:
-  - kod pokoju i przycisk **„Kopiuj link zaproszenia”**,
-  - członkowie z rolą i obecnością (zmiana roli, wyrzucanie),
-  - ustawienia pokoju dla gospodarza (widoczność, widzowie),
-  - **„Zmień grę”** (gospodarz).
-- [ ] **Obszar treści:**
-  - bez wybranej gry: **wybór gry** – karty gier z liczbą graczy („Alibi · 2–6 graczy”); gdy w katalogu jest jedna gra, wybiera się sama przy tworzeniu pokoju;
-  - po wyborze: front gry (konfiguracja → rozgrywka → koniec). Nie ma osobnego ekranu lobby pokoju ani przycisku „Przejdź do gry”.
-- [ ] Adresy:
-  - `/room/<kod>` – wybór gry,
-  - `/games/alibi/<kod>` – gra.
-
-  Oba działają jako link zaproszenia: shell przekierowuje na właściwy zależnie od stanu pokoju. „Kopiuj link zaproszenia” kopiuje `/room/<kod>`.
-- [ ] **Dołączanie przez link w dowolnym momencie.** Nowa osoba wybiera nick i rolę (domyślnie gracz).
-  - Do startu partii, gdy jest miejsce, trafia od razu do konfiguracji gry jako gracz.
-  - Gdy gra odmówi (pełny skład albo partia trwa), zostaje widzem, jeśli pokój na to pozwala; inaczej dostaje komunikat.
-- [ ] **Zmiana roli i wyrzucenie gracza** działają, dopóki gra się zgadza (w Alibi: w fazie konfiguracji). Wyjście gracza z pokoju w trakcie partii gra traktuje jak trwałą nieobecność.
-- [ ] Po „Nowej grze” (powrót do konfiguracji) widz może znów zostać graczem.
-- [ ] **Limit graczy:**
-  - platforma zna min/max z katalogu gier (pokazuje je przy wyborze gry);
-  - pilnuje ich gra: odrzuca nadmiarowych graczy, a start jest możliwy dopiero od minimum.
-- [ ] **„Zmień grę”** (gospodarz, z potwierdzeniem): sesja gry się zamyka, wszyscy wracają do wyboru gry. Po wyborze nowej gry gracze dochodzą do niej w tej samej kolejności, a nadmiarowi zostają widzami.
-- [ ] **Lista publicznych pokoi:** gospodarz, gra, liczba graczy (z maksimum gry), liczba widzów i jeden przycisk „Dołącz”. Zasady domowe gry nie są już pokazywane.
-
-### 3. Niezależne gry
-
-- [ ] Grę da się uruchomić i testować **bez platformy** (tryb standalone): `alibi-api` + `alibi-web` z prostą stroną testową, która tworzy sesję i daje link dla każdego gracza i widza.
-- [ ] Gra nie importuje nic z platformy poza `@party-games/game-sdk` (kontrakt) i `@party-games/ui` (wspólny wygląd). Pilnuje tego lint.
-- [ ] Testy e2e gry działają bez platformy. Testy e2e platformy obejmują przepływ pokój → gra.
-
-### Poza zakresem tej partii
-
-Czat, konta, ranking, historia gier, wynik gry wysyłany do platformy (kontrakt dodamy razem z historią), druga gra, Redis i panel administratora (partia 06), osobne obrazy Docker dla frontów gier, zmiana nazw pakietów `@mystery-game/*`, domena produkcyjna.
-
-### Dokumentacja (ostatnie zadanie planu)
-
-Pliki:
-- `overview.md` (Party Games, słownik: pokój, sesja gry, katalog gier),
-- `features.md` (shell / pokój / gra),
-- `decisions.md` (nowe `PD-*`: o składzie decyduje gra, dołączanie przez link do startu partii, „Zmień grę”, lista publicznych pokoi bez zasad domowych),
-- `architecture.md` (nowa struktura, MF, kontrakt, §7 zmienne),
-- `protocol.md` (API platformy, API sesji gry, JWT),
-- `testing.md` (dwa poziomy e2e, tryb standalone),
-- `CLAUDE.md` i root `README.md`.
-
-Na koniec archiwizacja do `history/07-game-platform/`.
-
 ## Do zrobienia – partia 06: stan w Redisie, panel administratora, logi błędów
 
 **Cel:**
@@ -87,7 +9,7 @@ Na koniec archiwizacja do `history/07-game-platform/`.
 2. Administrator widzi wszystkie pokoje i zakończone partie i może dyskretnie zajrzeć do pokoju.
 3. Błędy serwerów i przeglądarki widać w panelu.
 
-Realizacja **po partii 07** (platforma): wymagania są opisane pod podział platforma / gra.
+Wymagania są opisane pod podział platforma / gra (partia 07 – zrealizowana, [`history/07-game-platform/`](history/07-game-platform/)).
 
 **Zasada: maksymalnie prosto.** Redis jest zawsze (bez alternatywnej implementacji w pamięci). **Każdy serwis ma swój Redis** i nie czyta danych innego serwisu. Panel administratora jest częścią platformy i **reużywa istniejących widoków** (lista pokoi, widok widza, przegląd partii) – dokłada tylko to, czego zwykły użytkownik nie widzi.
 
@@ -170,4 +92,4 @@ Punkty, które nie zostały zrobione w `history/02-mvp-vertical-slices/plan.md`.
 
 ## Poza zakresem (świadomie)
 
-Konta, czat, ranking (na razie – kiedyś w platformie, ADR-22), boty, gra offline, karty wskazówek, dołączanie **jako gracz** w trakcie gry, ręczne przekazanie roli gospodarza. (Pokoje publiczne i widzowie – zrealizowane w partii 05, [`history/05-public-rooms-spectators-replay/`](history/05-public-rooms-spectators-replay/).) Uzasadnienia: `docs/product/overview.md`, `docs/product/decisions.md`.
+Konta, czat, ranking (na razie – kiedyś w platformie, ADR-22), boty, gra offline, karty wskazówek, dołączanie **jako gracz** w trakcie gry, ręczne przekazanie roli gospodarza. (Pokoje publiczne i widzowie – zrealizowane w partii 05, [`history/05-public-rooms-spectators-replay/`](history/05-public-rooms-spectators-replay/); platforma gier – partia 07, [`history/07-game-platform/`](history/07-game-platform/).) Uzasadnienia: `docs/product/overview.md`, `docs/product/decisions.md`.

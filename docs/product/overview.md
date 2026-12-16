@@ -2,9 +2,11 @@
 
 ## What it is
 
+**Party Games** is an online platform for party games played in the browser. The platform (the **shell**) owns everything that is the same for every game: nickname, theme and language, **rooms** with invite links, players and spectators, presence, the public room list and the choice of game. Each game is an independent app (its own API and web) loaded into the shell; today the catalog has one game.
+
 **The Last Alibi** is an online, real-time deduction board game for **2–6 players** ("who, with what, where"). It follows the mechanics of the classic Hasbro rulebook (2020 edition, traditional game without clue cards – see [`game-rules.md`](game-rules.md)) but has its **own identity**: its own title, neutral colour-named characters, its own artwork and board drawing. It must not be presented as Cluedo or reuse protected names/artwork.
 
-Players meet in a **room** identified by a numeric code or link, pick characters, and play on a shared board. Rooms are private by default; the host can make a room **public** so it appears on the home screen's live room list and strangers can join or watch. Members are **players** or **spectators** (public view only). One member (the **host**) configures house rules in the lobby. A finished game stays on an **end screen** with the solution and a step-by-step **replay** with all cards revealed; the host's "New game" brings everyone back to the same room's lobby.
+People meet in a **room** identified by a numeric code or invite link. Rooms are private by default; the host can make a room **public** so it appears on the home screen's live room list. Members are **players** or **spectators** (public view only). The room bar (code, invite link, members, room settings, "Change game", "Leave room") stays on screen above the game. Creating a room selects The Last Alibi at once: players pick characters and the host sets house rules in the **game setup**; anyone with the link can still join as a player until play starts, later as a spectator. A finished game stays on an **end screen** with the solution and a step-by-step **replay** with all cards revealed; the host's "New game" brings everyone back to the setup of the same room.
 
 ## Product goals (requirements)
 
@@ -19,19 +21,22 @@ Players meet in a **room** identified by a numeric code or link, pick characters
 
 ## Out of scope (current product)
 
-Accounts and login, matchmaking and searching/filtering the public room list, room names, chat (also for spectators), bots/AI players, ranking/statistics, offline play, clue cards, joining a game already in progress **as a player** (joining as a spectator is possible), transferring the host role manually, replays of games older than the last one, saved or shared (synchronised) replays, persistence across server restarts (all state is in memory).
+Accounts and login, matchmaking and searching/filtering the public room list, room names, chat (also for spectators), bots/AI players, ranking/statistics and game history (later in the platform), a second game, offline play, clue cards, joining a game already in progress **as a player** (joining as a spectator is possible), transferring the host role manually, replays of games older than the last one, saved or shared (synchronised) replays, persistence across server restarts (all state is in memory).
 
 ## Glossary
 
 | Term | Meaning |
 |---|---|
-| **Room** | A table with a 4–6 digit code (generated codes have 6 digits); holds the lobby and at most one running or finished game. |
+| **Platform / shell** | Party Games: the page around the games (header, home, room bar) and `platform-api`. |
+| **Game catalog** | The games the platform offers (`GAMES` in `platform-contracts`): id, min/max players, remote entry. Today: The Last Alibi (2–6). |
+| **Room** | A platform table with a 4–6 digit code (generated codes have 6 digits) and invite link `/room/<code>`; holds the members, room settings and at most one selected game. |
+| **Game session** | One running instance of a game for a room (session id = room code), opened when the game is selected and closed by "Change game" or when the room is deleted. |
 | **Member** | Anyone in a room: a player or a spectator. Nicknames are unique among all members. |
-| **Spectator** | A member who watches: sees only the public state (board, players, log, settings), never any cards; becomes a player only in the lobby. |
-| **Public room** | A room with `visibility = public`: listed on the home screen (lobby, or running with spectators allowed). Private rooms are reachable by code/link only. |
-| **Host** | The room creator (or the next member if the host leaves or is away on the end screen). Configures settings, starts the game, starts a new game from the end screen, can remove players in the lobby and spectators at any time. May be a spectator. |
-| **Lobby** | Room phase before a game: join, choose a role and characters, set house rules. |
-| **End screen** | Room phase `FINISHED` after a win: final board, result, solution, "Review game" and (host) "New game". |
+| **Spectator** | A member who watches: sees only the public game state, never any cards. Becomes a player only when the game accepts (Alibi: in setup). |
+| **Public room** | A room with `visibility = public`: listed on the home screen. Private rooms are reachable by code/link only. |
+| **Host** | The room creator (or the next present member if the host leaves or is away). Manages room settings, chooses/changes the game, starts the game, sets house rules, starts a new game from the end screen, removes members. May be a spectator. |
+| **Game setup** | The game's phase before play (`LOBBY` in code): choose characters, set house rules, join as a player. |
+| **End screen** | Game phase `FINISHED` after a win: final board, result, solution, "Review game" and (host) "New game". |
 | **Replay** | Step-by-step review of the last finished game with every card revealed and "what player X knew" highlighting; each viewer navigates locally. |
 | **Character / pawn** | One of six colour-named suspects (`red`, `yellow`, `white`, `green`, `blue`, `purple`). All six pawns are on the board even if unplayed. |
 | **Card** | 21 cards: 6 suspects, 6 weapons, 9 rooms. |
@@ -43,7 +48,8 @@ Accounts and login, matchmaking and searching/filtering the public room list, ro
 | **Accusation** | Final guess of the envelope; wrong = eliminated. |
 | **Eliminated** | Player who accused wrongly: no more turns, but still disproves. |
 | **Summoned** | A player whose pawn was moved into a room by someone else's suggestion. |
-| **Presence** | `online` / `offline` (disconnected < grace period) / `away` (longer). |
+| **Presence** | `online` / `offline` (disconnected < grace period) / `away` (longer); detected by the platform, applied by the game. |
 | **Action section** | The sticky panel on the game screen showing what is happening and what I can do now. |
 | **Notebook** (UI section "Cards") | The merged "my cards + notes" table with manual and automatic marks. |
 | **Projection** | The server-built view of the game for everybody (public) or for one player (private). |
+| **Game token** | A JWT signed by the platform (member id, nickname, role, session, game) that a member's browser uses to talk to the game API. |

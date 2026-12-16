@@ -72,7 +72,7 @@ On expiry the server ends the turn / shows a random matching card. The turn time
 **PD-15 – Absent players are handled automatically.**
 After a 30 s grace period a disconnected player leaves the lobby, or in a game becomes "away" (turns skipped, cards shown randomly). They can return at any time.
 *Why:* a dropped connection must neither stop the game nor cost the seat.
-*Note:* an older plan specified 60 s; 30 s is the implemented value (`DEFAULT_GRACE_MS`).
+*Note:* an older plan specified 60 s; 30 s is the implemented value (`DEFAULT_GRACE_MS`). Since the platform split the platform detects the absence and the game applies the effect (PD-36).
 
 **PD-16 – No game-over screen; the room returns to the lobby immediately.** *(Superseded by PD-26.)*
 The lobby shows the last-game summary (winner, reason, solution); the host can start a new game with the same players.
@@ -119,24 +119,55 @@ UTC build timestamp (minutes) plus optional short commit hash; `dev` locally. Co
 **PD-26 – End screen; "New game" goes through the lobby.**
 A won game stays `FINISHED` on the game screen (final board, result, solution, "Review game"). Only the host has "New game" (`room:new_game`), which returns the room to the lobby (same members, characters kept but changeable, settings kept, absent players removed); the game is then started with the normal Start. Nobody joins while `FINISHED` and the room is not on the public list. An away host on the end screen is replaced by the first present player, else the first present spectator.
 *Why:* players want to look at the final board and review the game before moving on; going through the lobby lets new players join a public room before the next game and lets members switch roles. Replaces PD-16.
-*Where:* `lobby/returnToLobby` (host check in the domain, `NOT_HOST` / `GAME_NOT_FINISHED`), `reassignHost`, `GameService.settle`.
+*Where:* `lobby/returnToLobby` (host check in the domain, `NOT_HOST` / `GAME_NOT_FINISHED`). The away-host replacement is now done by the platform in any state (PD-37); "not on the public list while `FINISHED`" no longer holds (PD-35).
 
 **PD-27 – Spectators see the public state only.**
 A member is a player or a spectator (`Game.spectators`). Spectators get `room:state` + `game:state`, never `game:private`; player commands return `NOT_A_PLAYER`. They become players only in the lobby (`room:set_role`, needs a free seat). They may join a running game only when `allowSpectators` is on (default on); joining a running game **as a player** stays impossible. Max 20 spectators. A disconnected spectator is removed after the grace period in every phase. The host can remove spectators in any phase (players only in the lobby).
 *Why:* lets people follow friends' or public games without any chance of leaking cards; removing spectators at any time protects games from trolls. Replaces PD-17.
+*Since batch 07:* roles belong to the platform room (PD-32); "becoming a player" means the game accepts the member (alibi: only in setup); a player refused by the game may fall back to spectator (PD-33).
 
 **PD-28 – The host may be a spectator.**
 The host role is independent of the member role: a spectating host manages the room (settings, start, kick, new game). When the host leaves, the first remaining player becomes host, else the first spectator; the room is deleted only when no players and no spectators remain.
 *Why:* an organiser can run a table without playing; a room with only spectators left must still have someone in charge.
 
 **PD-29 – Replay reveals everything, only for the last finished game, served on demand.**
-After a game ends every member can review it step by step with all hands, the envelope, room cards and every shown card revealed – the only exception to the privacy rules, and only for a finished game (`FINISHED`, or the lobby before the next start). Only the last game is kept, in memory; the next start drops it. Each viewer navigates locally (no shared navigation). The replay is fetched on demand (`GET /rooms/:code/replay`, any member's token) instead of being pushed to the room when the game ends, as the original requirement said.
+After a game ends every member can review it step by step with all hands, the envelope, room cards and every shown card revealed – the only exception to the privacy rules, and only for a finished game (`FINISHED`, or the lobby before the next start). Only the last game is kept, in memory; the next start drops it. Each viewer navigates locally (no shared navigation). The replay is fetched on demand (`GET /games/alibi/api/sessions/:id/replay`, any member's game token) instead of being pushed to the room when the game ends, as the original requirement said.
 *Why:* reviewing a finished game is how players learn deduction; nothing is secret any more once it is over. On demand gives the same result without re-sending a large payload on every lobby change, and late joiners get it for free.
 
 **PD-30 – Rooms are private by default; spectating is on by default.**
-New rooms have `visibility = private` and `allowSpectators = on`. Both are host settings in their own "Room" group (not listed in the rules summary). Unlike the house rules (PD-13) the host may change them **in any phase**, also during a game and on the end screen.
+New rooms have `visibility = private` and `allowSpectators = on`. Both are **room** settings of the platform (room bar → "Room settings"; "Spectators can join"), not game rules, and the host may change them **at any time**, also during a game and on the end screen. `allowSpectators` matters once a game is selected: it allows joining as a spectator and the fallback to spectator when the game refuses a player.
 *Why:* nobody's table appears on a public list without the host choosing it; within a room watching is harmless (public state only) and convenient. They are not game rules, so changing them mid-game is fair, and it lets the host hide a game from the public list or close it to new spectators (e.g. against trolls).
 
-**PD-31 – Public room list without names except the host's.**
+**PD-31 – Public room list without names except the host's.** *(Superseded by PD-35.)*
 Public rooms are listed live on the home screen (lobby rooms; running games only with spectators allowed; never `FINISHED`). An entry shows the host's nickname, counts, phase and a settings summary – no other members' names, nothing from the game.
 *Why:* enough to choose a table; the list is readable without a session, so it must not expose people who did not create the room.
+
+## Game platform (batch 07)
+
+**PD-32 – Party Games: the platform owns rooms and people, the game decides who plays.**
+The product is a platform (shell) into which games are loaded; The Last Alibi is the first game. Nickname, theme, language, rooms, roles, invitations, the public list and presence belong to the platform; the game keeps only its setup (characters, house rules), play, end screen and replay. The platform asks the game to add or remove a player and the game accepts or refuses (`GAME_FULL`, `GAME_ALREADY_STARTED`); the catalog's min/max are only shown, the game enforces them.
+*Why:* rooms, presence and spectators are the same for every party game; later chat, accounts and rankings belong there too. Letting the game decide keeps its rules (seat limits, no joining mid-play) in one place. *Where:* ADR-22.
+
+**PD-33 – Join through the invite link until play starts.**
+Anyone with the link (`/room/<code>` or `/games/alibi/<code>`) chooses a nickname and "Join" (player, default) or "Watch". During the game setup a free seat makes them a player at once. When the game refuses (full, or play has started) they become a spectator if the room allows spectators, otherwise they get the game's error. Joining as a spectator after a game is selected also needs `allowSpectators` (`SPECTATORS_DISABLED`). Kicking a player and switching roles work only while the game agrees (alibi: setup); after "New game" a spectator can become a player again.
+*Why:* friends arriving late should not need a new room; the same flow works for any future game.
+
+**PD-34 – "Change game" returns everyone to the game picker.**
+The host (with a confirmation) closes the game session; the room shows the game picker. Choosing a game adds the players in join order and the extra ones become spectators. With a single game in the catalog it is selected automatically when the room is created, so there is no separate room lobby and no "Go to game" button.
+*Why:* one room can host several games in a row without re-inviting people; with one game the picker would be an empty step.
+
+**PD-35 – Public list: every public room, no house rules.**
+Every room with `visibility = public` is listed, whatever the game's phase (the platform does not know it): host's nickname, game, players `n/max`, spectators and one **Join** button – no house-rules summary, no phase. A public room on the end screen is listed too; joining then follows PD-33. Supersedes PD-31 (names still: only the host's).
+*Why:* the platform must not read game state; one button with the game's decision behind it is simpler than predicting what is possible.
+
+**PD-36 – Absence: the platform states it, the game decides the effect.**
+After the grace period (30 s) a spectator, or anyone in a room without a game, is removed from the room. A player of a game is first offered to the game for removal (reason `kicked`): in the game setup the game removes them and they leave the room; during play or on the end screen the game refuses, so they stay in the room as **away** and the game skips their turns and shows cards for them. A returning player continues normally.
+*Why:* keeps the former behaviour (PD-15) without the platform knowing the game's phase.
+
+**PD-37 – An away host is replaced at any time.**
+When the host becomes away (or leaves), the first present player becomes host, else the first present spectator – in any state of the room, not only on the end screen. The game is told (`host.changed`), so start, house rules and "New game" follow the new host.
+*Why:* a room must never be stuck without someone able to start or change the game; the platform cannot tell which game phase needs a host.
+
+**PD-38 – "Leave room" at any time.**
+The room bar has "Leave room" in every state. The member is removed from the room for good and the browser forgets the session; a player of a running game stays in it as permanently away (turns skipped). The last member leaving deletes the room and closes the game session.
+*Why:* the room bar is always visible, so leaving is always possible; the game's rule decides what a departure means mid-play.

@@ -1,3 +1,5 @@
+> **Archived – not current.** Kept for history only. Current state: [`docs/README.md`](../../README.md). Do not use this file as a source of requirements or tasks.
+
 # Batch 07 Implementation Plan – Party Games platform (shell + game remotes)
 
 > **How to start a task (new chat):** *"Implement task `P0` from `docs/todo-plan.md`. First read: Global Constraints, Review Focus and your task. Spec: `docs/todo.md` → batch 07. Decisions: ADR-22…24 in `docs/technical/adr.md`."* Work inline, one task at a time. Tick `[x]` here when a task is done and commit on the `platform` branch.
@@ -220,8 +222,8 @@ Sequential, inline. P6 needs only P2, so it may go before P3–P5 if preferred.
 
 ## D1 – Docs + archive
 
-- [ ] Update the docs listed in `docs/todo.md` → batch 07 → "Dokumentacja":
+- [x] Update the docs listed in `docs/todo.md` → batch 07 → "Dokumentacja":
   - remove the "being implemented" status from ADR-22…24;
   - mark ADR-20 *Superseded by ADR-22*;
   - update `CLAUDE.md` (layers, commands, hot files, Done = both e2e suites).
-- [ ] Archive to `docs/history/07-game-platform/`.
+- [x] Archive to `docs/history/07-game-platform/`.
