@@ -210,12 +210,12 @@ Sequential, inline. P6 needs only P2, so it may go before P3–P5 if preferred.
 
 ## P8 – Deployment
 
-- [ ] `Dockerfile` targets:
+- [x] `Dockerfile` targets:
   - `platform-api` and `alibi-api`;
   - `web`: nginx with platform-web at `/` and alibi-web at `/games/alibi/`.
-- [ ] `docker/nginx.conf` routes per the URL table above.
-- [ ] `docker-compose.yml`: `platform-api` and `alibi-api` services, `web`, `cloudflared`. `PLATFORM_SECRET` for both APIs, `GAME_API_URL_ALIBI=http://alibi-api:3000` for the platform.
-- [ ] `deploy.yml` checks for the new paths. `.env` on the server needs `PLATFORM_SECRET`: tell the owner before merging.
+- [x] `docker/nginx.conf` routes per the URL table above.
+- [x] `docker-compose.yml`: `platform-api` and `alibi-api` services, `web`, `cloudflared`. `PLATFORM_SECRET` for both APIs, `GAME_API_URL_ALIBI=http://alibi-api:3000` for the platform.
+- [x] `deploy.yml` checks for the new paths. `.env` on the server needs `PLATFORM_SECRET`: tell the owner before merging.
 - **Done:** full Done command green (both e2e suites); `docker compose up --build` works locally. Then merge `platform` → `main` (the owner decides when to push).
 
 ## D1 – Docs + archive

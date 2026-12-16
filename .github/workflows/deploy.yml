@@ -28,7 +28,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @mystery-game/game --filter @mystery-game/contracts build
+      - run: pnpm --filter @mystery-game/game --filter @mystery-game/contracts --filter @party-games/game-sdk --filter @party-games/platform-contracts build
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

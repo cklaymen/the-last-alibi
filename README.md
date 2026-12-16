@@ -61,7 +61,7 @@ The app runs at <http://localhost:5173>. Environment variables are described in 
 | `WEB_ORIGIN` | `http://localhost:5173` | web origin (CORS) |
 | `PRESENCE_GRACE_MS` | `30000` | how many ms after disconnecting a player leaves the lobby / is marked as away in a game |
 | `ENABLE_TEST_API` | — | `1` enables `POST /testing/rooms/:code/scenario` (E2E tests only) |
-| `VITE_API_URL` | `http://localhost:3000` | API address for the web app (can be relative, e.g. `/api`, behind a reverse proxy) |
+| `PLATFORM_SECRET` | dev secret with `ENABLE_TEST_API=1` | shared by platform-api and alibi-api (required in production) |
 
 ## Running in Docker
 
@@ -69,14 +69,14 @@ The app runs at <http://localhost:5173>. Environment variables are described in 
 docker compose up --build
 ```
 
-The game is available at <http://localhost:8080>; you can change the port with `WEB_PORT=9000 docker compose up`. The `web` container (nginx) serves the built app and forwards `/api/*` and `/socket.io/*` to the `api` container, so everything runs on a single origin. Game state is kept in the API's memory, so restarting the container wipes all rooms.
+The game is available at <http://localhost:8080>; you can change the port with `WEB_PORT=9000 docker compose up`. `PLATFORM_SECRET` must be set (e.g. `PLATFORM_SECRET=$(openssl rand -hex 32) docker compose up --build`). The `web` container (nginx) serves platform-web at `/` and the alibi-web remote at `/games/alibi/`, and forwards `/api/*` and `/socket.io/*` to `platform-api` and `/games/alibi/api/*` and `/games/alibi/socket.io/*` to `alibi-api`, so everything runs on a single origin. State is kept in the APIs' memory, so restarting a container wipes all rooms/games.
 
 The home screen shows the build version (UTC build time, e.g. `2026-11-16T14:32Z`); to append the commit hash, build with `GIT_SHA=$(git rev-parse --short HEAD) docker compose build`.
 
 ### Public deployment via Cloudflare Tunnel
 
 1. In Cloudflare Zero Trust create a tunnel and add a Public Hostname (e.g. `cluedo.example.com`) with service `http://web:80`.
-2. `cp .env.docker.example .env` and fill in `WEB_ORIGIN` (the public URL) and `TUNNEL_TOKEN`.
+2. `cp .env.docker.example .env` and fill in `WEB_ORIGIN` (the public URL), `TUNNEL_TOKEN` and `PLATFORM_SECRET`.
 3. `docker compose --profile tunnel up -d --build`
 
 No ports are exposed to the outside world; `web` is bound to `127.0.0.1` only.

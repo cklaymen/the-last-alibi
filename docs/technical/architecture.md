@@ -13,7 +13,7 @@ How the application is built and the technical requirements every change must re
 | Web `games/alibi/web` | React 19, Vite 7, Tailwind CSS 4 (CSS tokens), lucide-react icons, socket.io-client |
 | Tests | Vitest (all packages), Testing Library + jsdom (web), `@nestjs/testing` + socket.io-client (API), Playwright (e2e) |
 | Lint | ESLint flat config + `eslint-plugin-boundaries` (`eslint.config.mjs`) |
-| Deployment | Multi-stage `Dockerfile`, `docker-compose.yml` (api + nginx web, optional Cloudflare Tunnel profile) |
+| Deployment | Multi-stage `Dockerfile`, `docker-compose.yml` (platform-api + alibi-api + nginx web, optional Cloudflare Tunnel profile) |
 
 ## 2. Layers
 
@@ -171,10 +171,11 @@ All rooms, games and sessions live **in memory** behind repository interfaces (`
 | `WEB_ORIGIN` | `http://localhost:5173` | api | Allowed CORS origin |
 | `PRESENCE_GRACE_MS` | `30000` | api | Grace period before a disconnected player is removed / away |
 | `ENABLE_TEST_API` | unset | api | `1` enables the scenario endpoint (tests only, never in production) |
-| `VITE_API_URL` | `http://localhost:3000` | web build | API base URL (may be relative, e.g. `/api`) |
+| `PLATFORM_SECRET` | required (dev fallback with `ENABLE_TEST_API=1`) | platform-api, alibi-api | Signs/verifies player JWTs; bearer for platform → game calls |
+| `GAME_API_URL_ALIBI` | `http://localhost:3000` | platform-api | Alibi API base URL (compose: `http://alibi-api:3000`) |
 | `GIT_SHA` | unset | web build (Docker arg) | Short commit hash appended to the version |
 | `WEB_PORT`, `TUNNEL_TOKEN` | `8080`, – | compose | Exposed port; Cloudflare Tunnel token (`--profile tunnel`) |
 
-Docker: `docker compose up --build` → nginx serves the web build and proxies `/api/*` and `/socket.io/*` to the api container (single origin). See the root `README.md` for local dev and tunnel setup.
+Docker: `docker compose up --build` (needs `PLATFORM_SECRET`) → nginx serves platform-web at `/` (SPA fallback, also for `/games/alibi/<code>`) and the alibi-web build at `/games/alibi/`, and proxies `/api/*` + `/socket.io/*` to platform-api and `/games/alibi/api/*` + `/games/alibi/socket.io/*` to alibi-api (single origin). See the root `README.md` for local dev and tunnel setup.
 
 Continuous deployment: `.github/workflows/deploy.yml` – on push to `main`, a `checks` job (lint, typecheck, unit tests) runs on GitHub-hosted runners; when it passes, a `deploy` job on the self-hosted runner (label `cluedo`) runs `docker compose -p cluedo --env-file /srv/cluedo/.env --profile tunnel up -d --build --wait`. Deploys never overlap (`concurrency: deploy`). E2E tests are not part of the pipeline. Server setup and the required fork-PR approval setting are in the root `README.md`.
