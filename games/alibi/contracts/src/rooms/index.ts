@@ -2,18 +2,9 @@ import { z } from "zod";
 import { characterIdSchema } from "../ids.js";
 import { tripleSchema } from "../game/index.js";
 import { roomSettingsSchema } from "../settings/index.js";
-import { playerNameSchema, roomCodeSchema, sessionSchema } from "../session/index.js";
 
-export const createRoomSchema = z.object({ playerName: playerNameSchema });
-
-/** Every room member is a player or a spectator (public state only). */
-export const memberRoleSchema = z.enum(["player", "spectator"]);
-
-export const joinRoomSchema = z.object({
-  playerName: playerNameSchema,
-  roomCode: roomCodeSchema,
-  role: memberRoleSchema.default("player"),
-});
+// Rooms, members, roles and sessions belong to the platform (@party-games/platform-contracts, ADR-22).
+// What is left here is the game's view of its session ("room" in the game protocol).
 
 /**
  * online  – at least one connected socket;
@@ -42,7 +33,8 @@ export const lastResultSchema = z.object({
 export const roomSummarySchema = z.object({
   /** Current game id; changes on restart (notebook is keyed by it). */
   id: z.string(),
-  code: roomCodeSchema,
+  /** Session id (= the platform room code). */
+  code: z.string(),
   hostId: z.string(),
   maxPlayers: z.number().int(),
   phase: z.enum(["LOBBY", "IN_PROGRESS", "FINISHED"]),
@@ -51,37 +43,10 @@ export const roomSummarySchema = z.object({
   settings: roomSettingsSchema,
 });
 
-/** Response of GET /rooms/:code: what the join screen needs before joining. */
-export const roomInfoSchema = z.object({
-  code: roomCodeSchema,
-  phase: z.enum(["LOBBY", "IN_PROGRESS", "FINISHED"]),
-  playerCount: z.number().int(),
-  maxPlayers: z.number().int(),
-  allowSpectators: z.boolean(),
-});
-
-/** Response of POST /rooms, POST /rooms/join and GET /rooms/:code/session. */
-export const roomSessionResponseSchema = z.object({
-  room: roomSummarySchema,
-  session: sessionSchema,
-});
-
 export const chooseCharacterSchema = z.object({ characterId: characterIdSchema });
-export const kickPlayerSchema = z.object({ playerId: z.string() });
-export const renamePlayerSchema = z.object({ name: playerNameSchema });
-export const setRoleSchema = z.object({ role: memberRoleSchema });
 
-export type CreateRoomRequest = z.infer<typeof createRoomSchema>;
-/** Request body; `role` may be omitted (defaults to "player"). */
-export type JoinRoomRequest = z.input<typeof joinRoomSchema>;
 export type PlayerSummary = z.infer<typeof playerSummarySchema>;
 export type RoomSummary = z.infer<typeof roomSummarySchema>;
-export type RoomSessionResponse = z.infer<typeof roomSessionResponseSchema>;
 export type ChooseCharacterRequest = z.infer<typeof chooseCharacterSchema>;
-export type KickPlayerRequest = z.infer<typeof kickPlayerSchema>;
-export type RenamePlayerRequest = z.infer<typeof renamePlayerSchema>;
 export type Presence = z.infer<typeof presenceSchema>;
 export type LastResult = z.infer<typeof lastResultSchema>;
-export type MemberRole = z.infer<typeof memberRoleSchema>;
-export type RoomInfo = z.infer<typeof roomInfoSchema>;
-export type SetRoleRequest = z.infer<typeof setRoleSchema>;

@@ -178,16 +178,16 @@ Sequential, inline. P6 needs only P2, so it may go before P3–P5 if preferred.
 
 ## P6 – Platform API
 
-- [ ] `packages/platform-contracts`:
+- [x] `packages/platform-contracts`:
   - moved schemas: rooms, session, public rooms, members and roles, room settings (`visibility`, `allowSpectators`), errors;
   - `GAMES` catalog: `{ id: "alibi", minPlayers: 2, maxPlayers: 6, remote: "/games/alibi/remoteEntry.js" }`.
-- [ ] `apps/platform-api`, moved from alibi-api and the rules from P3:
+- [x] `apps/platform-api`, moved from alibi-api and the rules from P3:
   - `session` (token → room + member);
   - `rooms` (create – auto-selects the game when the catalog has one / join with role / leave / kick / setRole / rename / settings / `selectGame` / `changeGame`), following the membership flow above;
   - `presence` (`PresenceRegistry`, grace): without a game, away = removed from the room; with a game, away → `player.presence` to the game (and a spectator is removed, as today);
   - `public-rooms` (`/rooms` namespace, ADR-19; entry: host, game, players / max, spectators);
   - `games` (HTTP client of the contract with the bearer secret; URLs from env `GAME_API_URL_ALIBI`; sends each member their `game:token` on the room socket).
-- [ ] Room state: `game: GameId | null` (no separate phases). The game's own phase (setup / play / end) is never stored in the platform.
+- [x] Room state: `game: GameId | null` (no separate phases). The game's own phase (setup / play / end) is never stored in the platform.
 - **Done:** API tests (moved and adapted), including the game API as an HTTP fake; Review Focus 2–3 on the platform side.
 
 ## P7 – Platform web (shell, MF host)

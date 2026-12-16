@@ -15,6 +15,12 @@ const elements = [
   // packages/game-sdk – platform ↔ game contract (ADR-22); packages/game-dev-host – standalone game page (ADR-24)
   { type: "game-sdk", pattern: "packages/game-sdk" },
   { type: "game-dev-host", pattern: "packages/game-dev-host" },
+  // packages/platform-contracts – platform HTTP/socket schemas, errors, game catalog
+  { type: "platform-contracts", pattern: "packages/platform-contracts" },
+  // apps/platform-api – NestJS (rooms, members, presence, public list, game sessions)
+  { type: "platform-api-shared", pattern: "apps/platform-api/src/shared" },
+  { type: "platform-api-module", pattern: "apps/platform-api/src/modules/*", capture: ["module"] },
+  { type: "platform-api", pattern: "apps/platform-api" },
   // games/alibi/game – pure domain
   { type: "game-shared", pattern: "games/alibi/game/src/shared" },
   { type: "game-module", pattern: "games/alibi/game/src/*", capture: ["module"] },
@@ -55,6 +61,18 @@ const policies = [
   { from: { element: { type: "ui" } }, allow: [el("ui")] },
   { from: { element: { type: "game-sdk" } }, allow: [el("game-sdk")] },
   { from: { element: { type: "game-dev-host" } }, allow: [el("game-dev-host"), el("game-sdk")] },
+
+  // ── platform (never imports games/*) ─────────────────────────────────────
+  { from: { element: { type: "platform-contracts" } }, allow: [el("platform-contracts")] },
+  { from: { element: { type: "platform-api-shared" } }, allow: [el("platform-api-shared"), el("platform-contracts")] },
+  {
+    from: { element: { type: "platform-api-module" } },
+    allow: [el("platform-api-shared"), el("platform-contracts"), el("game-sdk"), entry("platform-api-module")],
+  },
+  {
+    from: { element: { type: "platform-api" } },
+    allow: [el("platform-api"), el("platform-api-shared"), el("platform-api-module"), el("platform-contracts"), el("game-sdk")],
+  },
 
   // ── games/alibi/game ────────────────────────────────────────────────────────
   { from: { element: { type: "game-shared" } }, allow: [el("game-shared")] },
