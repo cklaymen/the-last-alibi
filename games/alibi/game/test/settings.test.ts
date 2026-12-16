@@ -8,7 +8,7 @@ import {
   makeAccusation,
   playerId,
   returnToLobby,
-  roomCode,
+  sessionId,
   startGame,
   turnTimeLimits,
   updateSettings,
@@ -18,7 +18,7 @@ import { codeOf, constRng, lobbyWith, pid, room, started, unwrap, withState } fr
 
 describe("room settings", () => {
   it("createGame uses DEFAULT_ROOM_SETTINGS", () => {
-    const game = createGame(gameId("g"), roomCode("R"), { id: playerId("h"), name: "Host" });
+    const game = createGame(sessionId("R"), playerId("h"));
     expect(game.settings).toEqual({
       accusationPlace: "any_room",
       accuseAfterSuggestion: true,
@@ -27,8 +27,6 @@ describe("room settings", () => {
       disproveTimeLimitSec: 30,
       roomCards: 0,
       autoNotes: true,
-      visibility: "private",
-      allowSpectators: true,
     });
     expect(game.settings).toEqual(DEFAULT_ROOM_SETTINGS);
   });
@@ -56,8 +54,6 @@ describe("room settings", () => {
         disproveTimeLimitSec: null,
         roomCards: 8,
         autoNotes: false,
-        visibility: "public",
-        allowSpectators: false,
       }),
     );
     expect(r.settings).toEqual({
@@ -68,8 +64,6 @@ describe("room settings", () => {
       disproveTimeLimitSec: null,
       roomCards: 8,
       autoNotes: false,
-      visibility: "public",
-      allowSpectators: false,
     });
   });
 
@@ -81,16 +75,6 @@ describe("room settings", () => {
   it("after start is rejected", () => {
     const g = started(["red", "blue"]);
     expect(codeOf(updateSettings(g, pid("red"), { roomCards: 2 }))).toBe("GAME_NOT_IN_LOBBY");
-    expect(
-      codeOf(updateSettings(g, pid("red"), { visibility: "public", roomCards: 2 })),
-    ).toBe("GAME_NOT_IN_LOBBY");
-  });
-
-  it("room fields (visibility, spectators) can change after start, by the host only", () => {
-    const g = started(["red", "blue"]);
-    const r = unwrap(updateSettings(g, pid("red"), { visibility: "public", allowSpectators: false }));
-    expect(r.settings).toEqual({ ...g.settings, visibility: "public", allowSpectators: false });
-    expect(codeOf(updateSettings(g, pid("blue"), { visibility: "public" }))).toBe("NOT_HOST");
   });
 
   it("invalid values are rejected", () => {
@@ -103,8 +87,6 @@ describe("room settings", () => {
       { roomCards: -1 },
       { accusationPlace: "hall" },
       { autoNotes: "yes" },
-      { visibility: "hidden" },
-      { allowSpectators: 1 },
     ] as const;
     for (const patch of bad) {
       const unchecked = patch as unknown as Partial<RoomSettings>;

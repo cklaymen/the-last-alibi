@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeSuggestion, resolveAway } from "../src/index.js";
+import { makeSuggestion, removePlayer, resolveAway } from "../src/index.js";
 import { constRng, pid, play, room, started, unwrap, withState } from "./helpers.js";
 
 const RED = pid("red");
@@ -59,5 +59,10 @@ describe("resolveAway", () => {
     const g1 = unwrap(makeSuggestion(g0, RED, "purple", "rope"));
     expect(resolveAway(g1, [RED], constRng())).toBe(g1);
     expect(play(resolveAway(g1, [RED, YELLOW], constRng())).turn.playerId).toBe(BLUE);
+  });
+
+  it("treats players who left the game as away", () => {
+    const g = unwrap(removePlayer(threePlayers(), RED, "left"));
+    expect(play(resolveAway(g, [], constRng())).turn.playerId).toBe(YELLOW);
   });
 });

@@ -139,15 +139,15 @@ Sequential, inline. P6 needs only P2, so it may go before P3–P5 if preferred.
 
 ## P3 – Alibi domain without rooms
 
-- [ ] `games/alibi/game/src/lobby`:
+- [x] `games/alibi/game/src/lobby`:
   - `createGame(sessionId, hostId)` (no players) replaces create;
   - `addPlayer(game, {id, nick})` – existing join rules for a player: `LOBBY` only (`GAME_ALREADY_STARTED`), at most 6 (`GAME_FULL`);
   - `removePlayer(game, id, reason)` – `LOBBY`: remove (existing leave/kick); `IN_PROGRESS`/`FINISHED`: `left` → permanently away, otherwise `GAME_ALREADY_STARTED`;
   - `renamePlayer` and `setHost(game, hostId)` (replaces `reassignHost` driven by presence; the host may be a non-player);
   - remove `joinAsSpectator`, `setRole`, `removeSpectator`, the `visibility` / `allowSpectators` settings and `Game.spectators`;
   - keep `chooseCharacter`, `updateSettings`, `startGame`, `returnToLobby`, removing an away player while in `LOBBY`.
-- [ ] Remove the error codes that are no longer used (contracts + web i18n). Update `replay` / `presence` only where `spectators` was used.
-- [ ] Copy the removed room rules and their tests to `apps/platform-api/src/modules/rooms/domain` (used in P6).
+- [x] Remove the error codes that are no longer used (contracts + web i18n). Update `replay` / `presence` only where `spectators` was used.
+- [x] Copy the removed room rules and their tests to `apps/platform-api/src/modules/rooms/domain` (used in P6).
 - **Done:** `games/alibi/game` tests green (api/web are fixed in P4/P5; on the `platform` branch it is fine if they are red only between P3 and P5).
 
 ## P4 – Alibi API as a game server

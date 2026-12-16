@@ -1,10 +1,9 @@
 import {
+  addPlayer,
   chooseCharacter,
   createGame,
-  gameId,
-  joinGame,
   playerId,
-  roomCode,
+  sessionId,
   startGame,
   type CharacterId,
   type Game,
@@ -39,9 +38,9 @@ export function codeOf(r: GameResult): string {
 
 /** Lobby whose host is the first character; players join in the given order. */
 export function lobbyWith(chars: readonly CharacterId[]): Game {
-  const [first, ...rest] = chars as [CharacterId, ...CharacterId[]];
-  let game = createGame(gameId("g1"), roomCode("ABCD"), { id: pid(first), name: first });
-  for (const c of rest) game = unwrap(joinGame(game, { id: pid(c), name: c }));
+  const [first] = chars as [CharacterId, ...CharacterId[]];
+  let game = createGame(sessionId("ABCD"), pid(first));
+  for (const c of chars) game = unwrap(addPlayer(game, { id: pid(c), nick: c }));
   for (const c of chars) game = unwrap(chooseCharacter(game, pid(c), c));
   return game;
 }

@@ -3,14 +3,13 @@ import {
   MAX_ROOM_CARDS,
   accusationPlaces,
   disproveTimeLimits,
-  roomVisibilities,
   turnTimeLimits,
   type RoomSettings as DomainRoomSettings,
 } from "@mystery-game/game";
 
-export { MAX_ROOM_CARDS, accusationPlaces, disproveTimeLimits, roomVisibilities, turnTimeLimits };
+export { MAX_ROOM_CARDS, accusationPlaces, disproveTimeLimits, turnTimeLimits };
 
-/** House rules of a room; set by the host in the lobby, visible to all players. */
+/** House rules of a game; set by the host in the lobby, visible to all players. */
 export const roomSettingsSchema = z.object({
   accusationPlace: z.enum(accusationPlaces),
   accuseAfterSuggestion: z.boolean(),
@@ -21,10 +20,6 @@ export const roomSettingsSchema = z.object({
   disproveTimeLimitSec: z.literal(disproveTimeLimits),
   roomCards: z.number().int().min(0).max(MAX_ROOM_CARDS),
   autoNotes: z.boolean(),
-  /** Public rooms are listed on the home screen. */
-  visibility: z.enum(roomVisibilities),
-  /** Whether spectators may join a game in progress. */
-  allowSpectators: z.boolean(),
 });
 
 /** Payload of `room:settings`: only the fields to change. */

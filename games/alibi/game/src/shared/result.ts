@@ -3,7 +3,7 @@ import type { Game } from "./types.js";
 export type GameErrorCode =
   // lobby
   | "GAME_FULL"
-  | "PLAYER_ALREADY_JOINED"
+  | "GAME_ALREADY_STARTED"
   | "PLAYER_NOT_FOUND"
   | "CHARACTER_TAKEN"
   | "NOT_HOST"
@@ -11,10 +11,7 @@ export type GameErrorCode =
   | "CHARACTER_REQUIRED"
   | "GAME_NOT_IN_LOBBY"
   | "GAME_NOT_FINISHED"
-  | "NAME_TAKEN"
-  | "CANNOT_KICK_SELF"
   | "INVALID_SETTINGS"
-  | "SPECTATORS_DISABLED"
   | "NOT_A_PLAYER"
   | "REPLAY_NOT_AVAILABLE"
   // play

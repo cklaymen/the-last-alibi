@@ -6,11 +6,10 @@ export const errorCodes = [
   "INVALID_PAYLOAD",
   "UNAUTHORIZED",
   "ROOM_NOT_FOUND",
-  "NAME_TAKEN",
   "INTERNAL",
   // domain (mirror of GameErrorCode in @mystery-game/game)
   "GAME_FULL",
-  "PLAYER_ALREADY_JOINED",
+  "GAME_ALREADY_STARTED",
   "PLAYER_NOT_FOUND",
   "CHARACTER_TAKEN",
   "NOT_HOST",
@@ -18,7 +17,6 @@ export const errorCodes = [
   "CHARACTER_REQUIRED",
   "GAME_NOT_IN_LOBBY",
   "GAME_NOT_FINISHED",
-  "CANNOT_KICK_SELF",
   "GAME_NOT_IN_PROGRESS",
   "NOT_YOUR_TURN",
   "PLAYER_ELIMINATED",
@@ -36,7 +34,6 @@ export const errorCodes = [
   "ACCUSE_AFTER_SUGGESTION_DISABLED",
   "ALREADY_SUGGESTED",
   "INVALID_SETTINGS",
-  "SPECTATORS_DISABLED",
   "NOT_A_PLAYER",
   "REPLAY_NOT_AVAILABLE",
 ] as const;

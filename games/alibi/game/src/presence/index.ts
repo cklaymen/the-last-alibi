@@ -8,9 +8,11 @@ import { autoDisprove } from "../suggestion/index.js";
  * - an away disprover automatically shows a random matching card;
  * - an away active player's turn is skipped (event `turn_skipped`) once no
  *   suggestion is waiting – unless every remaining player is away.
+ * Players who left the game (`game.left`) always count as away.
  * Returns the game unchanged when nothing applies.
  */
-export function resolveAway(game: Game, away: readonly PlayerId[], rng: Rng): Game {
+export function resolveAway(game: Game, absent: readonly PlayerId[], rng: Rng): Game {
+  const away = [...absent, ...game.left];
   let current = game;
   // Each iteration resolves one disprove or one skip; bounded by player count.
   for (let guard = 0; guard < 2 * (game.play?.turnOrder.length ?? 0) + 2; guard++) {

@@ -1,33 +1,41 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_ROOM_SETTINGS,
+  addPlayer,
   chooseCharacter,
   createGame,
   gameId,
-  joinGame,
-  playerId,
-  kickPlayer,
   makeAccusation,
+  playerId,
   removePlayer,
   renamePlayer,
   returnToLobby,
-  roomCode,
+  sessionId,
+  setHost,
+  startGame,
+  type Game,
 } from "../src/index.js";
-import { codeOf, lobbyWith, pid, room, started, unwrap, withState } from "./helpers.js";
+import { codeOf, constRng, lobbyWith, pid, room, started, unwrap, withState } from "./helpers.js";
 
-const host = { id: playerId("h"), name: "Host" };
+const host = playerId("h");
+
+function finishedGame(chars: Parameters<typeof started>[0] = ["red", "blue"]): Game {
+  const s = started(chars);
+  const inRoom = withState(s, { pawns: { red: room("kitchen") } });
+  return unwrap(makeAccusation(inRoom, pid("red"), s.play!.envelope));
+}
 
 describe("lobby", () => {
-  it("createGame starts in LOBBY with the host", () => {
-    const g = createGame(gameId("g"), roomCode("R"), host);
+  it("createGame starts in LOBBY without players", () => {
+    const g = createGame(sessionId("R"), host);
     expect(g).toEqual({
-      id: "g",
-      roomCode: "R",
+      id: "R",
+      sessionId: "R",
       hostId: "h",
       maxPlayers: 6,
       phase: "LOBBY",
-      players: [host],
-      spectators: [],
+      players: [],
+      left: [],
       play: null,
       lastResult: null,
       lastPlay: null,
@@ -35,20 +43,28 @@ describe("lobby", () => {
     });
   });
 
-  it("joinGame adds players and rejects duplicates, full rooms and started games", () => {
-    let g = createGame(gameId("g"), roomCode("R"), host);
-    expect(codeOf(joinGame(g, host))).toBe("PLAYER_ALREADY_JOINED");
-    for (let i = 0; i < 5; i++) g = unwrap(joinGame(g, { id: playerId(`p${i}`), name: `P${i}` }));
-    expect(g.players).toHaveLength(6);
-    expect(codeOf(joinGame(g, { id: playerId("x"), name: "X" }))).toBe("GAME_FULL");
-    const s = started(["red", "blue"]);
-    expect(codeOf(joinGame(s, { id: playerId("x"), name: "X" }))).toBe("GAME_NOT_IN_LOBBY");
+  it("addPlayer adds players in order; an existing player is a no-op", () => {
+    const g = unwrap(addPlayer(createGame(sessionId("R"), host), { id: host, nick: "Host" }));
+    expect(g.players).toEqual([{ id: host, name: "Host" }]);
+    expect(unwrap(addPlayer(g, { id: host, nick: "Other" }))).toBe(g);
   });
 
-  it("joinGame does not mutate the original game", () => {
-    const g = createGame(gameId("g"), roomCode("R"), host);
-    unwrap(joinGame(g, { id: playerId("x"), name: "X" }));
-    expect(g.players).toHaveLength(1);
+  it("addPlayer refuses a full game and a started game", () => {
+    let g = createGame(sessionId("R"), host);
+    for (let i = 0; i < 6; i++) g = unwrap(addPlayer(g, { id: playerId(`p${i}`), nick: `P${i}` }));
+    expect(codeOf(addPlayer(g, { id: playerId("x"), nick: "X" }))).toBe("GAME_FULL");
+    expect(codeOf(addPlayer(started(["red", "blue"]), { id: playerId("x"), nick: "X" }))).toBe(
+      "GAME_ALREADY_STARTED",
+    );
+    expect(codeOf(addPlayer(finishedGame(), { id: playerId("x"), nick: "X" }))).toBe(
+      "GAME_ALREADY_STARTED",
+    );
+  });
+
+  it("addPlayer does not mutate the original game", () => {
+    const g = createGame(sessionId("R"), host);
+    unwrap(addPlayer(g, { id: playerId("x"), nick: "X" }));
+    expect(g.players).toHaveLength(0);
   });
 
   it("chooseCharacter assigns, allows re-choosing own and switching, rejects taken", () => {
@@ -65,45 +81,50 @@ describe("lobby", () => {
     );
   });
 
-  it("joinGame rejects a nickname already used in the room (case-insensitive)", () => {
-    const g = createGame(gameId("g"), roomCode("R"), host);
-    expect(codeOf(joinGame(g, { id: playerId("x"), name: " host " }))).toBe("NAME_TAKEN");
-  });
-
-  it("renamePlayer changes the name in any phase, but never to a taken one", () => {
+  it("renamePlayer changes the name in any phase", () => {
     const s = started(["red", "blue"]);
     const r = unwrap(renamePlayer(s, pid("red"), "  Ada  "));
     expect(r.players.find((p) => p.id === pid("red"))?.name).toBe("Ada");
-    expect(codeOf(renamePlayer(r, pid("blue"), "ADA"))).toBe("NAME_TAKEN");
-    expect(unwrap(renamePlayer(r, pid("red"), "ada")).players[0]?.name).toBe("ada");
     expect(codeOf(renamePlayer(r, playerId("nobody"), "Zed"))).toBe("PLAYER_NOT_FOUND");
   });
 
-  it("removePlayer works only in the lobby and passes the host role on", () => {
-    const l = lobbyWith(["red", "blue", "green"]);
-    const r = unwrap(removePlayer(l, l.hostId));
-    expect(r.players).toHaveLength(2);
-    expect(r.hostId).toBe(r.players[0]?.id);
-    const other = unwrap(removePlayer(l, pid("green")));
-    expect(other.hostId).toBe(l.hostId);
-    expect(codeOf(removePlayer(l, playerId("nobody")))).toBe("PLAYER_NOT_FOUND");
-    expect(codeOf(removePlayer(started(["red", "blue"]), pid("blue")))).toBe("GAME_NOT_IN_LOBBY");
+  it("setHost sets any member as host, also a non-player", () => {
+    const g = lobbyWith(["red", "blue"]);
+    expect(setHost(g, pid("blue")).hostId).toBe(pid("blue"));
+    const spectatorHost = setHost(g, playerId("spectator"));
+    expect(spectatorHost.hostId).toBe("spectator");
+    expect(unwrap(startGame(spectatorHost, playerId("spectator"), constRng(0))).phase).toBe("IN_PROGRESS");
   });
 
-  it("kickPlayer: host only, not self, lobby only", () => {
-    const l = lobbyWith(["red", "blue"]);
-    const guest = l.players.find((p) => p.id !== l.hostId)!.id;
-    expect(codeOf(kickPlayer(l, guest, l.hostId))).toBe("NOT_HOST");
-    expect(codeOf(kickPlayer(l, l.hostId, l.hostId))).toBe("CANNOT_KICK_SELF");
-    expect(unwrap(kickPlayer(l, l.hostId, guest)).players.map((p) => p.id)).toEqual([l.hostId]);
+  it("removePlayer in the lobby removes the player for any reason; the host stays", () => {
+    const l = lobbyWith(["red", "blue", "green"]);
+    for (const reason of ["left", "kicked", "spectate"] as const) {
+      const r = unwrap(removePlayer(l, l.hostId, reason));
+      expect(r.players.map((p) => p.id)).toEqual([pid("blue"), pid("green")]);
+      expect(r.hostId).toBe(l.hostId);
+      expect(r.left).toEqual([]);
+    }
+    expect(codeOf(removePlayer(l, playerId("nobody"), "left"))).toBe("PLAYER_NOT_FOUND");
+  });
+
+  it("removePlayer during play: left = permanently away, other reasons refused", () => {
+    const s = started(["red", "blue"]);
+    expect(codeOf(removePlayer(s, pid("blue"), "kicked"))).toBe("GAME_ALREADY_STARTED");
+    expect(codeOf(removePlayer(s, pid("blue"), "spectate"))).toBe("GAME_ALREADY_STARTED");
+    expect(codeOf(removePlayer(s, playerId("nobody"), "left"))).toBe("PLAYER_NOT_FOUND");
+    const r = unwrap(removePlayer(s, pid("blue"), "left"));
+    expect(r.players).toEqual(s.players);
+    expect(r.left).toEqual([pid("blue")]);
+    expect(unwrap(removePlayer(r, pid("blue"), "left")).left).toEqual([pid("blue")]);
+    const f = finishedGame();
+    expect(unwrap(removePlayer(f, pid("blue"), "left")).left).toEqual([pid("blue")]);
+    expect(codeOf(removePlayer(f, pid("blue"), "kicked"))).toBe("GAME_ALREADY_STARTED");
   });
 
   it("returnToLobby: a finished game goes back to the lobby with the last result", () => {
     const s = started(["red", "blue"]);
     expect(codeOf(returnToLobby(s, s.hostId, gameId("g2")))).toBe("GAME_NOT_FINISHED");
-    const envelope = s.play!.envelope;
-    const inRoom = withState(s, { pawns: { red: room("kitchen") } });
-    const finished = unwrap(makeAccusation(inRoom, pid("red"), envelope));
+    const finished = finishedGame();
     const guest = finished.players.find((p) => p.id !== finished.hostId)!.id;
     expect(codeOf(returnToLobby(finished, guest, gameId("g2")))).toBe("NOT_HOST");
     const r = unwrap(returnToLobby(finished, finished.hostId, gameId("g2")));
@@ -115,7 +136,15 @@ describe("lobby", () => {
       winnerId: pid("red"),
       winnerName: s.players.find((p) => p.id === pid("red"))!.name,
       reason: "ACCUSATION",
-      envelope,
+      envelope: finished.play!.envelope,
     });
+  });
+
+  it("returnToLobby drops the players who left during play", () => {
+    const f = unwrap(removePlayer(finishedGame(["red", "blue", "green"]), pid("blue"), "left"));
+    const r = unwrap(returnToLobby(f, f.hostId, gameId("g2")));
+    expect(r.players.map((p) => p.id)).toEqual([pid("red"), pid("green")]);
+    expect(r.left).toEqual([]);
+    expect(r.lastPlay?.players).toEqual(f.players);
   });
 });

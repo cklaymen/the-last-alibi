@@ -1,3 +1,5 @@
+// Copied in batch 07 / P3 from games/alibi/game (room rules removed from the game domain).
+// Not compiled yet: P6 adapts it to the platform room model (imports, types, error codes).
 import { describe, expect, it } from "vitest";
 import {
   MAX_SPECTATORS,

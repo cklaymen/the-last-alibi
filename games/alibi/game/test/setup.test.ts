@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   START_POSITIONS,
   characterIds,
+  addPlayer,
   createGame,
-  gameId,
-  joinGame,
   playerId,
-  roomCode,
+  sessionId,
   roomIds,
   startGame,
   updateSettings,
@@ -24,8 +23,9 @@ describe("startGame guards", () => {
     expect(codeOf(startGame(lobby, pid("blue"), constRng()))).toBe("NOT_HOST");
     const solo = lobbyWith(["red"]);
     expect(codeOf(startGame(solo, pid("red"), constRng()))).toBe("NOT_ENOUGH_PLAYERS");
-    let noChar = createGame(gameId("g"), roomCode("R"), { id: playerId("a"), name: "A" });
-    noChar = unwrap(joinGame(noChar, { id: playerId("b"), name: "B" }));
+    let noChar = createGame(sessionId("R"), playerId("a"));
+    noChar = unwrap(addPlayer(noChar, { id: playerId("a"), nick: "A" }));
+    noChar = unwrap(addPlayer(noChar, { id: playerId("b"), nick: "B" }));
     expect(codeOf(startGame(noChar, playerId("a"), constRng()))).toBe("CHARACTER_REQUIRED");
     const s = unwrap(startGame(lobby, pid("red"), constRng()));
     expect(codeOf(startGame(s, pid("red"), constRng()))).toBe("GAME_NOT_IN_LOBBY");

@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   gameId,
-  joinAsSpectator,
   makeAccusation,
-  playerId,
-  reassignHost,
   replaySource,
   returnToLobby,
   startGame,
@@ -44,16 +41,5 @@ describe("end screen", () => {
     expect(replaySource(lobby)).toEqual(lobby.lastPlay);
     const next = unwrap(startGame({ ...lobby }, lobby.hostId, () => 0));
     expect(replaySource(next)).toBeNull();
-  });
-
-  it("reassignHost moves host to the first present player, then spectator", () => {
-    const spectator = playerId("s1");
-    const g = unwrap(joinAsSpectator(lobbyWith(["red", "white", "blue"]), { id: spectator, name: "Zed" }));
-    expect(reassignHost(g, []).hostId).toBe(pid("red"));
-    expect(reassignHost(g, [pid("white")]).hostId).toBe(pid("red"));
-    expect(reassignHost(g, [pid("red")]).hostId).toBe(pid("white"));
-    expect(reassignHost(g, [pid("red"), pid("white")]).hostId).toBe(pid("blue"));
-    expect(reassignHost(g, [pid("red"), pid("white"), pid("blue")]).hostId).toBe(spectator);
-    expect(reassignHost(g, [pid("red"), pid("white"), pid("blue"), spectator]).hostId).toBe(pid("red"));
   });
 });
