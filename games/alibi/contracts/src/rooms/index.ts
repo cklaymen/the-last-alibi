@@ -19,7 +19,8 @@ export const joinRoomSchema = z.object({
  * online  – at least one connected socket;
  * offline – disconnected for less than the grace period (30 s);
  * away    – disconnected longer (only during a game: turns are skipped and
- *           the server shows cards for them; in the lobby they are removed).
+ *           the server shows cards for them).
+ * The platform reports it to the game (`player.presence` session event).
  */
 export const presenceSchema = z.enum(["online", "offline", "away"]);
 
@@ -46,7 +47,6 @@ export const roomSummarySchema = z.object({
   maxPlayers: z.number().int(),
   phase: z.enum(["LOBBY", "IN_PROGRESS", "FINISHED"]),
   players: z.array(playerSummarySchema),
-  spectators: z.array(playerSummarySchema),
   lastResult: lastResultSchema.nullable(),
   settings: roomSettingsSchema,
 });

@@ -8,21 +8,21 @@ export const defaultRngFactory: RngFactory = () => Math.random;
 
 export type DicePair = readonly [number, number];
 
-/** Scripted dice for tests (room code → queued pairs). */
+/** Scripted dice for tests (session id → queued pairs). */
 @Injectable()
 export class DiceQueue {
   private readonly queues = new Map<string, DicePair[]>();
 
-  public enqueue(roomCode: string, pairs: readonly DicePair[]): void {
-    this.queues.set(roomCode, [...(this.queues.get(roomCode) ?? []), ...pairs]);
+  public enqueue(sessionId: string, pairs: readonly DicePair[]): void {
+    this.queues.set(sessionId, [...(this.queues.get(sessionId) ?? []), ...pairs]);
   }
 
-  public peek(roomCode: string): DicePair | undefined {
-    return this.queues.get(roomCode)?.[0];
+  public peek(sessionId: string): DicePair | undefined {
+    return this.queues.get(sessionId)?.[0];
   }
 
-  public shift(roomCode: string): void {
-    this.queues.get(roomCode)?.shift();
+  public shift(sessionId: string): void {
+    this.queues.get(sessionId)?.shift();
   }
 }
 

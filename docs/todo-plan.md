@@ -152,16 +152,16 @@ Sequential, inline. P6 needs only P2, so it may go before P3–P5 if preferred.
 
 ## P4 – Alibi API as a game server
 
-- [ ] New module `sessions`:
+- [x] New module `sessions`:
   - the four endpoints of the contract (bearer `PLATFORM_SECRET`, Zod from `game-sdk`);
   - players → `addPlayer` / `removePlayer`; events → `commit` pipeline: presence → `resolveAway`, `player.renamed` → `renamePlayer`, `host.changed` → `setHost`, `session.closed` → delete the game.
-- [ ] Socket handshake: `verifyGameToken` → `socket.data.{sessionId, playerId, role}`. Spectators get the public state only.
-- [ ] `GET /sessions/:id/replay` (bearer JWT).
-- [ ] Remove the modules `rooms`, `session`, `public-rooms` and `presence`. Presence in the public state comes from events.
-- [ ] Testing:
+- [x] Socket handshake: `verifyGameToken` → `socket.data.{sessionId, playerId, role}`. Spectators get the public state only.
+- [x] `GET /sessions/:id/replay` (bearer JWT).
+- [x] Remove the modules `rooms`, `session`, `public-rooms` and `presence`. Presence in the public state comes from events.
+- [x] Testing:
   - `POST /testing/sessions {players, spectators}` → `{ sessionId, tokens: [{ id, nick, role, token }] }`;
   - scenario at `POST /testing/sessions/:id/scenario` (same schema).
-- [ ] Global prefix `/games/alibi/api` and socket path `/games/alibi/socket.io`.
+- [x] Global prefix `/games/alibi/api` and socket path `/games/alibi/socket.io`.
 - **Done:** API tests rewritten for sessions; privacy tests for spectators and players kept; Review Focus 1–3 covered.
 
 ## P5 – Alibi web as an MF remote + standalone

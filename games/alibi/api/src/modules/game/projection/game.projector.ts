@@ -22,7 +22,7 @@ import type {
   ReplayResponse,
   RoomSummary,
 } from "@mystery-game/contracts";
-import { PresenceRegistry } from "../../presence/index.js";
+import { PresenceStore } from "../presence.store.js";
 import { TurnClock } from "../clock/turn-clock.js";
 
 const copyTriple = (t: Triple): Triple => ({ suspect: t.suspect, weapon: t.weapon, room: t.room });
@@ -35,8 +35,6 @@ const copySettings = (s: RoomSettings): RoomSummary["settings"] => ({
   disproveTimeLimitSec: s.disproveTimeLimitSec,
   roomCards: s.roomCards,
   autoNotes: s.autoNotes,
-  visibility: s.visibility,
-  allowSpectators: s.allowSpectators,
 });
 
 const copyLocation = (l: Location): PublicGameState["pawns"][number]["location"] =>
@@ -51,7 +49,7 @@ const copyLocation = (l: Location): PublicGameState["pawns"][number]["location"]
 @Injectable()
 export class GameProjector {
   public constructor(
-    @Inject(PresenceRegistry) private readonly presence: PresenceRegistry,
+    @Inject(PresenceStore) private readonly presence: PresenceStore,
     @Inject(TurnClock) private readonly clock: TurnClock,
   ) {}
 
@@ -59,7 +57,7 @@ export class GameProjector {
     const last = game.lastResult;
     return {
       id: game.id,
-      code: game.roomCode,
+      code: game.sessionId,
       hostId: game.hostId,
       maxPlayers: game.maxPlayers,
       phase: game.phase,
@@ -67,12 +65,7 @@ export class GameProjector {
         id: p.id,
         name: p.name,
         ...(p.characterId !== undefined ? { characterId: p.characterId } : {}),
-        presence: this.presence.status(game.roomCode, p.id),
-      })),
-      spectators: game.spectators.map((s) => ({
-        id: s.id,
-        name: s.name,
-        presence: this.presence.status(game.roomCode, s.id),
+        presence: this.presenceOf(game, p.id),
       })),
       lastResult: last
         ? {
@@ -102,7 +95,7 @@ export class GameProjector {
           characterId: player?.characterId ?? "red",
           cardCount: play.hands[id]?.length ?? 0,
           eliminated: play.eliminated.includes(id),
-          presence: this.presence.status(game.roomCode, id),
+          presence: this.presenceOf(game, id),
         };
       }),
       turnOrder: [...play.turnOrder],
@@ -132,7 +125,7 @@ export class GameProjector {
       winner: play.winner ? { playerId: play.winner.playerId, reason: play.winner.reason } : null,
       envelope: finished ? copyTriple(play.envelope) : null,
       settings: copySettings(game.settings),
-      timer: finished ? null : this.clock.view(game.roomCode),
+      timer: finished ? null : this.clock.view(game.sessionId),
       // Which rooms hold a face-down card – never which card.
       roomsWithCards: roomIds.filter((r) => play.roomCards[r] !== undefined),
     };
@@ -196,6 +189,11 @@ export class GameProjector {
         known: Object.fromEntries(Object.entries(f.known).map(([id, cards]) => [id, [...cards]])),
       })),
     };
+  }
+
+  /** Players who left the room during play stay away for good. */
+  private presenceOf(game: Game, playerId: PlayerId): RoomSummary["players"][number]["presence"] {
+    return game.left.includes(playerId) ? "away" : this.presence.status(game.sessionId, playerId);
   }
 
   private isEliminated(play: PlayState, playerId: PlayerId): boolean {

@@ -4,30 +4,28 @@ import {
   type CardId,
   type ErrorResponse,
   type ReplayResponse,
-  type RoomSessionResponse,
   type Scenario,
 } from "@mystery-game/contracts";
 import {
   applyScenario,
   connectClient,
-  FakeTime,
   http,
+  member,
+  platform,
+  sessionEvent,
   settle,
+  signToken,
   startApp,
-  startedRoom,
+  startedSession,
   waitFor,
   type Client,
   type TestApp,
 } from "./helpers.js";
 
-const GRACE_MS = 1000;
-
 let app: TestApp;
-let time: FakeTime;
 let open: Client[] = [];
 beforeAll(async () => {
-  time = new FakeTime();
-  app = await startApp({ graceMs: GRACE_MS, time });
+  app = await startApp();
 });
 afterEach(() => {
   for (const c of open) c.socket.disconnect();
@@ -56,20 +54,12 @@ const scenario: Scenario = {
   activePlayer: "Alice",
 };
 
-async function joinAs(code: string, name: string, role: "player" | "spectator") {
-  return http<RoomSessionResponse & ErrorResponse>(app, "POST", "/rooms/join", {
-    playerName: name,
-    roomCode: code,
-    role,
-  });
-}
-
 const replay = (code: string, token: string | undefined) =>
-  http<ReplayResponse & ErrorResponse>(app, "GET", `/rooms/${code}/replay`, undefined, token);
+  http<ReplayResponse & ErrorResponse>(app, "GET", `/sessions/${code}/replay`, undefined, token);
 
 /** Started 3-player game with the scenario applied (Alice active in the kitchen). */
 async function game(): Promise<{ code: string; alice: Client; bob: Client; carol: Client }> {
-  const { code, clients } = await startedRoom(app, ["Alice", "Bob", "Carol"]);
+  const { code, clients } = await startedSession(app, ["Alice", "Bob", "Carol"]);
   const [alice, bob, carol] = track(clients) as [Client, Client, Client];
   await applyScenario(app, code, scenario);
   return { code, alice, bob, carol };
@@ -85,10 +75,10 @@ async function finish(alice: Client, bob: Client, observer: Client): Promise<voi
   await settle();
 }
 
-async function away(client: Client, observer: Client): Promise<void> {
-  client.socket.disconnect();
-  await settle();
-  time.advance(GRACE_MS);
+/** The platform removes a player who left the room during play (permanently away). */
+async function leave(code: string, client: Client, observer: Client): Promise<void> {
+  const res = await platform(app, "DELETE", `/sessions/${code}/players/${client.playerId}?reason=left`);
+  expect(res.status).toBe(200);
   await waitFor(
     () => observer.lastRoom()?.players.find((p) => p.id === client.playerId)?.presence === "away",
   );
@@ -123,11 +113,11 @@ describe("end screen", () => {
     expect(await bob.send("room:new_game")).toEqual({ ok: false, code: "NOT_HOST" });
   });
 
-  it("room:new_game returns everyone to the lobby with characters kept and away players removed", async () => {
+  it("room:new_game returns everyone to the lobby with characters kept and players who left removed", async () => {
     const { code, alice, bob, carol } = await game();
-    await away(carol, alice);
+    await leave(code, carol, alice);
     await finish(alice, bob, bob);
-    // On the end screen the away player is still there.
+    // On the end screen the player who left is still there.
     expect(bob.lastRoom()!.players.map((p) => p.name)).toEqual(["Alice", "Bob", "Carol"]);
 
     expect(await alice.send("room:new_game")).toEqual({ ok: true });
@@ -136,30 +126,25 @@ describe("end screen", () => {
     expect(room.players.map((p) => p.name)).toEqual(["Alice", "Bob"]);
     expect(room.players.map((p) => p.characterId)).toEqual(["red", "yellow"]);
     expect(await bob.send("room:choose_character", { characterId: "green" })).toEqual({ ok: true });
-    expect(
-      await http<ErrorResponse>(app, "GET", `/rooms/${code}/session`, undefined, carol.token),
-    ).toEqual({ status: 401, body: { code: "UNAUTHORIZED" } });
+    // Carol's player token is no longer accepted.
+    await expect(connectClient(app, { id: carol.playerId, nick: "Carol", role: "player", token: carol.token })).rejects.toThrow("UNAUTHORIZED");
   });
 
-  it("nobody can join while FINISHED", async () => {
+  it("nobody can join as a player while FINISHED (GAME_ALREADY_STARTED)", async () => {
     const { code, alice, bob, carol } = await game();
     await finish(alice, bob, carol);
-    for (const role of ["player", "spectator"] as const) {
-      expect(await joinAs(code, `New ${role}`, role)).toEqual({
-        status: 409,
-        body: { code: "GAME_NOT_IN_LOBBY" },
-      });
-    }
+    const res = await platform<ErrorResponse>(app, "POST", `/sessions/${code}/players`, { id: "new", nick: "New" });
+    expect(res).toEqual({ status: 409, body: { code: "GAME_ALREADY_STARTED" } });
   });
 
-  it("away host on the end screen is replaced by a present player", async () => {
-    const { alice, bob, carol } = await game();
+  it("the host chosen by the platform (host.changed) can start a new game", async () => {
+    const { code, alice, bob, carol } = await game();
     await finish(alice, bob, carol);
-    await away(alice, bob);
-    expect(bob.lastRoom()!.hostId).toBe(bob.playerId);
+    await sessionEvent(app, code, { type: "host.changed", hostId: bob.playerId });
+    await waitFor(() => carol.lastRoom()?.hostId === bob.playerId);
+    expect(await alice.send("room:new_game")).toEqual({ ok: false, code: "NOT_HOST" });
     expect(await bob.send("room:new_game")).toEqual({ ok: true });
-    await waitFor(() => bob.lastRoom()?.phase === "LOBBY");
-    expect(bob.lastRoom()!.players.map((p) => p.name)).toEqual(["Bob", "Carol"]);
+    await waitFor(() => carol.lastRoom()?.phase === "LOBBY");
   });
 });
 
@@ -179,7 +164,7 @@ describe("replay", () => {
     expect(await replay(code, carol.token)).toEqual(notAvailable);
   });
 
-  it("replay requires a member token of the room", async () => {
+  it("replay requires a member token of the session", async () => {
     const { code, alice, bob, carol } = await game();
     await finish(alice, bob, carol);
     const unauthorized = { status: 401, body: { code: "UNAUTHORIZED" } };
@@ -187,6 +172,8 @@ describe("replay", () => {
     expect(await replay(code, "nope")).toEqual(unauthorized);
     const other = await game();
     expect(await replay(code, other.alice.token)).toEqual(unauthorized);
+    expect(await replay(code, await signToken({ sessionId: code }, "wrong-secret"))).toEqual(unauthorized);
+    expect(await replay(code, await signToken({ sessionId: code, game: "other" }))).toEqual(unauthorized);
   });
 
   it("replay after the game reveals all hands and frames match events", async () => {
@@ -237,8 +224,7 @@ describe("replay", () => {
 
   it("spectator can fetch the replay after the game", async () => {
     const { code, alice, bob, carol } = await game();
-    const joined = await joinAs(code, "Sam", "spectator");
-    const sam = track(await connectClient(app, "Sam", joined.body.session));
+    const sam = track(await connectClient(app, await member(code, "Sam", "spectator")));
     expect((await replay(code, sam.token)).status).toBe(409);
     await finish(alice, bob, carol);
     const res = await replay(code, sam.token);

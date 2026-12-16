@@ -1,12 +1,13 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { CardId, Scenario } from "@mystery-game/contracts";
 import {
+  API,
   applyScenario,
   connectClient,
-  createRoom,
+  createSession,
   settle,
   startApp,
-  startedRoom,
+  startedSession,
   waitFor,
   type Client,
   type RecordedEvent,
@@ -47,7 +48,7 @@ const suggestionScenario: Scenario = {
 
 describe("starting a game", () => {
   it("only the host can start", async () => {
-    const { clients } = await createRoom(app, ["Alice", "Bob"]);
+    const { clients } = await createSession(app, ["Alice", "Bob"]);
     track(clients);
     await clients[0]!.send("room:choose_character", { characterId: "red" });
     await clients[1]!.send("room:choose_character", { characterId: "yellow" });
@@ -56,7 +57,7 @@ describe("starting a game", () => {
 
   it.each([2, 3, 4, 5, 6])("deals a private hand to each of %i players", async (n) => {
     const names = Array.from({ length: n }, (_, i) => `Player${i}`);
-    const { clients } = await startedRoom(app, names);
+    const { clients } = await startedSession(app, names);
     track(clients);
     const hands = clients.map((c) => c.lastPrivate()!.hand);
     const sizes = hands.map((h) => h.length);
@@ -76,11 +77,11 @@ describe("starting a game", () => {
   });
 
   it("re-sends room, public and private state on reconnect", async () => {
-    const { clients } = await startedRoom(app, ["Alice", "Bob"]);
+    const { clients } = await startedSession(app, ["Alice", "Bob"]);
     track(clients);
     const bob = clients[1]!;
     bob.socket.disconnect();
-    const again = await connectClient(app, "Bob", { playerId: bob.playerId, token: bob.token });
+    const again = await connectClient(app, { id: bob.playerId, nick: "Bob", role: "player", token: bob.token });
     track([again]);
     await waitFor(() => again.lastPrivate() !== undefined && again.lastPublic() !== undefined);
     expect(again.lastPrivate()!.hand).toEqual(bob.lastPrivate()!.hand);
@@ -89,7 +90,7 @@ describe("starting a game", () => {
 
 describe("turns", () => {
   it("roll out of turn → NOT_YOUR_TURN; scripted dice are used", async () => {
-    const { code, clients } = await startedRoom(app, ["Alice", "Bob"]);
+    const { code, clients } = await startedSession(app, ["Alice", "Bob"]);
     const [alice, bob] = track(clients) as [Client, Client];
     expect(await bob.send("turn:roll")).toEqual({ ok: false, code: "NOT_YOUR_TURN" });
     await applyScenario(app, code, { dice: [[3, 4]], activePlayer: "Alice" });
@@ -123,7 +124,7 @@ function valuesOfKey(value: unknown, key: string, out: unknown[] = []): unknown[
 
 describe("suggestion, disprove, accusation, new game (privacy)", () => {
   it("never leaks the envelope, other hands or reveals", async () => {
-    const { code, clients } = await startedRoom(app, ["Alice", "Bob", "Carol"]);
+    const { code, clients } = await startedSession(app, ["Alice", "Bob", "Carol"]);
     const [alice, bob, carol] = track(clients) as [Client, Client, Client];
     await applyScenario(app, code, suggestionScenario);
     const carolSinceScenario = carol.events.length;
@@ -202,7 +203,7 @@ describe("suggestion, disprove, accusation, new game (privacy)", () => {
   });
 
   it("a wrong accusation shows the envelope only to the accuser", async () => {
-    const { code, clients } = await startedRoom(app, ["Alice", "Bob", "Carol"]);
+    const { code, clients } = await startedSession(app, ["Alice", "Bob", "Carol"]);
     const [alice, bob, carol] = track(clients) as [Client, Client, Client];
     await applyScenario(app, code, {
       envelope: ENVELOPE,
@@ -228,9 +229,9 @@ describe("suggestion, disprove, accusation, new game (privacy)", () => {
   });
 
   it("scenario with an unknown player name → 400", async () => {
-    const { code, clients } = await startedRoom(app, ["Alice", "Bob"]);
+    const { code, clients } = await startedSession(app, ["Alice", "Bob"]);
     track(clients);
-    const res = await fetch(`${app.url}/testing/rooms/${code}/scenario`, {
+    const res = await fetch(`${app.url}${API}/testing/sessions/${code}/scenario`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ activePlayer: "Nobody" }),
@@ -242,7 +243,7 @@ describe("suggestion, disprove, accusation, new game (privacy)", () => {
 
 describe("projection fields", () => {
   it("game:state contains settings, the turn timer, roomsWithCards []; game:private contains roomCards []", async () => {
-    const { clients } = await createRoom(app, ["Alice", "Bob"]);
+    const { clients } = await createSession(app, ["Alice", "Bob"]);
     const [alice, bob] = track(clients) as [Client, Client];
     expect(await alice.send("room:settings", { autoNotes: false })).toEqual({ ok: true });
     await alice.send("room:choose_character", { characterId: "red" });
@@ -258,7 +259,7 @@ describe("projection fields", () => {
   });
 
   it("game:state contains the full event history", async () => {
-    const { clients } = await startedRoom(app, ["Alice", "Bob"]);
+    const { clients } = await startedSession(app, ["Alice", "Bob"]);
     const [alice, bob] = track(clients) as [Client, Client];
     for (let i = 0; i < 30; i++) {
       const active = i % 2 === 0 ? alice : bob;
@@ -277,7 +278,7 @@ describe("projection fields", () => {
 
 describe("face-down room cards", () => {
   const startWithRoomCards = async (n: number) => {
-    const { code, clients } = await createRoom(app, ["Alice", "Bob", "Carol"]);
+    const { code, clients } = await createSession(app, ["Alice", "Bob", "Carol"]);
     const [alice, bob, carol] = track(clients) as [Client, Client, Client];
     expect(await alice.send("room:settings", { roomCards: n })).toEqual({ ok: true });
     await alice.send("room:choose_character", { characterId: "red" });

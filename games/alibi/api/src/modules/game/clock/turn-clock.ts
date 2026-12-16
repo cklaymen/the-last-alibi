@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleDestroy } from "@nestjs/common";
 import type { Game, PlayState } from "@mystery-game/game";
 import type { PublicGameState } from "@mystery-game/contracts";
-import { TIMER, type Timer } from "../../presence/index.js";
+import { TIMER, type Timer } from "./timer.js";
 import { CLOCK, type Clock } from "./clock.js";
 
 export type TimerKind = "turn" | "disprove";
@@ -44,7 +44,7 @@ const limitMs = (sec: number | null, override: number | undefined): number | nul
   override ?? (sec === null ? null : sec * 1000);
 
 /**
- * Turn and disprove countdowns per room. `sync` is called after every saved
+ * Turn and disprove countdowns per session. `sync` is called after every saved
  * change: it starts, pauses, resumes or cancels countdowns so they match the
  * game. The turn countdown is paused (not reset) while a disprove is pending.
  * Expired countdowns call `onExpire(kind, key)`; the caller re-checks
@@ -61,7 +61,7 @@ export class TurnClock implements OnModuleDestroy {
   ) {}
 
   public sync(game: Game, onExpire: ExpireHandler): void {
-    const code = game.roomCode;
+    const code = game.sessionId;
     const play = game.play;
     if (game.phase !== "IN_PROGRESS" || !play) {
       this.reset(code);
@@ -99,8 +99,8 @@ export class TurnClock implements OnModuleDestroy {
   }
 
   /** The countdown players see: the disprove one while it runs, otherwise the turn one. */
-  public view(roomCode: string): PublicGameState["timer"] {
-    const state = this.rooms.get(roomCode);
+  public view(sessionId: string): PublicGameState["timer"] {
+    const state = this.rooms.get(sessionId);
     const countdown = state?.disprove ?? state?.turn;
     if (!countdown) return null;
     return {
@@ -111,36 +111,36 @@ export class TurnClock implements OnModuleDestroy {
     };
   }
 
-  public isCurrent(roomCode: string, key: string): boolean {
-    const state = this.rooms.get(roomCode);
+  public isCurrent(sessionId: string, key: string): boolean {
+    const state = this.rooms.get(sessionId);
     if (!state) return false;
     if (state.disprove) return state.disprove.key === key;
     return state.turn?.key === key && state.turn.startedAt !== null;
   }
 
-  /** Room deleted: cancels its countdowns and drops its test override. */
-  public forget(roomCode: string): void {
-    this.reset(roomCode);
-    this.overrides.delete(roomCode);
+  /** Session closed: cancels its countdowns and drops its test override. */
+  public forget(sessionId: string): void {
+    this.reset(sessionId);
+    this.overrides.delete(sessionId);
   }
 
   /** Test API only: overrides the limits (ms) and restarts the countdowns on the next sync. */
-  public setOverride(roomCode: string, ms: TimeLimitsOverride): void {
-    const prev = this.overrides.get(roomCode);
-    this.overrides.set(roomCode, {
+  public setOverride(sessionId: string, ms: TimeLimitsOverride): void {
+    const prev = this.overrides.get(sessionId);
+    this.overrides.set(sessionId, {
       turn: ms.turn ?? prev?.turn,
       disprove: ms.disprove ?? prev?.disprove,
     });
-    this.reset(roomCode);
+    this.reset(sessionId);
   }
 
-  /** Cancels the room's countdowns; the next sync starts fresh ones. */
-  public reset(roomCode: string): void {
-    const state = this.rooms.get(roomCode);
+  /** Cancels the session's countdowns; the next sync starts fresh ones. */
+  public reset(sessionId: string): void {
+    const state = this.rooms.get(sessionId);
     if (!state) return;
     this.stop(state.turn);
     this.stop(state.disprove);
-    this.rooms.delete(roomCode);
+    this.rooms.delete(sessionId);
   }
 
   public onModuleDestroy(): void {

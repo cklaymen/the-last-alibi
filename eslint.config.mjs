@@ -75,14 +75,14 @@ const policies = [
   { from: { element: { type: "contracts" } }, allow: [el("contracts"), el("game")] },
 
   // ── games/alibi/api ──────────────────────────────────────────────────────────────
-  { from: { element: { type: "api-shared" } }, allow: [el("api-shared"), el("contracts"), el("game")] },
+  { from: { element: { type: "api-shared" } }, allow: [el("api-shared"), el("contracts"), el("game"), el("game-sdk")] },
   {
     from: { element: { type: "api-module" } },
-    allow: [el("api-shared"), el("contracts"), el("game"), entry("api-module")],
+    allow: [el("api-shared"), el("contracts"), el("game"), el("game-sdk"), entry("api-module")],
   },
   {
     from: { element: { type: "api" } },
-    allow: [el("api"), el("api-shared"), el("api-module"), el("contracts"), el("game")],
+    allow: [el("api"), el("api-shared"), el("api-module"), el("contracts"), el("game"), el("game-sdk")],
   },
 
   // ── games/alibi/web ──────────────────────────────────────────────────────────────

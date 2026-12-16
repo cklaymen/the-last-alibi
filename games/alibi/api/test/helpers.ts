@@ -2,20 +2,25 @@ import "reflect-metadata";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { io, type Socket } from "socket.io-client";
+import { randomInt, randomUUID } from "node:crypto";
 import type {
   ClientToServerEvents,
   CommandResult,
   PrivateGameState,
   PublicGameState,
-  RoomSessionResponse,
   RoomSummary,
   Scenario,
   ServerToClientEvents,
 } from "@mystery-game/contracts";
 import type { CharacterId } from "@mystery-game/game";
-import { AppModule } from "../src/app.module.js";
-import { CLOCK, type Clock } from "../src/modules/game/index.js";
-import { PRESENCE_OPTIONS, TIMER, type Timer } from "../src/modules/presence/index.js";
+import { DEV_PLATFORM_SECRET, signGameToken, type GameTokenClaims, type MemberRole } from "@party-games/game-sdk";
+import { AppModule, configureApp } from "../src/app.module.js";
+import { CLOCK, TIMER, type Clock, type Timer } from "../src/modules/game/index.js";
+
+/** Secret of the test app (also used to sign member tokens). */
+export const SECRET = DEV_PLATFORM_SECRET;
+export const API = "/games/alibi/api";
+export const SOCKET_PATH = "/games/alibi/socket.io";
 
 export interface TestApp {
   url: string;
@@ -23,8 +28,6 @@ export interface TestApp {
 }
 
 export interface StartOptions {
-  /** Presence grace period (default: a long one so it never fires in a test). */
-  graceMs?: number;
   /** Fake time for both TIMER and CLOCK (default: real time). */
   time?: FakeTime;
 }
@@ -68,10 +71,8 @@ export class FakeTime implements Timer, Clock {
 
 export async function startApp(options: StartOptions = {}): Promise<TestApp> {
   let builder = Test.createTestingModule({
-    imports: [AppModule.forRoot({ enableTestApi: true })],
-  })
-    .overrideProvider(PRESENCE_OPTIONS)
-    .useValue({ graceMs: options.graceMs ?? 60_000 });
+    imports: [AppModule.forRoot({ enableTestApi: true, platformSecret: SECRET })],
+  });
   if (options.time) {
     builder = builder
       .overrideProvider(TIMER)
@@ -81,6 +82,7 @@ export async function startApp(options: StartOptions = {}): Promise<TestApp> {
   }
   const moduleRef = await builder.compile();
   const app: INestApplication = moduleRef.createNestApplication({ logger: false });
+  configureApp(app);
   await app.listen(0, "127.0.0.1");
   const url = (await app.getUrl()).replace("[::1]", "127.0.0.1");
   return { url, close: () => app.close() };
@@ -91,14 +93,15 @@ export interface HttpResult<T> {
   body: T;
 }
 
+/** `path` is relative to the API prefix (`/games/alibi/api`). */
 export async function http<T = unknown>(
   app: TestApp,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "DELETE",
   path: string,
   body?: unknown,
   token?: string,
 ): Promise<HttpResult<T>> {
-  const res = await fetch(`${app.url}${path}`, {
+  const res = await fetch(`${app.url}${API}${path}`, {
     method,
     headers: {
       ...(body !== undefined ? { "content-type": "application/json" } : {}),
@@ -113,12 +116,19 @@ export type RecordedEvent =
   | { event: "room:state"; payload: RoomSummary }
   | { event: "game:state"; payload: PublicGameState }
   | { event: "game:private"; payload: PrivateGameState }
-  | { event: "room:kicked"; payload: undefined }
   | { event: "disconnect"; payload: string };
+
+export interface Member {
+  id: string;
+  nick: string;
+  role: MemberRole;
+  token: string;
+}
 
 export interface Client {
   name: string;
   playerId: string;
+  role: MemberRole;
   token: string;
   socket: Socket<ServerToClientEvents, ClientToServerEvents>;
   events: RecordedEvent[];
@@ -133,6 +143,7 @@ export function connectSocket(
   token: string | undefined,
 ): Socket<ServerToClientEvents, ClientToServerEvents> {
   return io(app.url, {
+    path: SOCKET_PATH,
     transports: ["websocket"],
     forceNew: true,
     reconnection: false,
@@ -140,17 +151,12 @@ export function connectSocket(
   });
 }
 
-export async function connectClient(
-  app: TestApp,
-  name: string,
-  session: RoomSessionResponse["session"],
-): Promise<Client> {
-  const socket = connectSocket(app, session.token);
+export async function connectClient(app: TestApp, member: Member): Promise<Client> {
+  const socket = connectSocket(app, member.token);
   const events: RecordedEvent[] = [];
   socket.on("room:state", (payload) => events.push({ event: "room:state", payload }));
   socket.on("game:state", (payload) => events.push({ event: "game:state", payload }));
   socket.on("game:private", (payload) => events.push({ event: "game:private", payload }));
-  socket.on("room:kicked", () => events.push({ event: "room:kicked", payload: undefined }));
   socket.on("disconnect", (reason) => events.push({ event: "disconnect", payload: reason }));
   await new Promise<void>((resolve, reject) => {
     socket.once("connect", () => resolve());
@@ -162,9 +168,10 @@ export async function connectClient(
       | Extract<RecordedEvent, { event: E }>["payload"]
       | undefined;
   return {
-    name,
-    playerId: session.playerId,
-    token: session.token,
+    name: member.nick,
+    playerId: member.id,
+    role: member.role,
+    token: member.token,
     socket,
     events,
     lastRoom: () => last("room:state"),
@@ -196,33 +203,70 @@ export const settle = (ms = 50): Promise<void> => new Promise((r) => setTimeout(
 export const presenceOf = (observer: Client, playerId: string): string | undefined =>
   observer.lastRoom()?.players.find((p) => p.id === playerId)?.presence;
 
-export async function createRoom(app: TestApp, names: string[]): Promise<{ code: string; clients: Client[] }> {
-  const [host, ...rest] = names;
-  const created = await http<RoomSessionResponse>(app, "POST", "/rooms", { playerName: host });
-  const code = created.body.room.code;
-  const sessions = [created.body.session];
-  for (const name of rest) {
-    const joined = await http<RoomSessionResponse>(app, "POST", "/rooms/join", {
-      playerName: name,
-      roomCode: code,
-    });
-    sessions.push(joined.body.session);
-  }
+/** A platform call (`Authorization: Bearer <PLATFORM_SECRET>`). */
+export const platform = <T = unknown>(app: TestApp, method: "POST" | "DELETE", path: string, body?: unknown) =>
+  http<T>(app, method, path, body, SECRET);
+
+export function signToken(claims: Partial<GameTokenClaims> & { sessionId: string }, secret = SECRET): Promise<string> {
+  return signGameToken(
+    { sub: randomUUID(), nick: "Someone", role: "player", game: "alibi", ...claims },
+    secret,
+  );
+}
+
+/** A member with a fresh id and a signed token (not added to the game). */
+export async function member(sessionId: string, nick: string, role: MemberRole = "player"): Promise<Member> {
+  const id = randomUUID();
+  return { id, nick, role, token: await signToken({ sub: id, nick, role, sessionId }) };
+}
+
+export const newSessionId = (): string => randomInt(100_000, 1_000_000).toString();
+
+/** Adds a player as the platform does (`POST /sessions/:id/players`); throws on refusal. */
+export async function addPlayer(app: TestApp, code: string, m: Member): Promise<void> {
+  const res = await platform(app, "POST", `/sessions/${code}/players`, { id: m.id, nick: m.nick });
+  if (res.status !== 200) throw new Error(`add player failed: ${JSON.stringify(res.body)}`);
+}
+
+/**
+ * Creates a session as the platform does: the first name is the host, every name a
+ * player (join order); optional spectators. All members are connected.
+ */
+export async function createSession(
+  app: TestApp,
+  names: string[],
+  spectatorNames: string[] = [],
+): Promise<{ code: string; clients: Client[]; spectators: Client[] }> {
+  const code = newSessionId();
+  const players = await Promise.all(names.map((n) => member(code, n)));
+  const spectators = await Promise.all(spectatorNames.map((n) => member(code, n, "spectator")));
+  const hostId = players[0]?.id ?? spectators[0]?.id ?? randomUUID();
+  const created = await platform(app, "POST", "/sessions", { sessionId: code, hostId });
+  if (created.status !== 201) throw new Error(`create failed: ${JSON.stringify(created.body)}`);
+  for (const p of players) await addPlayer(app, code, p);
   const clients: Client[] = [];
-  for (const [i, session] of sessions.entries()) {
-    clients.push(await connectClient(app, names[i] ?? "", session));
-  }
-  return { code, clients };
+  for (const p of players) clients.push(await connectClient(app, p));
+  const watching: Client[] = [];
+  for (const s of spectators) watching.push(await connectClient(app, s));
+  return { code, clients, spectators: watching };
+}
+
+/** Sends a session event as the platform does. */
+export async function sessionEvent(app: TestApp, code: string, event: unknown): Promise<void> {
+  const res = await platform(app, "POST", `/sessions/${code}/events`, event);
+  if (res.status !== 200) throw new Error(`event failed: ${JSON.stringify(res.body)}`);
+  await settle();
 }
 
 const SEATS: CharacterId[] = ["red", "yellow", "white", "green", "blue", "purple"];
 
-/** Creates a room, picks characters in seat order and starts the game. */
-export async function startedRoom(
+/** Creates a session, picks characters in seat order and starts the game. */
+export async function startedSession(
   app: TestApp,
   names: string[],
-): Promise<{ code: string; clients: Client[] }> {
-  const room = await createRoom(app, names);
+  spectatorNames: string[] = [],
+): Promise<{ code: string; clients: Client[]; spectators: Client[] }> {
+  const room = await createSession(app, names, spectatorNames);
   for (const [i, client] of room.clients.entries()) {
     const res = await client.send("room:choose_character", { characterId: SEATS[i] });
     if (!res.ok) throw new Error(`choose_character failed: ${res.code}`);
@@ -234,7 +278,7 @@ export async function startedRoom(
 }
 
 export async function applyScenario(app: TestApp, code: string, scenario: Scenario): Promise<void> {
-  const res = await http(app, "POST", `/testing/rooms/${code}/scenario`, scenario);
+  const res = await http(app, "POST", `/testing/sessions/${code}/scenario`, scenario);
   if (res.status !== 200) throw new Error(`scenario failed: ${JSON.stringify(res.body)}`);
   await settle();
 }

@@ -40,3 +40,9 @@ export async function verifyGameToken(token: string, secret: string): Promise<Ga
     throw new Error("UNAUTHORIZED");
   }
 }
+
+/**
+ * Fixed secret used by an API started with `ENABLE_TEST_API=1` and no `PLATFORM_SECRET`
+ * (dev and tests only; a production API refuses to start without `PLATFORM_SECRET`).
+ */
+export const DEV_PLATFORM_SECRET = "dev-platform-secret";

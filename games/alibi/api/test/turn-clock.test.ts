@@ -8,14 +8,13 @@ import {
   type PlayerId,
 } from "@mystery-game/game";
 import { TurnClock } from "../src/modules/game/index.js";
-import { PUBLIC_ROOMS_THROTTLE_MS } from "../src/modules/public-rooms/index.js";
 import {
   applyScenario,
-  createRoom,
+  createSession,
   FakeTime,
   settle,
   startApp,
-  startedRoom,
+  startedSession,
   waitFor,
   type Client,
   type TestApp,
@@ -40,7 +39,7 @@ let app: TestApp;
 let open: Client[] = [];
 beforeEach(async () => {
   time = new FakeTime();
-  app = await startApp({ time, graceMs: 24 * 3600_000 });
+  app = await startApp({ time });
 });
 afterEach(async () => {
   for (const c of open) c.socket.disconnect();
@@ -49,7 +48,7 @@ afterEach(async () => {
 });
 
 async function threePlayers(): Promise<{ code: string; alice: Client; bob: Client; carol: Client }> {
-  const { code, clients } = await startedRoom(app, ["Alice", "Bob", "Carol"]);
+  const { code, clients } = await startedSession(app, ["Alice", "Bob", "Carol"]);
   open.push(...clients);
   await applyScenario(app, code, scenario);
   const [alice, bob, carol] = clients as [Client, Client, Client];
@@ -95,7 +94,7 @@ describe("turn time limit", () => {
   });
 
   it("no timer when limit is None", async () => {
-    const { clients } = await createRoom(app, ["Alice", "Bob"]);
+    const { clients } = await createSession(app, ["Alice", "Bob"]);
     open.push(...clients);
     const [alice, bob] = clients as [Client, Client];
     await alice.send("room:choose_character", { characterId: "red" });
@@ -183,8 +182,6 @@ describe("turn time limit", () => {
     expect(await alice.send("turn:accuse", ENVELOPE)).toEqual({ ok: true });
     await waitFor(() => carol.lastRoom()?.phase === "FINISHED");
     expect(carol.lastPublic()?.timer).toBeNull();
-    // Let the throttled public room list broadcast fire; only turn timers could remain.
-    time.advance(PUBLIC_ROOMS_THROTTLE_MS);
     expect(time.pending()).toBe(0);
     await advance(10 * 60_000);
     expect(carol.lastRoom()?.phase).toBe("FINISHED");
@@ -208,7 +205,7 @@ describe("TurnClock", () => {
   const game = (): Game =>
     ({
       id: "g1",
-      roomCode: "ROOM",
+      sessionId: "ROOM",
       hostId: ALICE,
       maxPlayers: 6,
       phase: "IN_PROGRESS",
@@ -216,7 +213,7 @@ describe("TurnClock", () => {
         { id: ALICE, name: "A", characterId: "red" },
         { id: BOB, name: "B", characterId: "yellow" },
       ],
-      spectators: [],
+      left: [],
       lastResult: null,
       settings: {
         accusationPlace: "any_room",
@@ -226,8 +223,6 @@ describe("TurnClock", () => {
         disproveTimeLimitSec: 15,
         roomCards: 0,
         autoNotes: true,
-        visibility: "private",
-        allowSpectators: true,
       },
       play: {
         turnOrder: [ALICE, BOB],

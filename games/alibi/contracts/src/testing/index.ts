@@ -4,7 +4,7 @@ import { locationSchema, tripleSchema } from "../game/index.js";
 import { updateSettingsSchema } from "../settings/index.js";
 
 /**
- * Body of POST /testing/rooms/:code/scenario (only when ENABLE_TEST_API=1).
+ * Body of POST /testing/sessions/:id/scenario (only when ENABLE_TEST_API=1).
  * Players are referenced by name. All fields optional; applied to a started game.
  */
 export const scenarioSchema = z.object({

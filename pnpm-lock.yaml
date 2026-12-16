@@ -77,6 +77,9 @@ importers:
       '@nestjs/websockets':
         specifier: ^11.1.0
         version: 11.1.28(@nestjs/common@11.1.28(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.28)(@nestjs/platform-socket.io@11.1.28)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@party-games/game-sdk':
+        specifier: workspace:*
+        version: link:../../../packages/game-sdk
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
