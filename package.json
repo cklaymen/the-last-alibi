@@ -8,10 +8,10 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "dev": "turbo run dev --parallel",
+    "dev": "ENABLE_TEST_API=1 turbo run dev --parallel",
     "lint": "pnpm --filter @mystery-game/game --filter @mystery-game/contracts --filter @party-games/game-sdk --filter @party-games/platform-contracts build && eslint --cache --cache-location node_modules/.cache/eslint .",
     "test": "turbo run test",
-    "test:e2e": "pnpm --filter @mystery-game/game --filter @mystery-game/contracts --filter @party-games/game-sdk build && pnpm --filter @mystery-game/game-e2e e2e && pnpm --filter @mystery-game/e2e e2e",
+    "test:e2e": "pnpm --filter @mystery-game/game --filter @mystery-game/contracts --filter @party-games/game-sdk --filter @party-games/platform-contracts build && pnpm --filter @mystery-game/game-e2e e2e && pnpm --filter @mystery-game/e2e e2e",
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {

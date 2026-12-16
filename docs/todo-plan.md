@@ -192,17 +192,17 @@ Sequential, inline. P6 needs only P2, so it may go before P3–P5 if preferred.
 
 ## P7 – Platform web (shell, MF host)
 
-- [ ] `apps/platform-web`:
+- [x] `apps/platform-web`:
   - moved features: header (nickname, theme, locale, version), home (create / join, public list);
   - **room bar** (always visible in a room): code, "Copy invite link" (`/room/<code>`), members with role and presence (reuse `RoleToggle`, `SpectatorList` and the lobby member list), room settings for the host, "Change game" for the host (with confirmation);
   - content: game picker (cards with name and "2–6 players" from the catalog) when `room.game` is null, otherwise `GameSlot`;
   - router: `/`, `/room/<code>`, `/games/alibi/<code>`; each redirects to the right one for the room state.
-- [ ] `features/game-slot`:
+- [x] `features/game-slot`:
   - `@module-federation/vite` host with remote `alibi` from the catalog;
   - `GameSlot` mounts `alibi/mount` with `ctx` (token from the room socket, `settings` observable from the locale provider); remounts when the token changes;
   - unmount on leave.
-- [ ] Dev: Vite proxy `/games/alibi` → alibi-web dev server, `/games/alibi/api|socket.io` → alibi-api, `/api|socket.io` → platform-api. Root `pnpm dev` starts all four.
-- [ ] `apps/e2e` (platform):
+- [x] Dev: Vite proxy `/games/alibi` → alibi-web dev server, `/games/alibi/api|socket.io` → alibi-api, `/api|socket.io` → platform-api. Root `pnpm dev` starts all four.
+- [x] `apps/e2e` (platform):
   - lobby, room-access, public-rooms, spectators (joining, roles, kick), presence, preferences (theme, locale and nickname reach the game);
   - full paths: create room → game setup → second player joins through the invite link as a player → start → move; a third person joining during play becomes a spectator; "Change game" returns everyone to the picker;
   - the webServer starts all four processes.

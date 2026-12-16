@@ -21,6 +21,11 @@ const elements = [
   { type: "platform-api-shared", pattern: "apps/platform-api/src/shared" },
   { type: "platform-api-module", pattern: "apps/platform-api/src/modules/*", capture: ["module"] },
   { type: "platform-api", pattern: "apps/platform-api" },
+  // apps/platform-web – React shell, Module Federation host (ADR-23)
+  { type: "platform-web-shared", pattern: "apps/platform-web/src/shared" },
+  { type: "platform-web-feature", pattern: "apps/platform-web/src/features/*", capture: ["feature"] },
+  { type: "platform-web-app", pattern: "apps/platform-web/src/app" },
+  { type: "platform-web", pattern: "apps/platform-web" },
   // games/alibi/game – pure domain
   { type: "game-shared", pattern: "games/alibi/game/src/shared" },
   { type: "game-module", pattern: "games/alibi/game/src/*", capture: ["module"] },
@@ -72,6 +77,30 @@ const policies = [
   {
     from: { element: { type: "platform-api" } },
     allow: [el("platform-api"), el("platform-api-shared"), el("platform-api-module"), el("platform-contracts"), el("game-sdk")],
+  },
+
+  { from: { element: { type: "platform-web-shared" } }, allow: [el("platform-web-shared"), el("ui"), el("platform-contracts")] },
+  {
+    from: { element: { type: "platform-web-feature" } },
+    allow: [el("platform-web-shared"), el("ui"), el("platform-contracts"), el("game-sdk"), entry("platform-web-feature")],
+  },
+  {
+    // Tests may reach into other features (fixtures, i18n dictionaries) and the web test helpers.
+    from: { element: { type: "platform-web-feature" }, file: { categories: "test" } },
+    allow: [el("platform-web-feature"), el("platform-web")],
+  },
+  {
+    from: { element: { type: "platform-web-app" } },
+    allow: [el("platform-web-app"), el("platform-web-shared"), el("ui"), el("platform-contracts"), entry("platform-web-feature")],
+  },
+  {
+    from: { element: { type: "platform-web-app" }, file: { categories: "test" } },
+    allow: [el("platform-web-feature"), el("platform-web")],
+  },
+  {
+    // src/main.tsx, vite config and test helpers.
+    from: { element: { type: "platform-web" } },
+    allow: [el("platform-web"), el("platform-web-app"), el("platform-web-shared"), el("platform-web-feature"), el("ui"), el("platform-contracts"), el("game-sdk")],
   },
 
   // ── games/alibi/game ────────────────────────────────────────────────────────
@@ -126,8 +155,8 @@ const policies = [
     allow: [el("web"), el("web-app"), el("web-shared"), el("ui"), el("web-feature"), el("contracts"), el("game"), el("game-sdk"), el("game-dev-host")],
   },
 
-  // ── apps/e2e (black box: talks to the app, shares only contracts) ─────────
-  { from: { element: { type: "e2e" } }, allow: [el("e2e"), el("contracts")] },
+  // ── apps/e2e (black box: talks to the apps, shares only contracts) ────────
+  { from: { element: { type: "e2e" } }, allow: [el("e2e"), el("platform-contracts"), el("game-sdk"), el("contracts")] },
   { from: { element: { type: "game-e2e" } }, allow: [el("game-e2e"), el("contracts"), el("game-sdk")] },
 ];
 

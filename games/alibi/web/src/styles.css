@@ -24,14 +24,6 @@
   --board-reachable: #c9a227;
 }
 
-/* Game screen tokens (appended by the game-screen feature). */
-:root {
-  --overlay: rgb(18 22 20 / 0.55);
-}
-:root[data-theme="dark"] {
-  --overlay: rgb(0 0 0 / 0.7);
-}
-
 /* Action section attention tokens (appended by the game layout). */
 :root {
   --attention: #fff3d6;

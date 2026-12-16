@@ -1,54 +1,54 @@
-import { GamePage } from "../pages/GamePage.js";
-import { JoinPage } from "../pages/JoinPage.js";
 import { expect, test } from "../fixtures/players.js";
-import { WEB_URL } from "../fixtures/urls.js";
 
-test("a spectator watches a running game", async ({ table, browser }) => {
-  const t = await table(2);
-  await t.start();
-
-  const ctx = await browser.newContext({ locale: "en-US", baseURL: WEB_URL });
-  const page = await ctx.newPage();
-  await page.goto(`/room/${t.code}`);
-  await expect(page.getByRole("button", { name: "Watch" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Join", exact: true })).toHaveCount(0);
-  await new JoinPage(page).watchRoom("Zed", t.code);
-
-  const game = new GamePage(page);
-  await expect(game.board()).toBeVisible();
-  await expect(game.spectatorBanner()).toBeVisible();
-  await expect(game.section("Cards")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Roll dice" })).toHaveCount(0);
-  await ctx.close();
+test("someone joining with 'Watch' during setup is a spectator", async ({ table, newPage }) => {
+  const t = await table(1);
+  const zed = await newPage();
+  await zed.join.joinByLink("Zed", t.code, "Watch");
+  await expect(zed.room.role("I watch")).toBeChecked();
+  await expect(zed.game.players()).toBeVisible();
+  await expect(zed.game.character("Ms. Red")).toHaveCount(0);
+  await expect(t.players[0]!.room.members()).toContainText("Spectators (1)");
 });
 
-test("switching to spectator frees the character in the lobby", async ({ table }) => {
+test("switching roles during setup; during play the game refuses", async ({ table }) => {
   const t = await table(2);
   const [ada, bob] = t.players;
-  await expect(ada!.lobby.startButton()).toBeEnabled();
+  await bob!.room.role("I watch").click();
+  await expect(bob!.room.role("I watch")).toBeChecked();
+  await expect(bob!.game.character("Col. Yellow")).toHaveCount(0);
+  await expect(ada!.game.players().getByText("Bob")).toHaveCount(0);
 
-  await bob!.lobby.role("I watch").click();
-  await expect(bob!.lobby.role("I watch")).toBeChecked();
-  await expect(bob!.page.getByRole("region", { name: "Select character" })).toHaveCount(0);
-  await expect(ada!.lobby.spectators().getByText("Bob")).toBeVisible();
-  await expect(ada!.lobby.players().getByText("Bob")).toHaveCount(0);
-  await expect(ada!.lobby.character("Col. Yellow")).toBeEnabled();
-  await expect(ada!.lobby.startButton()).toBeDisabled();
+  await bob!.room.role("I play").click();
+  await expect(bob!.game.character("Col. Yellow")).toBeVisible();
+  await t.start();
+  await bob!.room.role("I watch").click();
+  await expect(bob!.room.bar().getByRole("alert")).toContainText("The game has already started.");
+  await expect(bob!.room.role("I play")).toBeChecked();
 });
 
-test("the host removes a spectator during a running game", async ({ table, browser }) => {
+test("a spectator watches a running game and the host can remove them", async ({ table, newPage }) => {
   const t = await table(2);
   await t.start();
-  const ada = t.players[0]!;
+  const zed = await newPage();
+  await zed.join.joinByLink("Zed", t.code, "Watch");
+  await expect(zed.game.board()).toBeVisible();
+  await expect(zed.game.spectatorBanner()).toBeVisible();
+  await expect(zed.game.notebook()).toHaveCount(0);
 
-  const ctx = await browser.newContext({ locale: "en-US", baseURL: WEB_URL });
-  const page = await ctx.newPage();
-  await new JoinPage(page).watchRoom("Zed", t.code);
-  await expect(new GamePage(page).spectatorBanner()).toBeVisible();
+  await t.players[0]!.room.members().getByRole("button", { name: "Remove Zed" }).click();
+  await expect(zed.page.getByRole("alert")).toContainText("The host removed you from the room.");
+  await expect(t.players[0]!.room.members()).not.toContainText("Spectators");
+});
 
-  const spectators = ada.page.getByRole("region", { name: "Spectators" });
-  await spectators.getByRole("button", { name: "Remove Zed" }).click();
-  await expect(page.getByRole("alert")).toContainText("The host removed you from the room.");
-  await expect(spectators).toHaveCount(0);
-  await ctx.close();
+test("with spectators off, joining a running game is refused with the game's reason", async ({ table, newPage }) => {
+  const t = await table(2);
+  await t.players[0]!.room.setting("Spectators can join").click();
+  await expect(t.players[0]!.room.setting("Spectators can join")).not.toBeChecked();
+  await t.start();
+  const zed = await newPage();
+  await zed.page.goto(`/room/${t.code}`);
+  await expect(zed.page.getByRole("button", { name: "Watch" })).toHaveCount(0);
+  await zed.page.getByLabel("Your nickname").fill("Zed");
+  await zed.page.getByRole("button", { name: "Join", exact: true }).click();
+  await expect(zed.page.getByRole("alert")).toContainText("The game has already started.");
 });

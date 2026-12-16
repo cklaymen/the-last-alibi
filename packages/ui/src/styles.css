@@ -19,6 +19,7 @@
   --disabled: #e5e5e5;
   --line: #e2e2e2;
   --danger: #a23737;
+  --overlay: rgb(18 22 20 / 0.55);
 }
 
 :root[data-theme="dark"] {
@@ -35,6 +36,7 @@
   --disabled: #39413c;
   --line: #36403a;
   --danger: #f08a8a;
+  --overlay: rgb(0 0 0 / 0.7);
 }
 
 @theme inline {
