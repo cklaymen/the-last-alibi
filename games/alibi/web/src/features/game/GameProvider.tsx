@@ -9,10 +9,10 @@ import {
   type RoomSummary,
   type ServerToClientEvents,
 } from "@mystery-game/contracts";
-import { socketPath, socketUrl } from "../../config.js";
-import { useSession, type ActiveSession, type SessionContextValue } from "../session/index.js";
 import { GameContext, type GameContextValue } from "./GameContext.js";
 
+/** Socket.IO path of the alibi API on the page's origin (Vite proxy in dev, nginx in production). */
+const SOCKET_PATH = "/games/alibi/socket.io";
 const ACK_TIMEOUT_MS = 8000;
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -23,59 +23,44 @@ type LooseEmitter = {
   };
 };
 
-/**
- * Holds the one Socket.IO connection of the current session and provides
- * room/game state + `send()` through GameContext. Renders nothing without a session.
- */
-export function GameProvider({ children }: { children: ReactNode }) {
-  const { session, leave, expire } = useSession();
-  if (!session) return null;
-  return (
-    <ConnectedGame key={session.token} session={session} leave={leave} expire={expire}>
-      {children}
-    </ConnectedGame>
-  );
-}
-
 type Props = {
-  session: ActiveSession;
-  leave: SessionContextValue["leave"];
-  expire: SessionContextValue["expire"];
+  /** Game JWT from the host (`ctx.token`). */
+  token: string;
+  /** My member id (`ctx.me.id`). */
+  myId: string;
+  /** Shown until the first `room:state` arrives (or with the refusal code). */
+  fallback: (errorCode: string | null) => ReactNode;
   children: ReactNode;
 };
 
-function ConnectedGame({ session, leave, expire, children }: Props) {
-  const [room, setRoom] = useState<RoomSummary>(session.initialRoom);
+/**
+ * Holds the one Socket.IO connection of this member and provides room/game state +
+ * `send()` through GameContext. The server sends a snapshot on connect.
+ */
+export function GameProvider({ token, myId, fallback, children }: Props) {
+  const [room, setRoom] = useState<RoomSummary | null>(null);
   const [game, setGame] = useState<PublicGameState | null>(null);
   const [me, setMe] = useState<PrivateGameState | null>(null);
   const [connected, setConnected] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const socketRef = useRef<GameSocket | null>(null);
-  const endRef = useRef({ leave, expire });
-  endRef.current = { leave, expire };
 
   useEffect(() => {
-    const auth = { token: session.token };
-    const socket: GameSocket = socketPath
-      ? io(socketUrl, { path: socketPath, auth })
-      : io(socketUrl, { auth });
+    const socket: GameSocket = io({ path: SOCKET_PATH, auth: { token } });
     socketRef.current = socket;
-    let kicked = false;
-    socket.on("connect", () => setConnected(true));
+    socket.on("connect", () => {
+      setConnected(true);
+      setErrorCode(null);
+    });
     socket.on("disconnect", (reason) => {
       setConnected(false);
       // The server closed the socket (Socket.IO won't retry by itself): reconnect,
       // the handshake then either restores us or rejects the token (UNAUTHORIZED).
-      if (reason === "io server disconnect" && !kicked) socket.connect();
+      if (reason === "io server disconnect") socket.connect();
     });
     socket.on("connect_error", (error) => {
       setConnected(false);
-      // The server no longer knows this session (e.g. removed while away): stay on
-      // the room URL so the join-by-link form lets the player come back.
-      if (error.message === "UNAUTHORIZED") endRef.current.expire();
-    });
-    socket.on(ServerEvents.kicked, () => {
-      kicked = true;
-      endRef.current.leave("kicked");
+      if (error.message === "UNAUTHORIZED") setErrorCode("UNAUTHORIZED");
     });
     socket.on(ServerEvents.roomState, (next) => {
       setRoom(next);
@@ -94,9 +79,9 @@ function ConnectedGame({ session, leave, expire, children }: Props) {
       socket.close();
       socketRef.current = null;
     };
-  }, [session.token]);
+  }, [token]);
 
-  const value = useMemo<GameContextValue>(() => {
+  const value = useMemo<GameContextValue | null>(() => {
     const send: GameContextValue["send"] = (event, payload) =>
       new Promise<CommandResult>((resolve) => {
         const socket = socketRef.current as unknown as LooseEmitter | null;
@@ -105,16 +90,11 @@ function ConnectedGame({ session, leave, expire, children }: Props) {
           resolve(err || !result ? { ok: false, code: "INTERNAL" } : result),
         );
       });
-    return {
-      room,
-      myId: session.playerId,
-      game,
-      me: me && game && me.gameId !== game.gameId ? null : me,
-      connected,
-      send,
-      leave: () => leave(),
-    };
-  }, [room, game, me, connected, leave, session.playerId]);
+    return room
+      ? { room, myId, game, me: me && game && me.gameId !== game.gameId ? null : me, connected, send }
+      : null;
+  }, [room, game, me, connected, myId]);
 
+  if (!value) return fallback(errorCode);
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }

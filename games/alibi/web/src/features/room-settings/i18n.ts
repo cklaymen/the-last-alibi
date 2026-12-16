@@ -16,15 +16,6 @@ export const roomSettingsMessages = defineMessages({
     seconds: "{n} s",
     room_cards: "Face-down cards in rooms",
     auto_notes: "Automatic notes",
-    room_group: "Room",
-    visibility: "Visibility",
-    visibility_private: "Private",
-    visibility_public: "Public",
-    allow_spectators: "Spectators can join a running game",
-    info_visibility:
-      "Private: only people with the link or the code can join. Public: the room is listed on the home screen so anyone can join or watch.",
-    info_allow_spectators:
-      "On: people can join as spectators while the game is running. Off: only in the lobby. Spectators see the board and the log, never anyone's cards.",
     info_accusation_place:
       "An accusation is always made from a room. \"Any room\": you may stand in any room and name any room. \"The named room\": you must name the room you are standing in.",
     info_accuse_after_suggestion:
@@ -53,15 +44,6 @@ export const roomSettingsMessages = defineMessages({
     seconds: "{n} s",
     room_cards: "Zakryte karty w pokojach",
     auto_notes: "Automatyczne notatki",
-    room_group: "Pokój",
-    visibility: "Widoczność",
-    visibility_private: "Prywatny",
-    visibility_public: "Publiczny",
-    allow_spectators: "Widzowie mogą dołączyć do trwającej gry",
-    info_visibility:
-      "Prywatny: dołączyć mogą tylko osoby z linkiem lub kodem. Publiczny: pokój jest na liście na ekranie głównym, więc każdy może dołączyć albo oglądać.",
-    info_allow_spectators:
-      "Włączone: można dołączyć jako widz w trakcie gry. Wyłączone: tylko w lobby. Widzowie widzą planszę i dziennik, nigdy niczyich kart.",
     info_accusation_place:
       "Oskarżenie zawsze składa się z pokoju. „Dowolny pokój”: możesz stać w dowolnym pokoju i wskazać dowolny pokój. „Pokój z oskarżenia”: musisz wskazać pokój, w którym stoisz.",
     info_accuse_after_suggestion:

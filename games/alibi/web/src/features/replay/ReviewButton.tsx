@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { History } from "lucide-react";
-import { ApiError } from "../session/index.js";
+import { ApiError } from "./replayApi.js";
 import { useErrorText } from "../../shared/errors/index.js";
 import { useT } from "@party-games/ui";
 import { ErrorMessage } from "@party-games/ui";

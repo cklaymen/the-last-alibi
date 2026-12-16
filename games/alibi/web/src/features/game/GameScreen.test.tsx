@@ -10,13 +10,12 @@ import { makeGame, makeMe, makeSettings } from "./testFixtures.js";
 
 function renderScreen(overrides: Partial<GameContextValue> = {}, replay: ReplayContextValue = fakeReplay(), ui = <GameScreen />) {
   const value: GameContextValue = {
-    room: { id: "g1", code: "ABCD", hostId: "p1", maxPlayers: 6, phase: "IN_PROGRESS", players: [], spectators: [], lastResult: null, settings: makeSettings() },
+    room: { id: "g1", code: "ABCD", hostId: "p1", maxPlayers: 6, phase: "IN_PROGRESS", players: [{ id: "p1", name: "Alice", presence: "online" }], lastResult: null, settings: makeSettings() },
     myId: "p1",
     game: makeGame(),
     me: makeMe(),
     connected: true,
     send: vi.fn().mockResolvedValue({ ok: true }),
-    leave: vi.fn(),
     ...overrides,
   };
   return render(
@@ -27,28 +26,6 @@ function renderScreen(overrides: Partial<GameContextValue> = {}, replay: ReplayC
 }
 
 describe("GameScreen", () => {
-  const withSpectator = (hostId: string): GameContextValue["room"] => ({
-    id: "g1", code: "ABCD", hostId, maxPlayers: 6, phase: "IN_PROGRESS", players: [],
-    spectators: [{ id: "s1", name: "Zed", presence: "online" }], lastResult: null, settings: makeSettings(),
-  });
-
-  it("host sees the spectator list and removes a spectator via room:kick", async () => {
-    const send = vi.fn().mockResolvedValue({ ok: true });
-    renderScreen({ room: withSpectator("p1"), send });
-    const list = screen.getByRole("region", { name: "Spectators" });
-    await userEvent.click(within(list).getByRole("button", { name: "Remove Zed" }));
-    expect(send).toHaveBeenCalledWith("room:kick", { playerId: "s1" });
-  });
-
-  it("non-host sees spectators without a remove button; no list without spectators", () => {
-    const { unmount } = renderScreen({ room: withSpectator("p2") });
-    expect(within(screen.getByRole("region", { name: "Spectators" })).getByText("Zed")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Remove Zed" })).toBeNull();
-    unmount();
-    renderScreen();
-    expect(screen.queryByRole("region", { name: "Spectators" })).toBeNull();
-  });
-
   it("shows a loading text until both states exist", () => {
     renderScreen({ me: null });
     expect(screen.getByText("Loading game…")).toBeInTheDocument();
@@ -89,22 +66,6 @@ describe("GameScreen", () => {
     expect(screen.getByRole("combobox", { name: "Turn time limit" })).toBeDisabled();
   });
 
-  it("host can change only the room fields during the game; others cannot", async () => {
-    const send = vi.fn().mockResolvedValue({ ok: true });
-    const { unmount } = renderScreen({ send });
-    await userEvent.click(screen.getByText("Room settings"));
-    expect(screen.getByRole("combobox", { name: "Turn time limit" })).toBeDisabled();
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Visibility" }), "Public");
-    expect(send).toHaveBeenCalledWith("room:settings", { visibility: "public" });
-    await userEvent.click(screen.getByRole("checkbox", { name: "Spectators can join a running game" }));
-    expect(send).toHaveBeenCalledWith("room:settings", { allowSpectators: false });
-    unmount();
-
-    renderScreen({ myId: "p2" });
-    await userEvent.click(screen.getByText("Room settings"));
-    expect(screen.getByRole("combobox", { name: "Visibility" })).toBeDisabled();
-  });
-
   it("Actions has data-attention=\"action\" on my turn", () => {
     renderScreen({ me: makeMe({ availableActions: ["roll", "accuse"] }) });
     expect(screen.getByRole("region", { name: "Actions" })).toHaveAttribute("data-attention", "action");
@@ -135,7 +96,7 @@ describe("GameScreen", () => {
     renderScreen({
       myId: "s1",
       me: null,
-      room: { id: "g1", code: "ABCD", hostId: "p1", maxPlayers: 6, phase: "IN_PROGRESS", players: [], spectators: [{ id: "s1", name: "Zed", presence: "online" }], lastResult: null, settings: makeSettings() },
+      room: { id: "g1", code: "ABCD", hostId: "p1", maxPlayers: 6, phase: "IN_PROGRESS", players: [], lastResult: null, settings: makeSettings() },
     });
     expect(screen.getByRole("region", { name: "Board" })).toBeInTheDocument();
     const actions = screen.getByRole("region", { name: "Actions" });
@@ -177,7 +138,7 @@ describe("GameScreen", () => {
       game: finished,
       myId: "s1",
       me: null,
-      room: { id: "g1", code: "ABCD", hostId: "p1", maxPlayers: 6, phase: "FINISHED", players: [], spectators: [{ id: "s1", name: "Zed", presence: "online" }], lastResult: null, settings: makeSettings() },
+      room: { id: "g1", code: "ABCD", hostId: "p1", maxPlayers: 6, phase: "FINISHED", players: [], lastResult: null, settings: makeSettings() },
     });
     const actions = screen.getByRole("region", { name: "Actions" });
     expect(within(actions).getByRole("heading", { name: "Bob wins!" })).toBeInTheDocument();

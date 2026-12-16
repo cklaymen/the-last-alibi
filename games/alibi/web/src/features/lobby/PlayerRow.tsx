@@ -1,5 +1,5 @@
 import type { PlayerSummary } from "@mystery-game/contracts";
-import { UserMinus, WifiOff } from "lucide-react";
+import { WifiOff } from "lucide-react";
 import { useT } from "@party-games/ui";
 import { CharacterAvatar } from "../cards/index.js";
 import { lobbyMessages } from "./i18n.js";
@@ -8,13 +8,10 @@ type Props = {
   player: PlayerSummary;
   isMe: boolean;
   isHost: boolean;
-  /** Present when I may remove this player (I am the host, it is not me). */
-  onKick?: (() => void) | undefined;
-  kickDisabled?: boolean;
 };
 
 /** Nick with a round avatar; an empty ring means no character chosen yet. */
-export function PlayerRow({ player, isMe, isHost, onKick, kickDisabled = false }: Props) {
+export function PlayerRow({ player, isMe, isHost }: Props) {
   const t = useT(lobbyMessages);
   const offline = player.presence !== "online";
   return (
@@ -36,18 +33,6 @@ export function PlayerRow({ player, isMe, isHost, onKick, kickDisabled = false }
           <WifiOff aria-hidden="true" className="size-4 shrink-0" />
           {t("offline")}
         </span>
-      ) : null}
-      {onKick ? (
-        <button
-          type="button"
-          aria-label={t("remove", { name: player.name })}
-          title={t("remove", { name: player.name })}
-          disabled={kickDisabled}
-          onClick={onKick}
-          className="ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded border border-line bg-surface text-danger hover:bg-surface-2 disabled:cursor-not-allowed disabled:text-muted"
-        >
-          <UserMinus aria-hidden="true" className="size-5" />
-        </button>
       ) : null}
     </li>
   );

@@ -1,0 +1,27 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import type { MountGame } from "@party-games/game-sdk";
+import { setLocale } from "@party-games/ui";
+import { App } from "./app/App.js";
+import "./styles.css";
+
+/**
+ * Module Federation entry (`alibi/mount`, ADR-22/23): renders the game for `ctx.me` into `el`.
+ * The locale follows `ctx.settings`; the theme comes from `data-theme` set by the host.
+ */
+export const mount: MountGame = (el, ctx) => {
+  setLocale(ctx.settings.get().locale);
+  const unsubscribe = ctx.settings.subscribe((settings) => setLocale(settings.locale));
+  const root = createRoot(el);
+  root.render(
+    <StrictMode>
+      <App ctx={ctx} />
+    </StrictMode>,
+  );
+  return () => {
+    unsubscribe();
+    root.unmount();
+  };
+};
+
+export default mount;

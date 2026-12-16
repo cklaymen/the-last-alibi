@@ -13,7 +13,7 @@ type PayloadOf<E extends keyof ClientToServerEvents> = Parameters<
 
 export interface GameContextValue {
   room: RoomSummary;
-  /** Id of the player using this browser. */
+  /** My member id (a player or a spectator). */
   myId: string;
   /** null while in LOBBY (or until the first game:state arrives). */
   game: PublicGameState | null;
@@ -25,8 +25,6 @@ export interface GameContextValue {
     event: E,
     payload: PayloadOf<E>,
   ) => Promise<CommandResult>;
-  /** Forgets the session and returns to the join screen. */
-  leave: () => void;
 }
 
 export const GameContext = createContext<GameContextValue | null>(null);

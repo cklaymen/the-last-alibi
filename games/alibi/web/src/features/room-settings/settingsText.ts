@@ -17,7 +17,5 @@ export function useSettingsText(settings: RoomSettings): SettingText[] {
     { key: "disproveTimeLimitSec", label: t("disprove_time_limit"), value: seconds(settings.disproveTimeLimitSec) },
     { key: "roomCards", label: t("room_cards"), value: String(settings.roomCards) },
     { key: "autoNotes", label: t("auto_notes"), value: onOff(settings.autoNotes) },
-    { key: "visibility", label: t("visibility"), value: t(`visibility_${settings.visibility}`) },
-    { key: "allowSpectators", label: t("allow_spectators"), value: onOff(settings.allowSpectators) },
   ];
 }

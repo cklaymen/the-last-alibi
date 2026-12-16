@@ -4,7 +4,7 @@ import { defineMessages } from "@party-games/ui";
 export const errorMessages = defineMessages({
   en: {
     INVALID_PAYLOAD: "The request was invalid.",
-    UNAUTHORIZED: "Your session has expired. Please join again.",
+    UNAUTHORIZED: "Your session has expired.",
     ROOM_NOT_FOUND: "This room does not exist.",
     INTERNAL: "Something went wrong. Please try again.",
     GAME_FULL: "This room is full.",
@@ -35,13 +35,12 @@ export const errorMessages = defineMessages({
     INVALID_SETTINGS: "These settings are not allowed.",
     NOT_A_PLAYER: "Spectators cannot make moves.",
     REPLAY_NOT_AVAILABLE: "The game replay is not available yet.",
-    kicked: "The host removed you from the room.",
     connect: "Unable to connect to the server.",
     unknown: "Unable to complete this action.",
   },
   pl: {
     INVALID_PAYLOAD: "Nieprawidłowe żądanie.",
-    UNAUTHORIZED: "Sesja wygasła. Dołącz ponownie.",
+    UNAUTHORIZED: "Sesja wygasła.",
     ROOM_NOT_FOUND: "Ten pokój nie istnieje.",
     INTERNAL: "Coś poszło nie tak. Spróbuj ponownie.",
     GAME_FULL: "Ten pokój jest pełny.",
@@ -72,7 +71,6 @@ export const errorMessages = defineMessages({
     INVALID_SETTINGS: "Te ustawienia są niedozwolone.",
     NOT_A_PLAYER: "Widzowie nie mogą wykonywać ruchów.",
     REPLAY_NOT_AVAILABLE: "Przegląd partii nie jest jeszcze dostępny.",
-    kicked: "Gospodarz usunął cię z pokoju.",
     connect: "Nie można połączyć się z serwerem.",
     unknown: "Nie można wykonać tej akcji.",
   },

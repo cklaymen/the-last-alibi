@@ -166,11 +166,11 @@ Sequential, inline. P6 needs only P2, so it may go before P3–P5 if preferred.
 
 ## P5 – Alibi web as an MF remote + standalone
 
-- [ ] `src/mount.tsx` (`MountGame`): creates a React root and renders the game providers with `ctx`. The locale comes from `ctx.settings`, the token from `ctx.token`.
-- [ ] `src/main.tsx`: `startDevHost({ mount, apiUrl: "/games/alibi/api", game: "alibi" })`.
-- [ ] `vite.config.ts`: `base: "/games/alibi/"`, `@module-federation/vite` with `name: "alibi"`, `exposes: { "./mount": "./src/mount.tsx" }`, shared react/react-dom singletons.
-- [ ] Remove the features that move to the platform (`join`, `public-rooms`, `session`, `nickname`, `theme`, `locale`, the member/role parts of `lobby`, `AppHeader`). The game screen gets the rules help button (was in the header).
-- [ ] `games/alibi/e2e`:
+- [x] `src/mount.tsx` (`MountGame`): creates a React root and renders the game providers with `ctx`. The locale comes from `ctx.settings`, the token from `ctx.token`.
+- [x] `src/main.tsx`: `startDevHost({ mount, apiUrl: "/games/alibi/api", game: "alibi" })`.
+- [x] `vite.config.ts`: `base: "/games/alibi/"`, `@module-federation/vite` with `name: "alibi"`, `exposes: { "./mount": "./src/mount.tsx" }`, shared react/react-dom singletons.
+- [x] Remove the features that move to the platform (`join`, `public-rooms`, `session`, `nickname`, `theme`, `locale`, the member/role parts of `lobby`, `AppHeader`). The game screen gets the rules help button (was in the header).
+- [x] `games/alibi/e2e`:
   - move the game specs from `apps/e2e` (game-start, board, turn, suggestion, accusation, notebook, room-cards, timer, dialogs, layout, rules-help, settings – the game part, replay, spectator view);
   - fixtures create sessions via `/testing/sessions` and open `?token=…`;
   - the webServer starts only alibi-api + alibi-web.

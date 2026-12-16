@@ -1,11 +1,10 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { UserX } from "lucide-react";
-import type { PrivateGameState, PublicGameState, RoomSummary } from "@mystery-game/contracts";
+import type { PrivateGameState, PublicGameState } from "@mystery-game/contracts";
 import { Board } from "../board/index.js";
 import { EnvelopeCards } from "../cards/index.js";
 import { EventLog } from "../event-log/index.js";
 import { ReplayControls, RevealedCards, replayMessages, replayView, useReplay } from "../replay/index.js";
-import { SpectatorList } from "../lobby/index.js";
 import { Notebook } from "../notebook/index.js";
 import { RoomSettingsView } from "../room-settings/index.js";
 import { PlayersBar, myPlayer } from "../players/index.js";
@@ -27,7 +26,7 @@ export function GameScreen() {
         <p className="m-0 text-muted">{t("loading")}</p>
       </main>
     );
-  return <GameLayout room={room} game={game} me={me} myId={myId} send={send} />;
+  return <GameLayout game={game} me={me} myId={myId} send={send} />;
 }
 
 /**
@@ -35,7 +34,7 @@ export function GameScreen() {
  * current step, the navigation bar instead of actions and revealed cards instead of Cards.
  */
 export function ReplayScreen() {
-  const { room, myId, send } = useGame();
+  const { myId, send } = useGame();
   const { replay, step, goTo, close, perspective, setPerspective } = useReplay();
   const rt = useT(replayMessages);
   const prevStep = useRef(step);
@@ -46,7 +45,6 @@ export function ReplayScreen() {
   const total = replay.frames.length - 1;
   return (
     <GameLayout
-      room={room}
       game={replayView(replay, step)}
       me={null}
       myId={myId}
@@ -79,7 +77,6 @@ type ReplaySlots = { actions: ReactNode; log: ReactNode; cardsTitle: string; car
 
 /** `me` null = spectator: no reachable cells, no Cards section, spectator banner in Actions. */
 type LayoutProps = {
-  room: RoomSummary;
   game: PublicGameState;
   me: PrivateGameState | null;
   myId: string;
@@ -90,16 +87,13 @@ type LayoutProps = {
 };
 
 /**
- * Board column | right column: Actions → Event log → hand + Notebook → Spectators → Room settings.
+ * Board column | right column: Actions → Event log → hand + Notebook → Room settings.
  * Below `lg` the right column is `display: contents`, so the sticky action section is a
  * direct child of <main> and sticks to the top or bottom of the viewport.
  */
-export function GameLayout({ room, game, me, myId, send, animate = true, replay }: LayoutProps) {
+export function GameLayout({ game, me, myId, send, animate = true, replay }: LayoutProps) {
   const t = useT(gameScreenMessages);
   const move = useCommand(send);
-  const kick = useCommand(send);
-  const settings = useCommand(send);
-  const canEditRoom = !replay && room.hostId === myId;
   const eliminated = !replay && game.status === "IN_PROGRESS" && (myPlayer(game, myId)?.eliminated ?? false);
 
   return (
@@ -147,23 +141,8 @@ export function GameLayout({ room, game, me, myId, send, animate = true, replay 
           )
         )}
 
-        <SpectatorList
-          room={room}
-          myId={myId}
-          onKick={
-            room.hostId === myId ? (playerId) => void kick.run("room:kick", { playerId }) : undefined
-          }
-          busy={kick.busy}
-        />
-        <CommandError message={kick.error} />
-
         <Collapsible id="settings" title={t("settings")} defaultOpen={false}>
-          <RoomSettingsView
-            settings={game.settings}
-            roomOnly
-            onChange={canEditRoom ? (patch) => void settings.run("room:settings", patch) : undefined}
-          />
-          <CommandError message={settings.error} />
+          <RoomSettingsView settings={game.settings} />
         </Collapsible>
       </div>
     </main>

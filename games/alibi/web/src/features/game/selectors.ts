@@ -9,7 +9,7 @@ export function attentionFor(me: PrivateGameState | null, timerUrgent: boolean):
   return timerUrgent ? "urgent" : "action";
 }
 
-/** True when I am on the room's spectator list (I never get private game state). */
+/** True when I am not one of the game's players (a spectator never gets private game state). */
 export function isSpectator(room: RoomSummary, myId: string): boolean {
-  return room.spectators.some((s) => s.id === myId);
+  return !room.players.some((p) => p.id === myId);
 }

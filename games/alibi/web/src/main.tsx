@@ -1,13 +1,5 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { App } from "./app/App.js";
-import { applyTheme } from "./features/theme/index.js";
-import "./styles.css";
+import { startDevHost } from "@party-games/game-dev-host";
+import { mount } from "./mount.js";
 
-applyTheme();
-
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+/** Standalone page (ADR-24): creates a test session and mounts the game for `?token=…`. */
+startDevHost({ mount, apiUrl: "/games/alibi/api", game: "alibi" });

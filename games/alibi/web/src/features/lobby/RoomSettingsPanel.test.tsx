@@ -42,7 +42,7 @@ describe("RoomSettingsPanel", () => {
     renderWithGame(<RoomSettingsPanel />, { room: lobby, myId: "p2", game: null, me: null });
     const p = within(panel());
     const controls = [...p.getAllByRole("combobox"), ...p.getAllByRole("checkbox")];
-    expect(controls).toHaveLength(9);
+    expect(controls).toHaveLength(7);
     for (const control of controls) expect(control).toBeDisabled();
   });
 

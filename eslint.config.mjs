@@ -30,13 +30,13 @@ const elements = [
   { type: "web-feature", pattern: "games/alibi/web/src/features/*", capture: ["feature"] },
   { type: "web-app", pattern: "games/alibi/web/src/app" },
   { type: "web", pattern: "games/alibi/web" },
+  // games/alibi/e2e – standalone game Playwright suite
+  { type: "game-e2e", pattern: "games/alibi/e2e" },
   // apps/e2e – Playwright
   { type: "e2e", pattern: "apps/e2e" },
 ];
 
 const files = [
-  // App-wide runtime configuration (API/socket URLs) – importable from any web layer.
-  { category: "config", pattern: "games/alibi/web/src/config.ts" },
   {
     category: "test",
     pattern: ["**/*.test.ts", "**/*.test.tsx", "**/test/**", "**/testFixtures.ts"],
@@ -45,8 +45,6 @@ const files = [
 
 /** Shorthands for selectors. */
 const el = (/** @type {string} */ type) => ({ to: { element: { type } } });
-/** `games/alibi/web/src/config.ts` (part of the `web` element, file category "config"). */
-const webConfig = { to: { element: { type: "web" }, file: { categories: "config" } } };
 /** Public API of an element: its `index.ts` (or `index.tsx`). */
 const entry = (/** @type {string} */ type) => ({
   to: { element: { type, fileInternalPath: "index.{ts,tsx}" } },
@@ -86,10 +84,10 @@ const policies = [
   },
 
   // ── games/alibi/web ──────────────────────────────────────────────────────────────
-  { from: { element: { type: "web-shared" } }, allow: [el("web-shared"), el("ui"), webConfig, el("contracts"), el("game")] },
+  { from: { element: { type: "web-shared" } }, allow: [el("web-shared"), el("ui"), el("contracts"), el("game")] },
   {
     from: { element: { type: "web-feature" } },
-    allow: [el("web-shared"), el("ui"), webConfig, el("contracts"), el("game"), entry("web-feature")],
+    allow: [el("web-shared"), el("ui"), el("contracts"), el("game"), entry("web-feature")],
   },
   {
     // Tests may reach into other features (fixtures, i18n dictionaries) and the web test helpers.
@@ -98,19 +96,21 @@ const policies = [
   },
   {
     from: { element: { type: "web-app" } },
-    allow: [el("web-app"), el("web-shared"), el("ui"), webConfig, el("contracts"), el("game"), el("web"), entry("web-feature")],
+    allow: [el("web-app"), el("web-shared"), el("ui"), el("contracts"), el("game"), el("game-sdk"), el("web"), entry("web-feature")],
   },
   {
     from: { element: { type: "web-app" }, file: { categories: "test" } },
     allow: [el("web-feature")],
   },
   {
+    // src/main.tsx (standalone, dev host) and src/mount.tsx (MF remote entry, ADR-22/23).
     from: { element: { type: "web" } },
-    allow: [el("web"), el("web-app"), el("web-shared"), el("ui"), webConfig, el("web-feature"), el("contracts"), el("game")],
+    allow: [el("web"), el("web-app"), el("web-shared"), el("ui"), el("web-feature"), el("contracts"), el("game"), el("game-sdk"), el("game-dev-host")],
   },
 
   // ── apps/e2e (black box: talks to the app, shares only contracts) ─────────
   { from: { element: { type: "e2e" } }, allow: [el("e2e"), el("contracts")] },
+  { from: { element: { type: "game-e2e" } }, allow: [el("game-e2e"), el("contracts"), el("game-sdk")] },
 ];
 
 /**

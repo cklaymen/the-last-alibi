@@ -10,16 +10,13 @@ import { CharacterPicker } from "./CharacterPicker.js";
 import { lobbyMessages } from "./i18n.js";
 import { LastGame } from "./LastGame.js";
 import { PlayerList } from "./PlayerList.js";
-import { RoleToggle } from "./RoleToggle.js";
 import { RoomSettingsPanel } from "./RoomSettingsPanel.js";
-import { SpectatorList } from "./SpectatorList.js";
 
 export function LobbyScreen() {
   const t = useT(lobbyMessages);
   const errorText = useErrorText();
-  const { room, myId, connected, send, leave } = useGame();
+  const { room, myId, connected, send } = useGame();
   const [errorCode, setErrorCode] = useState<string | null>(null);
-  const [kicking, setKicking] = useState(false);
 
   const isHost = room.hostId === myId;
   const watching = isSpectator(room, myId);
@@ -32,37 +29,10 @@ export function LobbyScreen() {
     if (!result.ok) setErrorCode(result.code);
   }
 
-  async function kick(playerId: string) {
-    setKicking(true);
-    await run(send("room:kick", { playerId }));
-    setKicking(false);
-  }
-
   return (
-    <ScreenLayout
-      header={
-        <p className="m-0 text-center text-[28px] text-brand-strong">
-          {t("room", { code: room.code })}
-        </p>
-      }
-    >
+    <ScreenLayout>
       {room.lastResult ? <LastGame result={room.lastResult} myId={myId} /> : null}
-      <PlayerList
-        room={room}
-        myId={myId}
-        onKick={isHost ? (playerId) => void kick(playerId) : undefined}
-        busy={kicking}
-      />
-      <SpectatorList
-        room={room}
-        myId={myId}
-        onKick={isHost ? (memberId) => void kick(memberId) : undefined}
-        busy={kicking}
-      />
-      <RoleToggle
-        role={watching ? "spectator" : "player"}
-        onChange={(role) => void run(send("room:set_role", { role }))}
-      />
+      <PlayerList room={room} myId={myId} />
       {watching ? null : (
         <CharacterPicker
           players={room.players}
@@ -89,9 +59,6 @@ export function LobbyScreen() {
       ) : (
         <Button disabled>{t("waiting_for_host")}</Button>
       )}
-      <Button variant="secondary" onClick={leave}>
-        {t("leave_room")}
-      </Button>
     </ScreenLayout>
   );
 }

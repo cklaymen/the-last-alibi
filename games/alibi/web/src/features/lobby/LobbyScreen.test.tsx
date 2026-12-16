@@ -16,7 +16,6 @@ const lobby = {
 describe("LobbyScreen", () => {
   it("host sees a disabled Start game until everyone chose", () => {
     renderWithGame(<LobbyScreen />, { room: lobby, game: null, me: null });
-    expect(screen.getByText("room: 1234")).toBeInTheDocument();
     const players = screen.getByRole("region", { name: "Players" });
     expect(within(players).getByText("Alice")).toBeInTheDocument();
     expect(within(players).getByRole("img", { name: "Ms. Red" })).toBeInTheDocument();
@@ -39,21 +38,6 @@ describe("LobbyScreen", () => {
     await userEvent.click(within(picker).getByRole("button", { name: "Mr. Green" }));
     expect(send).toHaveBeenCalledWith("room:choose_character", { characterId: "green" });
     expect(await screen.findByRole("alert")).toHaveTextContent("This character is already taken.");
-  });
-
-  it("host can remove other players (not self) and sees errors", async () => {
-    const send = vi.fn(async () => ({ ok: false as const, code: "NOT_HOST" as const }));
-    renderWithGame(<LobbyScreen />, { room: lobby, game: null, me: null, send });
-    const players = screen.getByRole("region", { name: "Players" });
-    expect(within(players).queryByRole("button", { name: "Remove Alice" })).toBeNull();
-    await userEvent.click(within(players).getByRole("button", { name: "Remove Bob" }));
-    expect(send).toHaveBeenCalledWith("room:kick", { playerId: "p2" });
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-  });
-
-  it("non-host has no remove buttons", () => {
-    renderWithGame(<LobbyScreen />, { room: lobby, myId: "p2", game: null, me: null });
-    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
   });
 
   it("shows offline presence", () => {
@@ -109,35 +93,15 @@ describe("LobbyScreen", () => {
     expect(screen.queryByRole("region", { name: "Last game" })).toBeNull();
   });
 
-  it("role toggle sends room:set_role", async () => {
-    const send = vi.fn(async () => ({ ok: true as const }));
-    renderWithGame(<LobbyScreen />, { room: lobby, myId: "p2", game: null, me: null, send });
-    const role = screen.getByRole("radiogroup", { name: "My role" });
-    expect(within(role).getByRole("radio", { name: "I play" })).toBeChecked();
-    await userEvent.click(within(role).getByRole("radio", { name: "I watch" }));
-    expect(send).toHaveBeenCalledWith("room:set_role", { role: "spectator" });
-  });
-
-  it("spectators are listed; a spectator has no character picker", async () => {
-    const send = vi.fn(async () => ({ ok: true as const }));
-    const room = { ...lobby, spectators: [{ id: "s1", name: "Cyd", presence: "online" as const }] };
-    const { unmount } = renderWithGame(<LobbyScreen />, { room, game: null, me: null, send });
-    const spectators = screen.getByRole("region", { name: "Spectators" });
-    expect(within(spectators).getByText("Cyd")).toBeInTheDocument();
-    await userEvent.click(within(spectators).getByRole("button", { name: "Remove Cyd" }));
-    expect(send).toHaveBeenCalledWith("room:kick", { playerId: "s1" });
-    unmount();
-
-    renderWithGame(<LobbyScreen />, { room, myId: "s1", game: null, me: null });
-    expect(screen.getByRole("radio", { name: "I watch" })).toBeChecked();
+  it("a member who is not a player has no character picker", () => {
+    renderWithGame(<LobbyScreen />, { room: lobby, myId: "s1", game: null, me: null });
     expect(screen.queryByRole("region", { name: "Select character" })).toBeNull();
   });
 
-  it("Start counts only players", () => {
+  it("Start is enabled when every player chose", () => {
     const room = {
       ...lobby,
       players: [lobby.players[0]!, { id: "p2", name: "Bob", characterId: "blue" as const, presence: "online" as const }],
-      spectators: [{ id: "s1", name: "Cyd", presence: "online" as const }],
     };
     renderWithGame(<LobbyScreen />, { room, game: null, me: null });
     expect(screen.getByRole("button", { name: "Start game" })).toBeEnabled();

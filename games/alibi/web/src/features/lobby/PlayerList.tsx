@@ -3,15 +3,9 @@ import { useT } from "@party-games/ui";
 import { lobbyMessages } from "./i18n.js";
 import { PlayerRow } from "./PlayerRow.js";
 
-type Props = {
-  room: RoomSummary;
-  myId: string;
-  /** Given only to the host: removes another player from the room. */
-  onKick?: ((playerId: string) => void) | undefined;
-  busy?: boolean;
-};
+type Props = { room: RoomSummary; myId: string };
 
-export function PlayerList({ room, myId, onKick, busy = false }: Props) {
+export function PlayerList({ room, myId }: Props) {
   const t = useT(lobbyMessages);
   return (
     <section aria-label={t("players")}>
@@ -25,8 +19,6 @@ export function PlayerList({ room, myId, onKick, busy = false }: Props) {
             player={player}
             isMe={player.id === myId}
             isHost={player.id === room.hostId}
-            onKick={onKick && player.id !== myId ? () => onKick(player.id) : undefined}
-            kickDisabled={busy}
           />
         ))}
       </ul>

@@ -23,9 +23,8 @@ describe("attentionFor", () => {
 });
 
 describe("isSpectator", () => {
-  it("is true only for members on the spectator list", () => {
-    const room = { ...testRoom, spectators: [{ id: "s1", name: "Zed", presence: "online" as const }] };
-    expect(isSpectator(room, "s1")).toBe(true);
-    expect(isSpectator(room, "p1")).toBe(false);
+  it("is true for members who are not players of the game", () => {
+    expect(isSpectator(testRoom, "s1")).toBe(true);
+    expect(isSpectator(testRoom, "p1")).toBe(false);
   });
 });
