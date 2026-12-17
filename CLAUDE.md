@@ -2,6 +2,7 @@
 
 "Party Games" platform (shell + rooms) hosting independent games; the only game is the deduction board game "The Last Alibi" (2–6 players). pnpm/Turborepo monorepo, TypeScript strict, NestJS + Socket.IO APIs, React 19 + Vite + Tailwind 4 webs, Module Federation, Vitest, Playwright.
 
+- **Communicate briefly and concretely.** Decisions to make and problems to discuss: short bullet points, each with a recommendation; no long explanations without asking.
 - Talk to the user in **Polish**. Write code, comments, commit messages and docs in **English**. Exception: `docs/todo.md` is in Polish.
 - Docs index: `docs/README.md`. Read before larger work: `docs/technical/architecture.md` and `docs/technical/testing.md` (Definition of Done). What the app does today: `docs/product/features.md`; why: `docs/product/decisions.md`, `docs/technical/adr.md`. Game rules: `docs/product/game-rules.md` (the "Implementation clarifications" section is binding). Wire protocol: `docs/technical/protocol.md`. Backlog: `docs/todo.md`. `docs/history/` is archived – never a source of requirements.
 - Keep docs current: every change to behaviour, rules, contracts or decisions updates the matching doc in the same commit (mapping table in `docs/README.md` → "Work lifecycle", step 4). A todo batch is done only after the docs describe it and it is archived to `docs/history/NN-<topic>/` (step 5).
@@ -18,6 +19,7 @@ pnpm test          # Vitest: all packages
 pnpm build
 pnpm test:e2e      # game e2e (games/alibi/e2e: alibi-api :3110 + web :5184, standalone), then platform e2e (apps/e2e: platform-api :3100, alibi-api :3120, alibi-web :5194, platform-web :5174)
 ```
+
 Single package / file: `pnpm --filter <@mystery-game/game|contracts|api|web | @party-games/platform-api|platform-web|game-sdk> test -- <pattern>`. One e2e suite: `pnpm --filter @mystery-game/game-e2e e2e` / `pnpm --filter @mystery-game/e2e e2e` (first run: `pnpm --filter @mystery-game/e2e exec playwright install chromium`).
 **Done = `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e` all green (both e2e suites)** – run it once, at the end of a whole batch or before a merge. During single tasks run only the minimum that tells you something: the tests of what you touched. Report failures with their output; never claim success without running them.
 
@@ -37,6 +39,7 @@ games/alibi/api              game server: session API, game socket (JWT), projec
 games/alibi/web              views; MF remote `./mount` + standalone entry; renders only what the server allows
 games/alibi/e2e              game Playwright, standalone (may import alibi contracts, game-sdk)
 ```
+
 - **Platform ↔ game only through `@party-games/game-sdk`** (ADR-22): `games/*` import only `game-sdk` and `ui`; the platform never imports `games/*`. The platform asks the game to add/remove players (the game may refuse: `GAME_FULL`, `GAME_ALREADY_STARTED`) and sends events (`player.presence`, `player.renamed`, `host.changed`, `session.closed`). Players reach the game with a platform-signed JWT (`game:token` on the room socket). The platform never knows the game's phase.
 - **Server is authoritative.** The game web never validates moves or decides visibility. Allowed buttons come from `me.availableActions`, reachable cells from `me.reachable`. The web may import only **static data** from `@mystery-game/game` (ids, board layout, option lists) and types; lint enforces a whitelist.
 - **Feature folders** in every layer (`platform-api/src/modules/*`, `platform-web/src/features/*`, `games/alibi/game/src/<module>`, `games/alibi/api/src/modules/<module>`, `games/alibi/web/src/features/<feature>`). Import another feature/module **only through its `index.ts`** (exception: `game/src/board/layout.ts`). Tests may import fixtures/i18n from other web features.

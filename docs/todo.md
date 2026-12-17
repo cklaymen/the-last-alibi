@@ -78,6 +78,35 @@ Pliki:
 
 Na koniec archiwizacja do `history/08-<temat>/` (numer według kolejności archiwizacji).
 
+## Do zrobienia – partia 08: adres pokoju, role przez postacie, zwijany pasek pokoju
+
+**Zasada: maksymalnie prosto**, realizacja po kolei w jednym wątku (bez agentów), pełny zestaw testów na końcu.
+
+### 1. Jeden adres pokoju
+- [ ] Pokój ma zawsze adres `/room/<kod>` (także z wybraną grą); znika trasa `/games/<gra>/<kod>`, `roomStatePath` i podmiana adresu w `RoomContent`; `basePath` gry = `/room/<kod>`.
+- [ ] `/games/<gra>` (trasa shella): zapamiętany nick → od razu tworzy pokój z tą grą, bez nicku → formularz nicku; potem `/room/<kod>`. `createRoomSchema` dostaje opcjonalne `game`.
+- [ ] `docker/nginx.conf` + proxy Vite: dokładnie `/games/<gra>` → shell; reguła `/games/alibi/<cyfry>` znika.
+
+### 2. Bez zbędnej pustej przestrzeni
+- [ ] Przyczyna: `ScreenLayout` (`pt-[max(16px,calc(40dvh-192px))]` + `mt-auto`) – układ strony głównej użyty też w wyborze gry i lobby Alibi.
+- [ ] `ScreenLayout` dostaje prop `top` (bez odstępu 40dvh i `mt-auto`) – używają go `GamePicker` i `LobbyScreen`: nagłówek u góry, treść zaraz pod nim, standardowy odstęp.
+
+### 3. Role wynikają z wyboru postaci
+- [ ] Każdy wchodzi do pokoju jako widz (także twórca); `role` znika z `POST /rooms/join`, znika `RoleToggle`; na ekranie linku jeden przycisk „Dołącz”.
+- [ ] Komunikacja eventami przez `ctx` (ADR-25): gra wysyła `ctx.emit({ type: "role.requested", role })` → shell wysyła istniejące `room:set_role`; odmowa wraca do gry jako event `role.refused { code }`. Typy eventów w game-sdk.
+- [ ] Lobby Alibi: widz klika wolną postać → `role.requested` (player) → po przeładowaniu gry z nowym tokenem postać wybiera się sama (zapamiętana w module); gracz ma „Zrezygnuj” → `role.requested` (spectator). Odmowa gry (`GAME_FULL`) widoczna w lobby.
+- [ ] Usunąć ustawienie `allowSpectators` (i `SPECTATORS_DISABLED`): oglądanie zawsze dozwolone – pokój publiczny z listy, prywatny przez link, także w trakcie gry.
+
+### 4. Zwijany pasek pokoju na górze
+- [ ] Zwinięty pasek = jedna linia: `#<kod>`, nazwa gry (albo „Wybór gry”), ikonka gracza + liczba graczy, strzałka rozwinięcia.
+- [ ] Rozwinięty: akcje (kopiuj link, zmień grę, opuść), członkowie, ustawienia (tylko „Widoczność”).
+- [ ] Domyślnie zwinięty, gdy gra jest wybrana; rozwinięty przy wyborze gry.
+- [ ] Desktop: `lg:grid-cols-[2fr_1fr]` (członkowie | akcje + ustawienia), ustawienia jako zwarte wiersze etykieta–kontrolka.
+
+### 5. Testy i dokumentacja (ostatnie zadanie)
+- [ ] e2e: `apps/e2e` (adresy, `joinByLink`, rozwijanie paska, brak przełącznika roli) i `games/alibi/e2e` (widz wybiera postać → gracz).
+- [ ] `features.md`, `protocol.md` (join bez `role`, `ctx.setRole`, `game` przy tworzeniu, brak `allowSpectators`), `decisions.md` + `adr.md` (adres pokoju, role przez postacie), `architecture.md` (routing nginx); archiwizacja do `history/NN-<temat>/`.
+
 ## Otwarte z wcześniejszych planów (nieprzypisane, do decyzji)
 
 Punkty, które nie zostały zrobione w `history/02-mvp-vertical-slices/plan.md`. Nie są zobowiązaniem – przed podjęciem warto potwierdzić, czy są nadal potrzebne.

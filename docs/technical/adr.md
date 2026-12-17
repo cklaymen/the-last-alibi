@@ -149,3 +149,13 @@ Contract (`packages/game-sdk`, the only platform package a game may import besid
 **Context:** a game must be developed and tested without starting the platform.
 **Decision:** `packages/game-dev-host` is a tiny page without a framework. It creates a session through the game's test API (`POST /testing/sessions`, only with `ENABLE_TEST_API=1`; returns the session and a token for each player and spectator), shows one link per member and calls the game's `mount` with a local `ctx` (locale and theme switch). A game web has two entries: `mount.tsx` (the remote) and `main.tsx` (standalone, using the dev host). Game e2e tests run standalone; platform e2e tests cover the path room → game with the real game.
 **Consequences:** most tests do not need the platform. The test API signs tokens with the same secret, so it must never be enabled in production (as ADR-17).
+
+### ADR-25 – Shell ↔ game web communicate with typed events through `ctx`
+*Status: Accepted (first used in batch 08: role request from the game lobby).*
+**Context:** micro-frontends (the shell and each game web) need to talk both ways beyond the initial `ctx` (e.g. a spectator choosing a character asks the shell to become a player). Direct calls create tight coupling; an open global bus (`window` events, a shared global emitter) makes contracts implicit, lets any remote listen to anything and is hard to version or trace.
+**Decision:** communication between micro-frontends is **event-driven**, but over a **typed channel owned by the contract package** (`@party-games/game-sdk`), not an open bus:
+- shell → game: observable streams on `ctx` (like `settings`), carrying events defined in game-sdk;
+- game → shell: `ctx.emit(event)`, fire-and-forget; the shell handles the event (or ignores it);
+- every event is a discriminated union member (`type` + payload) defined once in game-sdk; an answer, when needed, is another event back (e.g. `role.requested` → `role.refused { code }`), never a return value.
+No `window` events, no globals, no direct imports between micro-frontends (ADR-22, ADR-23). Same style as the platform → game API events (`player.presence`, `host.changed`, …).
+**Consequences:** one place lists everything the shell and a game can say to each other; a new game implements the same events; events are easy to log in dev. Rejected: an open global event bus (implicit contracts, cross-game leaks), request/response callbacks on `ctx` (couples the game to the shell's command flow).
