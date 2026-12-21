@@ -21,7 +21,7 @@ const publicRoom = {
 const room = {
   code: "123456", hostId: "p0", game: "alibi",
   players: [{ id: "p0", name: "Bob", presence: "online" }], spectators: [],
-  settings: { visibility: "public", allowSpectators: true },
+  settings: { visibility: "public" },
 };
 
 function renderHome() {
@@ -48,7 +48,7 @@ describe("JoinScreen (home)", () => {
     expect(close).toHaveBeenCalled();
   });
 
-  it("Join calls join as a player with the nickname and opens the game", async () => {
+  it("Join calls join with the nickname and opens the room", async () => {
     localStorage.setItem(NICKNAME_KEY, "Ada");
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => json({ code: "NAME_TAKEN" }, 409));
     vi.stubGlobal("fetch", fetchMock);
@@ -59,11 +59,11 @@ describe("JoinScreen (home)", () => {
     await user.click(await screen.findByRole("button", { name: "Join Bob's room" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(fetchMock.mock.calls[0]![0]).toMatch(/\/rooms\/join$/);
-    expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string)).toEqual({ playerName: "Ada", roomCode: "123456", role: "player" });
+    expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string)).toEqual({ playerName: "Ada", roomCode: "123456" });
     expect(await screen.findByRole("alert")).toHaveTextContent("This nickname is already taken in this room.");
 
     fetchMock.mockImplementation(async () => json({ room: { ...room, spectators: [{ id: "s1", name: "Ada", presence: "online" }] }, session: { playerId: "s1", token: "t" } }));
     await user.click(screen.getByRole("button", { name: "Join Bob's room" }));
-    await waitFor(() => expect(window.location.pathname).toBe("/games/alibi/123456"));
+    await waitFor(() => expect(window.location.pathname).toBe("/room/123456"));
   });
 });

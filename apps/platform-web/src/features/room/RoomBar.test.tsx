@@ -1,23 +1,37 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithRoom, testRoom } from "../../test/renderWithRoom.js";
 import { RoomBar } from "./RoomBar.js";
 
 describe("RoomBar", () => {
-  it("lists players (n/max) and spectators with role, presence and host", () => {
+  it("with a game: one collapsed line (#code, game, player count) that expands", async () => {
+    const user = userEvent.setup();
     renderWithRoom(<RoomBar />);
+    const toggle = screen.getByRole("button", { name: "#1234 The Last Alibi Players: 2" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: "Members" })).toBeNull();
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("region", { name: "Members" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy invite link" })).toBeInTheDocument();
+  });
+
+  it("lists players (n/max) and spectators with presence and host; no role toggle", async () => {
+    renderWithRoom(<RoomBar />);
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
     const members = screen.getByRole("region", { name: "Members" });
     expect(members).toHaveTextContent("Players (2/6)");
     expect(members).toHaveTextContent("Spectators (1)");
     const bob = within(members).getAllByRole("listitem").find((li) => li.textContent?.includes("Bob"))!;
     expect(bob).toHaveTextContent("offline");
-    expect(screen.getByRole("radio", { name: "I play" })).toBeChecked();
+    expect(screen.queryByRole("radio")).toBeNull();
   });
 
   it("the host kicks, edits settings and changes the game after confirming", async () => {
     const user = userEvent.setup();
     const { value } = renderWithRoom(<RoomBar />);
+    await user.click(screen.getByRole("button", { expanded: false }));
     await user.click(screen.getByRole("button", { name: "Remove Bob" }));
     expect(value.send).toHaveBeenCalledWith("room:kick", { playerId: "p2" });
     await user.selectOptions(screen.getByLabelText("Visibility"), "public");
@@ -29,20 +43,18 @@ describe("RoomBar", () => {
     expect(value.send).toHaveBeenCalledWith("room:change_game", {});
   });
 
-  it("others cannot kick, edit settings or change the game; a refused role change shows the reason", async () => {
+  it("others cannot kick, edit settings or change the game", async () => {
     const user = userEvent.setup();
-    const send = vi.fn(async () => ({ ok: false as const, code: "GAME_ALREADY_STARTED" as const }));
-    renderWithRoom(<RoomBar />, { myId: "p2", send });
+    renderWithRoom(<RoomBar />, { myId: "p2" });
+    await user.click(screen.getByRole("button", { expanded: false }));
     expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
     expect(screen.queryByRole("button", { name: "Change game" })).toBeNull();
     expect(screen.getByLabelText("Visibility")).toBeDisabled();
-    await user.click(screen.getByRole("radio", { name: "I watch" }));
-    expect(send).toHaveBeenCalledWith("room:set_role", { role: "spectator" });
-    expect(await screen.findByRole("alert")).toHaveTextContent("The game has already started.");
   });
 
-  it("no 'Change game' without a game", () => {
+  it("expanded by default in the game picker, without 'Change game'", () => {
     renderWithRoom(<RoomBar />, { room: { ...testRoom, game: null } });
+    expect(screen.getByRole("button", { name: "#1234 Choosing a game Players: 2" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByRole("button", { name: "Change game" })).toBeNull();
     expect(screen.getByRole("region", { name: "Members" })).toHaveTextContent("Players (2)");
   });

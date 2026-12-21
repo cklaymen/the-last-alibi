@@ -57,10 +57,10 @@ export class RoomsService {
 
   // ── HTTP ────────────────────────────────────────────────────────────────
 
-  /** The only game of the catalog is selected right away. */
-  public async create(playerName: string): Promise<RoomSessionResponse> {
+  /** Selects `game`, or else the only game of the catalog, right away. The host starts as a spectator. */
+  public async create(playerName: string, requested?: GameId): Promise<RoomSessionResponse> {
     const host = { id: randomUUID(), name: playerName.trim() };
-    const game = gameIds.length === 1 ? gameIds[0] : null;
+    const game = requested ?? (gameIds.length === 1 ? gameIds[0] : null);
     const room = createRoom(this.newCode(), host, game);
     if (game) await this.openSession(room, game);
     this.commit(room);
@@ -68,24 +68,10 @@ export class RoomsService {
     return this.response(room.code, host.id);
   }
 
-  /**
-   * As a player with a game: the game must accept; on refusal → spectator if the room
-   * allows it, otherwise the game's code.
-   */
-  public async join(playerName: string, code: string, role: MemberRole): Promise<RoomSessionResponse> {
+  /** Always as a spectator; the member becomes a player in the game (`room:set_role`). */
+  public join(playerName: string, code: string): RoomSessionResponse {
     const member = { id: randomUUID(), name: playerName.trim() };
-    const room = this.find(code);
-    unwrap(joinRoom(room, member, role));
-    let finalRole = role;
-    if (role === "player" && room.game) {
-      try {
-        await this.games.addPlayer(room.game, code, { id: member.id, nick: member.name });
-      } catch (err) {
-        if (!isRefusal(err) || !room.settings.allowSpectators) throw err;
-        finalRole = "spectator";
-      }
-    }
-    this.commit(unwrap(joinRoom(this.find(code), member, finalRole)));
+    this.commit(unwrap(joinRoom(this.find(code), member)));
     this.expect(code, member.id);
     return this.response(code, member.id);
   }
@@ -97,7 +83,6 @@ export class RoomsService {
       game: room.game,
       playerCount: room.players.length,
       maxPlayers: room.game ? GAMES[room.game].maxPlayers : null,
-      allowSpectators: room.settings.allowSpectators,
     };
   }
 

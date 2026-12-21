@@ -40,8 +40,8 @@ export default defineConfig(({ command }) => ({
       "/socket.io": { target: platformApi, ws: true },
       "/games/alibi/api": alibiApi,
       "/games/alibi/socket.io": { target: alibiApi, ws: true },
-      // The game web (remoteEntry.js, modules, assets) – but not the shell route /games/alibi/<code>.
-      "^/games/alibi/(?!\\d{4,6}/?(\\?|$))": { target: alibiWeb, ws: true },
+      // The game web (remoteEntry.js, modules, assets); the shell route /games/alibi has no trailing slash.
+      "/games/alibi/": { target: alibiWeb, ws: true },
     },
   },
   build: { target: "esnext" },

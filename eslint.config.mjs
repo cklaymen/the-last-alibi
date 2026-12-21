@@ -131,7 +131,8 @@ const policies = [
   },
 
   // ── games/alibi/web ──────────────────────────────────────────────────────────────
-  { from: { element: { type: "web-shared" } }, allow: [el("web-shared"), el("ui"), el("contracts"), el("game")] },
+  // web-shared may use game-sdk: shared/host is the shell ↔ game event channel of `ctx` (ADR-25).
+  { from: { element: { type: "web-shared" } }, allow: [el("web-shared"), el("ui"), el("contracts"), el("game"), el("game-sdk")] },
   {
     from: { element: { type: "web-feature" } },
     allow: [el("web-shared"), el("ui"), el("contracts"), el("game"), entry("web-feature")],

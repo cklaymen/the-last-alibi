@@ -15,7 +15,7 @@ export interface PlayerHandle {
 export interface Table {
   code: string;
   players: PlayerHandle[];
-  /** Everyone picks a character, the host starts and everyone sees the board. */
+  /** The host starts and everyone sees the board. */
   start: () => Promise<void>;
 }
 
@@ -24,7 +24,10 @@ const CHARACTERS = ["Ms. Red", "Col. Yellow", "Mrs. White", "Mr. Green", "Mrs. B
 const NAMES = ["Ada", "Bob", "Cyd", "Dan", "Eve", "Fay"];
 
 type Fixtures = {
-  /** Creates a room with N players (separate browser contexts) in the game setup. */
+  /**
+   * Creates a room with N players (separate browser contexts) in the game setup: each joins
+   * (as a spectator) and becomes a player by picking a character; every room bar is expanded.
+   */
   table: (n: number) => Promise<Table>;
   /** A fresh browser context with the project's device settings (closed after the test). */
   newPage: () => Promise<{ page: Page; context: BrowserContext; join: JoinPage; room: RoomPage; game: GamePage }>;
@@ -63,14 +66,14 @@ export const test = base.extend<Fixtures>({
         const name = NAMES[i]!;
         if (i === 0) code = await join.createRoom(name);
         else await join.joinRoom(name, code);
-        await expect(game.character(CHARACTERS[i]!)).toBeVisible();
+        await game.chooseCharacter(CHARACTERS[i]!);
+        await room.expand();
         players.push({ name, page, context, room, game });
       }
       return {
         code,
         players,
         start: async () => {
-          for (let i = 0; i < n; i++) await players[i]!.game.chooseCharacter(CHARACTERS[i]!);
           const host = players[0]!;
           await expect(host.game.startButton()).toBeEnabled();
           await host.game.startButton().click();

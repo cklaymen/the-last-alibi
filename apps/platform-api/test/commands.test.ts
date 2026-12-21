@@ -127,7 +127,7 @@ describe("room:change_game / room:select_game", () => {
     expect(app.game.players(code)).toEqual([alice.playerId, bob.playerId]);
     await waitFor(() => carol.lastRoom()?.game === "alibi");
     expect(carol.lastRoom()!.spectators.map((s) => s.name)).toEqual(["Watcher", "Carol"]);
-    await waitFor(() => carol.events.filter((e) => e.event === "game:token").length === 2);
+    await waitFor(() => carol.events.filter((e) => e.event === "game:token").length === 3);
     expect(await roleOf(carol)).toBe("spectator");
     expect(await alice.send("room:select_game", { game: "alibi" })).toEqual({ ok: false, code: "GAME_ALREADY_SELECTED" });
   });

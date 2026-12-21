@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { act, render, screen } from "@testing-library/react";
-import { navigate, parseRoute, roomPath, routeCode, roomStatePath, useRoute } from "./index.js";
+import { navigate, newGamePath, parseRoute, roomPath, routeCode, useRoute } from "./index.js";
 
 function Probe() {
   const route = useRoute();
@@ -17,17 +17,14 @@ describe("router", () => {
     expect(roomPath("1234")).toBe("/room/1234");
   });
 
-  it("parses /games/<game>/<code> for catalog games only", () => {
-    expect(parseRoute("/games/alibi/123456")).toEqual({ name: "game", game: "alibi", code: "123456" });
-    expect(parseRoute("/games/chess/123456")).toEqual({ name: "home" });
-    expect(routeCode(parseRoute("/games/alibi/1234"))).toBe("1234");
+  it("parses /games/<game> (create a room with a catalog game)", () => {
+    expect(parseRoute("/games/alibi")).toEqual({ name: "new-game", game: "alibi" });
+    expect(parseRoute("/games/alibi/123456")).toEqual({ name: "home" });
+    expect(parseRoute("/games/chess")).toEqual({ name: "home" });
+    expect(newGamePath("alibi")).toBe("/games/alibi");
+    expect(routeCode(parseRoute("/games/alibi"))).toBeNull();
     expect(routeCode(parseRoute("/room/1234"))).toBe("1234");
     expect(routeCode(parseRoute("/"))).toBeNull();
-  });
-
-  it("the path for a room state: game picker or the selected game", () => {
-    expect(roomStatePath("1234", null)).toBe("/room/1234");
-    expect(roomStatePath("1234", "alibi")).toBe("/games/alibi/1234");
   });
 
   it("navigate pushes or replaces history and re-renders useRoute", () => {

@@ -2,18 +2,21 @@ import type { GameHostContext } from "@party-games/game-sdk";
 import { useErrorText } from "../shared/errors/index.js";
 import { ErrorMessage } from "@party-games/ui";
 import { GameProvider } from "../features/game/index.js";
+import { HostContext } from "../shared/host/index.js";
 import { Screens } from "./screens.js";
 import { Loading } from "./Loading.js";
 
-type Props = { ctx: Pick<GameHostContext, "token" | "me"> };
+type Props = { ctx: Pick<GameHostContext, "token" | "me" | "emit" | "events"> };
 
 /** The game for one member: connects with the host's token and shows the screen of the current phase. */
 export function App({ ctx }: Props) {
   return (
     <div className="flex min-h-full flex-1 flex-col bg-bg text-fg">
-      <GameProvider token={ctx.token} myId={ctx.me.id} fallback={(code) => <Waiting code={code} />}>
-        <Screens token={ctx.token} />
-      </GameProvider>
+      <HostContext.Provider value={ctx}>
+        <GameProvider token={ctx.token} myId={ctx.me.id} fallback={(code) => <Waiting code={code} />}>
+          <Screens token={ctx.token} />
+        </GameProvider>
+      </HostContext.Provider>
     </div>
   );
 }

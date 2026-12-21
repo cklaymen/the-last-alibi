@@ -7,8 +7,8 @@ The first game, **The Last Alibi**, is an online deduction board game for 2–6 
 - mobile first, responsive layout on desktop;
 - light / dark / system theme, PL / EN interface;
 - detective notebook saved in the browser;
-- invite link (`/room/<code>`), remembered nickname, nickname change inside a room; join as a player until the game starts, then as a spectator;
-- room bar always on screen: invite link, members and roles, room settings, "Change game", "Leave room";
+- one room address and invite link (`/room/<code>`), `/games/alibi` creates a room with the game; remembered nickname, nickname change inside a room; everyone joins as a spectator and becomes a player by picking a character;
+- collapsible room bar always on screen: code, game and player count; expanded: invite link, members, room settings, "Change game", "Leave room";
 - player presence: after 30 s of absence a player leaves the game setup; during a game their turns are skipped and the server shows cards on their behalf;
 - public rooms listed live on the home screen; spectators who watch a game without seeing any cards;
 - after a game ends, an end screen with the solution and a step-by-step replay with all cards revealed; the host's "New game" returns everyone to the game setup.

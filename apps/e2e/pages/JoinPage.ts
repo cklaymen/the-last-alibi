@@ -8,12 +8,12 @@ export class JoinPage {
     await this.page.goto("/");
   }
 
-  /** Creates a room (the only catalog game is selected right away) and returns its code. */
+  /** Creates a room (the only catalog game is selected right away; I am a spectator) and returns its code. */
   async createRoom(nickname: string): Promise<string> {
     await this.open();
     await this.page.getByLabel("Your nickname").fill(nickname);
     await this.page.getByRole("button", { name: "Create room" }).click();
-    await expect(this.page).toHaveURL(/\/games\/alibi\/\d{6}$/);
+    await expect(this.page).toHaveURL(/\/room\/\d{6}$/);
     return this.page.url().match(/(\d{6})$/)![1]!;
   }
 
@@ -25,11 +25,11 @@ export class JoinPage {
     await this.page.getByRole("button", { name: "Join room" }).click();
   }
 
-  /** Opens the invite link and joins with the given button ("Join" or "Watch"). */
-  async joinByLink(nickname: string, code: string, button: "Join" | "Watch" = "Join"): Promise<void> {
+  /** Opens the invite link and joins (as a spectator, like everyone). */
+  async joinByLink(nickname: string, code: string): Promise<void> {
     await this.page.goto(`/room/${code}`);
     await this.page.getByLabel("Your nickname").fill(nickname);
-    await this.page.getByRole("button", { name: button, exact: true }).click();
+    await this.page.getByRole("button", { name: "Join", exact: true }).click();
   }
 
   /** Entry of the public room list on the home screen, by room code. */

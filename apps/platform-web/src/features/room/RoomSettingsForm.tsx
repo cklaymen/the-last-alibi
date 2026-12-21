@@ -14,12 +14,11 @@ type Props = {
   onChange?: ((patch: UpdateRoomSettingsRequest) => void) | undefined;
 };
 
-/** Room settings (visibility, spectators), each with an explanation button. */
+/** Room settings as compact label–control rows, each with an explanation button. */
 export function RoomSettingsForm({ settings, onChange }: Props) {
   const t = useT(roomMessages);
   const groupId = useId();
   const visibilityId = useId();
-  const spectatorsId = useId();
   const disabled = !onChange;
 
   return (
@@ -47,23 +46,6 @@ export function RoomSettingsForm({ settings, onChange }: Props) {
             </option>
           ))}
         </select>
-      </div>
-      <div className="flex min-h-11 items-center justify-between gap-3 text-sm">
-        <span className="flex items-center gap-1">
-          <label htmlFor={spectatorsId}>{t("allow_spectators")}</label>
-          <InfoButton
-            about={t("about", { setting: t("allow_spectators") })}
-            info={t("info_allow_spectators")}
-          />
-        </span>
-        <input
-          id={spectatorsId}
-          type="checkbox"
-          disabled={disabled}
-          checked={settings.allowSpectators}
-          onChange={(e) => onChange?.({ allowSpectators: e.target.checked })}
-          className="size-5 accent-[var(--brand-strong)]"
-        />
       </div>
     </div>
   );

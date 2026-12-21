@@ -1,20 +1,30 @@
 import { expect, test } from "../fixtures/players.js";
 
-test("a game link works as an invite link too", async ({ table, newPage }) => {
-  const t = await table(1);
-  const friend = await newPage();
-  await friend.page.goto(`/games/alibi/${t.code}`);
-  await expect(friend.page.getByRole("heading", { name: `Join room ${t.code}` })).toBeVisible();
-  await friend.page.getByLabel("Your nickname").fill("Bob");
-  await friend.page.getByRole("button", { name: "Join", exact: true }).click();
-  await expect(friend.game.character("Col. Yellow")).toBeVisible();
-  await expect(t.players[0]!.room.member("Bob")).toBeVisible();
+test("/games/alibi with a remembered nickname creates a room with the game at once", async ({ newPage }) => {
+  const ada = await newPage();
+  const first = await ada.join.createRoom("Ada");
+  await ada.room.leave();
+
+  await ada.page.goto("/games/alibi");
+  await expect(ada.page).toHaveURL(/\/room\/\d{6}$/);
+  expect(ada.page.url()).not.toContain(first);
+  await expect(ada.game.character("Ms. Red")).toBeVisible();
+});
+
+test("/games/alibi without a nickname asks for it, then creates the room", async ({ newPage }) => {
+  const ada = await newPage();
+  await ada.page.goto("/games/alibi");
+  await expect(ada.page.getByRole("heading", { name: "New room: The Last Alibi" })).toBeVisible();
+  await ada.page.getByLabel("Your nickname").fill("Ada");
+  await ada.page.getByRole("button", { name: "Create room" }).click();
+  await expect(ada.page).toHaveURL(/\/room\/\d{6}$/);
+  await expect(ada.game.character("Ms. Red")).toBeVisible();
 });
 
 test("a link to a room that does not exist shows an error", async ({ page }) => {
   await page.goto("/room/999999");
   await expect(page.getByRole("alert")).toContainText("This room does not exist.");
-  await expect(page.getByRole("button", { name: "Join", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Join", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Create a new room instead" }).click();
   await expect(page).toHaveURL(/\/$/);
 });

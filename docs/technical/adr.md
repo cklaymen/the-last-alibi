@@ -125,7 +125,7 @@ Contract (`packages/game-sdk`, the only platform package a game may import besid
 - **Player → game API:** socket and HTTP with a **JWT** signed by the platform (`sub`, `nick`, `role`, `sessionId`, `game`; HS256, shared `PLATFORM_SECRET`).
 - **Shell → game web:** `mount(el, ctx) → unmount`, where `ctx` carries the token, the member and an observable locale. The theme comes from `data-theme` (ADR-23).
 
-**Who plays is decided by the game.** The platform asks; on refusal the member becomes a spectator (if the room allows it). This is what lets anyone join through the invite link until play starts, and keeps player limits in the game (the platform only shows min/max from its game catalogue).
+**Who plays is decided by the game.** The platform asks; on refusal the member stays a spectator. Since batch 08 everyone joins as a spectator and the game's web asks to become a player (`role.requested`, ADR-25). This keeps player limits in the game (the platform only shows min/max from its game catalogue).
 
 **Presence:** the platform states the fact (a member is away, a member is a spectator); the game decides what it means for its rules (skip the turn, what a spectator sees).
 **Consequences:** no room or presence logic in games; a new game implements only the contract. Rejected: room logic shared as a library inside every game (still duplicated at runtime, and two sources of truth for the members); a player list fixed when the session starts (no inviting during game setup). Game results for history and rankings are a later extension of the same contract. Each service keeps its own state (later its own Redis database, batch 06).
@@ -133,7 +133,7 @@ Contract (`packages/game-sdk`, the only platform package a game may import besid
 **Implementation clarifications** (the platform never knows the game's phase, so it asks and reacts to refusals):
 - *Grace period expired* for a player of a game: the platform calls `DELETE …/players/:id?reason=kicked`. 200 (alibi: setup) → the member is removed from the game and the room. 409 (play / end screen) → the member stays and becomes `away`; the platform sends `player.presence away`. A spectator, or anyone in a room without a game, is simply removed from the room.
 - *Away host* is replaced by the first present player, else spectator, in any state of the room (not only on the end screen); the game is told with `host.changed`, and host-only game commands follow the new host.
-- *Spectator join after a game is selected* needs `allowSpectators` (`SPECTATORS_DISABLED`); a player refused by the game falls back to spectator only under the same setting.
+- *Joining* is always as a spectator, in any phase (batch 08, PD-40); becoming a player is `room:set_role`, which the game may refuse. (`allowSpectators` / `SPECTATORS_DISABLED` were removed.)
 - *Leaving* is an explicit room command `room:leave` (reason `left` for the game); a game that has started keeps the player as permanently away.
 - `room:select_game` is allowed only while no game is selected (`GAME_ALREADY_SELECTED`); switching goes through `room:change_game`.
 - The game's refusal codes (`GAME_FULL`, `GAME_ALREADY_STARTED`) are passed through unchanged to the room command or join request.
@@ -151,7 +151,7 @@ Contract (`packages/game-sdk`, the only platform package a game may import besid
 **Consequences:** most tests do not need the platform. The test API signs tokens with the same secret, so it must never be enabled in production (as ADR-17).
 
 ### ADR-25 – Shell ↔ game web communicate with typed events through `ctx`
-*Status: Accepted (first used in batch 08: role request from the game lobby).*
+*Status: Accepted, implemented in batch 08: `role.requested` / `role.refused` (`game-sdk/host.ts`), the shell maps the request to `room:set_role`; the dev host maps it to the game's test API.*
 **Context:** micro-frontends (the shell and each game web) need to talk both ways beyond the initial `ctx` (e.g. a spectator choosing a character asks the shell to become a player). Direct calls create tight coupling; an open global bus (`window` events, a shared global emitter) makes contracts implicit, lets any remote listen to anything and is hard to version or trace.
 **Decision:** communication between micro-frontends is **event-driven**, but over a **typed channel owned by the contract package** (`@party-games/game-sdk`), not an open bus:
 - shell → game: observable streams on `ctx` (like `settings`), carrying events defined in game-sdk;
@@ -159,3 +159,9 @@ Contract (`packages/game-sdk`, the only platform package a game may import besid
 - every event is a discriminated union member (`type` + payload) defined once in game-sdk; an answer, when needed, is another event back (e.g. `role.requested` → `role.refused { code }`), never a return value.
 No `window` events, no globals, no direct imports between micro-frontends (ADR-22, ADR-23). Same style as the platform → game API events (`player.presence`, `host.changed`, …).
 **Consequences:** one place lists everything the shell and a game can say to each other; a new game implements the same events; events are easy to log in dev. Rejected: an open global event bus (implicit contracts, cross-game leaks), request/response callbacks on `ctx` (couples the game to the shell's command flow).
+
+### ADR-26 – One room URL; `/games/<game>` creates a room
+*Status: Accepted (batch 08).*
+**Context:** with `/games/<game>/<code>` next to `/room/<code>` the shell had to replace the URL whenever the room's game changed, nginx and the Vite proxy needed a regex that split one path prefix between the shell and the game build, and the invite link differed from the address bar.
+**Decision:** the room has one shell route, `/room/<code>` (also the game's `basePath`). `/games/<game>` – exactly, without a trailing slash – is a shell route that creates a room with that game (`POST /api/rooms { game }`). Everything under `/games/<game>/` is the game's build. nginx: `location ~ ^/games/[a-z0-9-]+$` → shell `index.html`; Vite proxy: `/games/alibi/` → alibi-web.
+**Consequences:** no URL replacement in the shell; the routing split is "with or without a trailing slash", the same in dev and production. Old `/games/alibi/<code>` links no longer open a room.

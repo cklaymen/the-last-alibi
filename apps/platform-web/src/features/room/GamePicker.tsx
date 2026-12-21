@@ -21,6 +21,7 @@ export function GamePicker() {
 
   return (
     <ScreenLayout
+      top
       header={<h1 className="m-0 text-center text-2xl font-bold text-brand-strong">{t("choose_game")}</h1>}
     >
       {isHost ? null : <p className="m-0 text-center text-muted">{t("waiting_for_host")}</p>}

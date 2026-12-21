@@ -46,21 +46,18 @@ export function isNameTaken(room: Room, name: string, exceptId?: string): boolea
   return members(room).some((m) => m.id !== exceptId && normalize(m.name) === normalize(name));
 }
 
-/** New room with the host as the only player. */
+/** New room with the host as the only member, a spectator (players are chosen in the game). */
 export function createRoom(code: string, host: Member, game: GameId | null): Room {
-  return { code, hostId: host.id, game, players: [host], spectators: [], settings: DEFAULT_ROOM_SETTINGS };
+  return { code, hostId: host.id, game, players: [], spectators: [host], settings: DEFAULT_ROOM_SETTINGS };
 }
 
 /**
- * Players are not limited here (the game accepts or refuses them). Spectators: max 20, and once a
- * game is selected only with `allowSpectators`.
- * PLAYER_ALREADY_JOINED | NAME_TAKEN | SPECTATORS_DISABLED | GAME_FULL
+ * Everyone joins as a spectator (max 20); a member becomes a player through `setRole`, which the
+ * game accepts or refuses. PLAYER_ALREADY_JOINED | NAME_TAKEN | GAME_FULL
  */
-export function joinRoom(room: Room, member: Member, role: MemberRole): RoomResult {
+export function joinRoom(room: Room, member: Member): RoomResult {
   if (isMember(room, member.id)) return fail("PLAYER_ALREADY_JOINED");
   if (isNameTaken(room, member.name)) return fail("NAME_TAKEN");
-  if (role === "player") return ok({ ...room, players: [...room.players, member] });
-  if (room.game && !room.settings.allowSpectators) return fail("SPECTATORS_DISABLED");
   if (room.spectators.length >= MAX_SPECTATORS) return fail("GAME_FULL");
   return ok({ ...room, spectators: [...room.spectators, member] });
 }
@@ -113,9 +110,7 @@ export function kickMember(room: Room, byId: string, targetId: string): RoomResu
 export function updateSettings(room: Room, byId: string, patch: UpdateRoomSettingsRequest): RoomResult {
   if (byId !== room.hostId) return fail("NOT_HOST");
   const settings = { ...room.settings, ...patch };
-  const valid =
-    (roomVisibilities as readonly unknown[]).includes(settings.visibility) &&
-    typeof settings.allowSpectators === "boolean";
+  const valid = (roomVisibilities as readonly unknown[]).includes(settings.visibility);
   return valid ? ok({ ...room, settings: settings as RoomSettings }) : fail("INVALID_SETTINGS");
 }
 

@@ -7,13 +7,11 @@ export const memberRoleSchema = z.enum(["player", "spectator"]);
 
 export const roomVisibilities = ["private", "public"] as const;
 
-/** Room settings (host only, any time). */
+/** Room settings (host only, any time). Watching is always allowed. */
 export const roomSettingsSchema = z.object({
   visibility: z.enum(roomVisibilities),
-  /** Whether spectators may join once a game is selected. */
-  allowSpectators: z.boolean(),
 });
-export const DEFAULT_ROOM_SETTINGS: RoomSettings = { visibility: "private", allowSpectators: true };
+export const DEFAULT_ROOM_SETTINGS: RoomSettings = { visibility: "private" };
 export const updateRoomSettingsSchema = roomSettingsSchema.partial();
 
 /**
@@ -40,12 +38,13 @@ export const roomSummarySchema = z.object({
   settings: roomSettingsSchema,
 });
 
-export const createRoomSchema = z.object({ playerName: playerNameSchema });
+/** With `game` the room opens straight in that game (`/games/<game>`). */
+export const createRoomSchema = z.object({ playerName: playerNameSchema, game: gameIdSchema.optional() });
 
+/** Everyone joins as a spectator (also the creator); a player is chosen in the game (`room:set_role`). */
 export const joinRoomSchema = z.object({
   playerName: playerNameSchema,
   roomCode: roomCodeSchema,
-  role: memberRoleSchema.default("player"),
 });
 
 /** Response of GET /api/rooms/:code: what the join screen needs before joining. */
@@ -55,7 +54,6 @@ export const roomInfoSchema = z.object({
   playerCount: z.number().int(),
   /** From the game catalog; null without a game. */
   maxPlayers: z.number().int().nullable(),
-  allowSpectators: z.boolean(),
 });
 
 /** Response of POST /api/rooms, POST /api/rooms/join and GET /api/rooms/:code/session. */
@@ -79,8 +77,7 @@ export type Presence = z.infer<typeof presenceSchema>;
 export type MemberSummary = z.infer<typeof memberSummarySchema>;
 export type RoomSummary = z.infer<typeof roomSummarySchema>;
 export type CreateRoomRequest = z.infer<typeof createRoomSchema>;
-/** Request body; `role` may be omitted (defaults to "player"). */
-export type JoinRoomRequest = z.input<typeof joinRoomSchema>;
+export type JoinRoomRequest = z.infer<typeof joinRoomSchema>;
 export type RoomInfo = z.infer<typeof roomInfoSchema>;
 export type RoomSessionResponse = z.infer<typeof roomSessionResponseSchema>;
 export type KickPlayerRequest = z.infer<typeof kickPlayerSchema>;

@@ -1,10 +1,10 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { GameSlot } from "../features/game-slot/index.js";
-import { JoinRoomScreen, JoinScreen } from "../features/join/index.js";
+import { JoinRoomScreen, JoinScreen, NewGameScreen } from "../features/join/index.js";
 import { NicknameButton } from "../features/nickname/index.js";
 import { GamePicker, myMember, RoomBar, RoomProvider, useRoom } from "../features/room/index.js";
 import { useSession } from "../features/session/index.js";
-import { gamePath, navigate, roomStatePath, routeCode, useRoute } from "../shared/lib/router/index.js";
+import { roomPath, routeCode, useRoute } from "../shared/lib/router/index.js";
 import { AppHeader } from "./AppHeader.js";
 import { Loading } from "./Loading.js";
 
@@ -19,8 +19,8 @@ function Frame({ header, children }: { header: ReactNode; children: ReactNode })
 
 /**
  * Picks the screen from the URL and the session:
- * `/` → home; `/room/<code>` or `/games/<game>/<code>` with its session → the room
- * (room bar + game picker or game), without → join-by-link.
+ * `/` → home; `/games/<game>` → create a room with that game; `/room/<code>` with its
+ * session → the room (room bar + game picker or game), without → join-by-link.
  */
 export function Screens() {
   const route = useRoute();
@@ -42,7 +42,9 @@ export function Screens() {
 
   return (
     <Frame header={<AppHeader />}>
-      {code ? (
+      {route.name === "new-game" ? (
+        <NewGameScreen key={route.game} game={route.game} />
+      ) : code ? (
         session ? <Loading /> : <JoinRoomScreen key={code} code={code} />
       ) : (
         <JoinScreen />
@@ -51,12 +53,9 @@ export function Screens() {
   );
 }
 
-/** Game picker without a game, else the game; keeps the URL in line with the room state. */
+/** Game picker without a game, else the game. */
 function RoomContent() {
-  const { room, myId, gameToken } = useRoom();
-  const path = roomStatePath(room.code, room.game);
-
-  useEffect(() => navigate(path, { replace: true }), [path]);
+  const { room, myId, gameToken, send } = useRoom();
 
   if (!room.game) return <GamePicker />;
   const me = myMember(room, myId);
@@ -66,7 +65,12 @@ function RoomContent() {
       game={room.game}
       token={gameToken.token}
       me={{ id: myId, nick: me.name, role: me.role }}
-      basePath={gamePath(room.game, room.code)}
+      basePath={roomPath(room.code)}
+      onEvent={async (event) => {
+        // role.requested (ADR-25): the room command; a refusal goes back to the game.
+        const result = await send("room:set_role", { role: event.role });
+        return result.ok ? null : { type: "role.refused", code: result.code };
+      }}
     />
   );
 }

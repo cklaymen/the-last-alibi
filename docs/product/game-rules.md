@@ -127,7 +127,7 @@ Online-specific rules
 - **Automatic notes** (default on): the notebook fills in conclusions that follow from the game history; manual marks always take precedence. When off, only facts (cards shown to the player) are filled in.
 - A disconnected player keeps their seat. After a **30 s** grace period (`DEFAULT_GRACE_MS`, configurable with `PRESENCE_GRACE_MS`) they leave the game setup (and the room), or – during play and on the end screen – become "away": their turns are skipped and a matching card is shown automatically when they must disprove. Absence is detected by the platform and reported to the game (`player.presence`); a player who leaves the room during play is permanently away.
 - After the game the room stays on the end screen (final board, solution, replay) until the host presses "New game": everybody returns to the game setup with the same players (characters kept, but changeable; players who left are dropped) and the next game is started from there.
-- **Spectators** (members who only watch) never play: they have no character, hand or notes, take no turns and never disprove; the game accepts new players only in setup (at most 6; otherwise `GAME_FULL` / `GAME_ALREADY_STARTED`). The platform's room settings "Visibility" and "Spectators can join" do not change any game rule.
+- **Spectators** (members who only watch) never play: they have no character, hand or notes, take no turns and never disprove; the game accepts new players only in setup (at most 6; otherwise `GAME_FULL` / `GAME_ALREADY_STARTED`). A spectator becomes a player in setup by picking a free character. The platform's room setting "Visibility" does not change any game rule.
 
 ## Character mapping (in-game identity)
 

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { ErrorResponse } from "@mystery-game/contracts";
-import { createTestSessionResponseSchema } from "@party-games/game-sdk";
+import { createTestSessionResponseSchema, DEV_PLATFORM_SECRET, verifyGameToken } from "@party-games/game-sdk";
 import {
   addPlayer,
   connectClient,
@@ -226,5 +226,19 @@ describe("test API", () => {
     expect(p1!.lastRoom()).toMatchObject({ code: sessionId, hostId: p1!.playerId });
     expect(p1!.lastRoom()!.players.map((p) => p.id)).toEqual([p1!.playerId, p2!.playerId]);
     await settle();
+  });
+
+  it("POST /testing/sessions/:id/role adds / removes the member and returns a token with the new role", async () => {
+    const { sessionId, tokens } = createTestSessionResponseSchema.parse(
+      (await http(app, "POST", "/testing/sessions", { players: 1, spectators: 1 })).body,
+    );
+    const spectator = tokens[1]!;
+    const res = await http(app, "POST", `/testing/sessions/${sessionId}/role`, { token: spectator.token, role: "player" });
+    expect(res.status).toBe(200);
+    const { token } = res.body as { token: string };
+    expect((await verifyGameToken(token, DEV_PLATFORM_SECRET)).role).toBe("player");
+    const back = await http(app, "POST", `/testing/sessions/${sessionId}/role`, { token, role: "spectator" });
+    expect((await verifyGameToken((back.body as { token: string }).token, DEV_PLATFORM_SECRET)).role).toBe("spectator");
+    expect((await http(app, "POST", `/testing/sessions/000000/role`, { token, role: "player" })).status).toBe(401);
   });
 });

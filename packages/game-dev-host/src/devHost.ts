@@ -2,8 +2,11 @@ import { decodeJwt } from "jose";
 import {
   createTestSessionResponseSchema,
   gameTokenClaimsSchema,
+  setTestRoleResponseSchema,
   type GameHostContext,
   type HostSettings,
+  type HostToGameEvent,
+  type MemberRole,
   type MountGame,
   type Observable,
 } from "@party-games/game-sdk";
@@ -11,7 +14,9 @@ import {
 /**
  * Standalone page for a game (ADR-24), plain DOM. Without `?token` it creates a test session
  * (`POST {apiUrl}/testing/sessions`) and lists one link per member; with `?token` it mounts the
- * game with a local `ctx` and offers a locale/theme switch.
+ * game with a local `ctx` and offers a locale/theme switch. `role.requested` goes to the test API
+ * (`POST {apiUrl}/testing/sessions/:id/role`): the game is remounted with the new token (no page
+ * reload), a refusal comes back as `role.refused`.
  */
 export interface DevHostOptions {
   mount: MountGame;
@@ -24,7 +29,7 @@ export interface DevHostOptions {
 
 export function startDevHost({ mount, apiUrl, game, root = document.body }: DevHostOptions): void {
   const token = new URLSearchParams(window.location.search).get("token");
-  if (token) mountWithToken(root, token, game, mount);
+  if (token) mountWithToken(root, token, { apiUrl, game }, mount);
   else renderLauncher(root, apiUrl);
 }
 
@@ -101,12 +106,18 @@ function select(name: string, label: string, options: string[], value: string, o
   return h("label", {}, `${label} `, el);
 }
 
-function mountWithToken(root: HTMLElement, token: string, game: string, mount: MountGame): void {
-  const claims = gameTokenClaimsSchema.parse(decodeJwt(token));
+function mountWithToken(
+  root: HTMLElement,
+  firstToken: string,
+  { apiUrl, game }: Pick<DevHostOptions, "apiUrl" | "game">,
+  mount: MountGame,
+): void {
   const initialLocale: HostSettings["locale"] = navigator.language.toLowerCase().startsWith("pl") ? "pl" : "en";
   const settings = createObservable<HostSettings>({ locale: initialLocale });
   const initialTheme = document.documentElement.dataset.theme ?? "light";
   document.documentElement.dataset.theme = initialTheme;
+  const listeners = new Set<(event: HostToGameEvent) => void>();
+  const publish = (event: HostToGameEvent) => listeners.forEach((fn) => fn(event));
 
   const toolbar = h(
     "div",
@@ -117,12 +128,44 @@ function mountWithToken(root: HTMLElement, token: string, game: string, mount: M
   );
   const slot = h("div");
   root.replaceChildren(toolbar, slot);
+  let unmount: () => void = () => {};
 
-  const ctx: GameHostContext = {
-    token,
-    me: { id: claims.sub, nick: claims.nick, role: claims.role },
-    settings,
-    basePath: `/games/${game}/${claims.sessionId}`,
+  const start = (token: string) => {
+    const claims = gameTokenClaimsSchema.parse(decodeJwt(token));
+    const requestRole = async (role: MemberRole) => {
+      try {
+        const res = await fetch(`${apiUrl}/testing/sessions/${encodeURIComponent(claims.sessionId)}/role`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, role }),
+        });
+        const body: unknown = await res.json().catch(() => null);
+        if (!res.ok) {
+          const code = (body as { code?: unknown } | null)?.code;
+          return publish({ type: "role.refused", code: typeof code === "string" ? code : "INTERNAL" });
+        }
+        const next = setTestRoleResponseSchema.parse(body).token;
+        window.history.replaceState(null, "", `?token=${encodeURIComponent(next)}`);
+        unmount();
+        start(next);
+      } catch {
+        publish({ type: "role.refused", code: "INTERNAL" });
+      }
+    };
+    const ctx: GameHostContext = {
+      token,
+      me: { id: claims.sub, nick: claims.nick, role: claims.role },
+      settings,
+      basePath: `/games/${game}/${claims.sessionId}`,
+      emit: (event) => void requestRole(event.role),
+      events: {
+        subscribe(fn) {
+          listeners.add(fn);
+          return () => listeners.delete(fn);
+        },
+      },
+    };
+    unmount = mount(slot, ctx);
   };
-  mount(slot, ctx);
+  start(firstToken);
 }

@@ -4,7 +4,7 @@ import {
   homePath,
   navigate,
   parseRoute,
-  roomStatePath,
+  roomPath,
   routeCode,
   useRoute,
   type Route,
@@ -33,23 +33,27 @@ function toActive(response: RoomSessionResponse): ActiveSession {
   };
 }
 
-const routeKey = (route: Route) => routeCode(route) ?? "";
+/** "" at home, the room code in a room, "games/<game>" when creating a room with a game. */
+const routeKey = (route: Route) =>
+  route.name === "new-game" ? `games/${route.game}` : (routeCode(route) ?? "");
 
 /** What to restore for a route: the room's session, or (only at `/`) this tab's last room. */
 function storedFor(route: Route): StoredSession | null {
+  if (route.name === "new-game") return null;
   const code = routeCode(route);
   return code ? loadSession(code) : loadLastSession();
 }
 
 /**
  * Owns the member's session and keeps it in sync with the URL:
- * `/room/<code>` and `/games/<game>/<code>` restore the stored session for that room (tab first, then the
- * browser-wide fallback) via GET /rooms/:code/session; `/` restores this tab's
- * last room once on load and redirects to it.
+ * `/room/<code>` restores the stored session for that room (tab first, then the browser-wide
+ * fallback) via GET /rooms/:code/session; `/` restores this tab's last room once on load and
+ * redirects to it; `/games/<game>` restores nothing (it creates a new room).
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const route = useRoute();
   const key = routeKey(route);
+  const code = routeCode(route);
   const [status, setStatus] = useState<"restoring" | "ready">(() =>
     storedFor(parseRoute(window.location.pathname)) ? "restoring" : "ready",
   );
@@ -80,7 +84,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (current) setSession(null);
 
     // At `/` only the initial page load restores the last room; later visits to `/` don't.
-    const stored = key ? loadSession(key) : firstRun ? loadLastSession() : null;
+    const stored = code ? loadSession(code) : !key && firstRun ? loadLastSession() : null;
     if (!stored) {
       setStatus("ready");
       return;
@@ -94,7 +98,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         saveSession({ roomCode: active.roomCode, token: active.token, playerId: active.playerId });
         setSession(active);
         setNotice(null);
-        if (!key) navigate(roomStatePath(active.roomCode, active.initialRoom.game), { replace: true });
+        if (!key) navigate(roomPath(active.roomCode), { replace: true });
       })
       .catch((error: unknown) => {
         // Drop sessions the server no longer knows; keep them on network errors.
@@ -104,7 +108,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .finally(() => {
         if (id === requestId.current) setStatus("ready");
       });
-  }, [key, setSession]);
+  }, [key, code, setSession]);
 
   const begin = useCallback(
     (response: RoomSessionResponse) => {
@@ -114,7 +118,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setNotice(null);
       setSession(active);
       setStatus("ready");
-      navigate(roomStatePath(active.roomCode, active.initialRoom.game), { replace: true });
+      navigate(roomPath(active.roomCode), { replace: true });
     },
     [setSession],
   );

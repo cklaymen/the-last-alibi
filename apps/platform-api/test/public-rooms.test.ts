@@ -44,7 +44,7 @@ describe("public rooms (/rooms namespace)", () => {
   it("lists only public rooms: host, game, players / max, spectators", async () => {
     const pub = await room(["Alice", "Bob"], "public");
     const priv = await room(["Carol"], "private");
-    expect((await join(app, pub.code, "Watcher", "spectator")).status).toBe(200);
+    expect((await join(app, pub.code, "Watcher")).status).toBe(200);
     const watcher = await watchRooms();
     expect(watcher.entry(pub.code)).toEqual({
       code: pub.code,

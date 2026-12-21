@@ -8,9 +8,9 @@ import { JoinRoomScreen } from "./JoinRoomScreen.js";
 const room = {
   code: "1234", hostId: "p0", game: null,
   players: [{ id: "p1", name: "Ada", presence: "online" }], spectators: [],
-  settings: { visibility: "private", allowSpectators: true },
+  settings: { visibility: "private" },
 };
-const info = { code: "1234", game: "alibi", playerCount: 1, maxPlayers: 6, allowSpectators: true };
+const info = { code: "1234", game: "alibi", playerCount: 1, maxPlayers: 6 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 function renderAt(ui: React.ReactElement, path = "/room/1234") {
@@ -39,7 +39,7 @@ describe("JoinRoomScreen (join by link)", () => {
     await user.click(await screen.findByRole("button", { name: "Join" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     const [, init] = fetchMock.mock.calls[1]!;
-    expect(JSON.parse(init!.body as string)).toEqual({ playerName: "Ada", roomCode: "1234", role: "player" });
+    expect(JSON.parse(init!.body as string)).toEqual({ playerName: "Ada", roomCode: "1234" });
     expect(window.location.pathname).toBe("/room/1234");
     expect(localStorage.getItem(NICKNAME_KEY)).toBe("Ada");
   });
@@ -48,42 +48,25 @@ describe("JoinRoomScreen (join by link)", () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ code: "ROOM_NOT_FOUND" }, 404)));
     renderAt(<JoinRoomScreen code="1234" />);
     expect(await screen.findByRole("alert")).toHaveTextContent("This room does not exist.");
-    expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Watch" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Join" })).toBeDisabled();
   });
 
-  it("shows Join and Watch; Watch joins as a spectator", async () => {
-    localStorage.setItem(NICKNAME_KEY, "Zed");
-    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) =>
-      url.endsWith("/rooms/join")
-        ? json({ room: { ...room, spectators: [{ id: "s1", name: "Zed", presence: "online" }] }, session: { playerId: "s1", token: "t" } })
-        : json(info),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    const user = userEvent.setup();
-    renderAt(<JoinRoomScreen code="1234" />);
-    expect(await screen.findByRole("button", { name: "Join" })).toBeEnabled();
-    await user.click(screen.getByRole("button", { name: "Watch" }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(JSON.parse(fetchMock.mock.calls[1]![1]!.body as string)).toEqual({ playerName: "Zed", roomCode: "1234", role: "spectator" });
-  });
-
-  it("a game without spectators allowed offers only Join", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json({ ...info, allowSpectators: false })));
+  it("offers only Join (no role choice)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json(info)));
     renderAt(<JoinRoomScreen code="1234" />);
     expect(await screen.findByRole("button", { name: "Join" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Watch" })).toBeNull();
   });
 
-  it("a refused join shows the game's reason", async () => {
+  it("a refused join shows the reason", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) =>
-      url.endsWith("/rooms/join") ? json({ code: "GAME_FULL" }, 409) : json({ ...info, allowSpectators: false }),
+      url.endsWith("/rooms/join") ? json({ code: "NAME_TAKEN" }, 409) : json(info),
     ));
     const user = userEvent.setup();
     localStorage.setItem(NICKNAME_KEY, "Zed");
     renderAt(<JoinRoomScreen code="1234" />);
     await user.click(await screen.findByRole("button", { name: "Join" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("The game is full.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("This nickname is already taken in this room.");
   });
 
   it("'Create a new room instead' goes to /", async () => {

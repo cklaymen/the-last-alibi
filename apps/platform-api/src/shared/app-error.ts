@@ -20,7 +20,6 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   NOT_HOST: 403,
   CANNOT_KICK_SELF: 400,
   INVALID_SETTINGS: 400,
-  SPECTATORS_DISABLED: 409,
   GAME_ALREADY_SELECTED: 409,
   GAME_FULL: 409,
   GAME_ALREADY_STARTED: 409,

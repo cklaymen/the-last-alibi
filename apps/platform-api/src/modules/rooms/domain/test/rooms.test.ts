@@ -28,30 +28,31 @@ function unwrap(r: RoomResult): Room {
 }
 const codeOf = (r: RoomResult): string => (r.ok ? "OK" : r.code);
 
-/** Room with the host and the given players (all as players). */
+/** Room with the host and the given members, all moved to players (host first). */
 function roomWith(names: string[], game: Room["game"] = "alibi"): Room {
-  let room = createRoom("123456", host, game);
-  for (const n of names) room = unwrap(joinRoom(room, m(n), "player"));
+  let room = unwrap(setRole(createRoom("123456", host, game), "h", "player"));
+  for (const n of names) room = unwrap(setRole(unwrap(joinRoom(room, m(n))), m(n).id, "player"));
   return room;
 }
 
 describe("rooms", () => {
-  it("createRoom has the host as the only player and default settings", () => {
+  it("createRoom has the host as the only member, a spectator, and default settings", () => {
     expect(createRoom("123456", host, null)).toEqual({
       code: "123456",
       hostId: "h",
       game: null,
-      players: [host],
-      spectators: [],
+      players: [],
+      spectators: [host],
       settings: DEFAULT_ROOM_SETTINGS,
     });
   });
 
-  it("joinRoom adds players in join order and rejects duplicates and taken names", () => {
+  it("joinRoom adds a spectator and rejects duplicates and taken names", () => {
     const r = roomWith(["A", "B"]);
     expect(r.players.map((p) => p.name)).toEqual(["Host", "A", "B"]);
-    expect(codeOf(joinRoom(r, m("A"), "spectator"))).toBe("PLAYER_ALREADY_JOINED");
-    expect(codeOf(joinRoom(r, { id: "x", name: " host " }, "player"))).toBe("NAME_TAKEN");
+    expect(unwrap(joinRoom(r, m("W"))).spectators).toEqual([m("W")]);
+    expect(codeOf(joinRoom(r, m("A")))).toBe("PLAYER_ALREADY_JOINED");
+    expect(codeOf(joinRoom(r, { id: "x", name: " host " }))).toBe("NAME_TAKEN");
   });
 
   it("the platform has no player limit (the game decides)", () => {
@@ -59,18 +60,14 @@ describe("rooms", () => {
     expect(r.players).toHaveLength(8);
   });
 
-  it("spectators: max 20, and with a game only when allowSpectators is on", () => {
+  it("spectators: max 20", () => {
     let r = roomWith([]);
-    for (let i = 0; i < MAX_SPECTATORS; i++) r = unwrap(joinRoom(r, m(`W${i}`), "spectator"));
-    expect(codeOf(joinRoom(r, m("Extra"), "spectator"))).toBe("GAME_FULL");
-    const off = unwrap(updateSettings(roomWith([]), "h", { allowSpectators: false }));
-    expect(codeOf(joinRoom(off, m("W"), "spectator"))).toBe("SPECTATORS_DISABLED");
-    const noGame = unwrap(updateSettings(roomWith([], null), "h", { allowSpectators: false }));
-    expect(unwrap(joinRoom(noGame, m("W"), "spectator")).spectators).toEqual([m("W")]);
+    for (let i = 0; i < MAX_SPECTATORS; i++) r = unwrap(joinRoom(r, m(`W${i}`)));
+    expect(codeOf(joinRoom(r, m("Extra")))).toBe("GAME_FULL");
   });
 
   it("isMember / isSpectator", () => {
-    const r = unwrap(joinRoom(roomWith([]), m("W"), "spectator"));
+    const r = unwrap(joinRoom(roomWith([]), m("W")));
     expect(isSpectator(r, m("W").id)).toBe(true);
     expect(isMember(r, m("W").id)).toBe(true);
     expect(isSpectator(r, "h")).toBe(false);
@@ -78,7 +75,7 @@ describe("rooms", () => {
   });
 
   it("renameMember: players and spectators, never to a taken name", () => {
-    const r = unwrap(joinRoom(roomWith(["A"]), m("W"), "spectator"));
+    const r = unwrap(joinRoom(roomWith(["A"]), m("W")));
     expect(unwrap(renameMember(r, m("A").id, "  Ada ")).players[1]?.name).toBe("Ada");
     expect(unwrap(renameMember(r, m("W").id, "Eve")).spectators).toEqual([{ id: m("W").id, name: "Eve" }]);
     expect(codeOf(renameMember(r, m("A").id, "W"))).toBe("NAME_TAKEN");
@@ -99,7 +96,7 @@ describe("rooms", () => {
   });
 
   it("removeMember passes the host on: first player, else first spectator", () => {
-    const r = unwrap(joinRoom(roomWith(["A"]), m("W"), "spectator"));
+    const r = unwrap(joinRoom(roomWith(["A"]), m("W")));
     expect(unwrap(removeMember(r, "h")).hostId).toBe(m("A").id);
     expect(unwrap(removeMember(r, m("A").id)).hostId).toBe("h");
     const onlySpectator = unwrap(removeMember(unwrap(removeMember(r, m("A").id)), "h"));
@@ -109,7 +106,7 @@ describe("rooms", () => {
   });
 
   it("kickMember: host only, not self", () => {
-    const r = unwrap(joinRoom(roomWith(["A"]), m("W"), "spectator"));
+    const r = unwrap(joinRoom(roomWith(["A"]), m("W")));
     expect(codeOf(kickMember(r, m("A").id, "h"))).toBe("NOT_HOST");
     expect(codeOf(kickMember(r, "h", "h"))).toBe("CANNOT_KICK_SELF");
     expect(unwrap(kickMember(r, "h", m("W").id)).spectators).toEqual([]);
@@ -118,10 +115,7 @@ describe("rooms", () => {
 
   it("updateSettings: host only, any time, validated", () => {
     const r = roomWith(["A"]);
-    expect(unwrap(updateSettings(r, "h", { visibility: "public" })).settings).toEqual({
-      visibility: "public",
-      allowSpectators: true,
-    });
+    expect(unwrap(updateSettings(r, "h", { visibility: "public" })).settings).toEqual({ visibility: "public" });
     expect(codeOf(updateSettings(r, m("A").id, { visibility: "public" }))).toBe("NOT_HOST");
     expect(codeOf(updateSettings(r, "h", { visibility: "secret" as never }))).toBe("INVALID_SETTINGS");
   });
@@ -137,7 +131,7 @@ describe("rooms", () => {
   });
 
   it("reassignHost moves the host to the first present player, then spectator", () => {
-    const r = unwrap(joinRoom(roomWith(["A"]), m("W"), "spectator"));
+    const r = unwrap(joinRoom(roomWith(["A"]), m("W")));
     expect(reassignHost(r, ["x"])).toBe(r);
     expect(reassignHost(r, ["h"]).hostId).toBe(m("A").id);
     expect(reassignHost(r, ["h", m("A").id]).hostId).toBe(m("W").id);

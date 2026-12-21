@@ -12,7 +12,7 @@ The **shell** (`apps/platform-web`) is the page; the game (`games/alibi/web`) is
 
 | Id | Requirement | Where |
 |---|---|---|
-| FR-APP-1 | Three URLs: `/` (home), `/room/<code>` (room without a game – game picker) and `/games/alibi/<code>` (room with The Last Alibi). Both room URLs work as an invite link: the shell replaces the URL with the right one for the room state. History API router, no routing library. | `platform-web/src/shared/lib/router`, `app/screens.tsx` |
+| FR-APP-1 | Three URLs: `/` (home), `/room/<code>` (the room – game picker or the selected game; its only address and the invite link) and `/games/<game>` (e.g. `/games/alibi`: creates a room with that game – at once with a remembered nickname, otherwise after a nickname form "New room: {game}" – then `/room/<code>`). History API router, no routing library. | `platform-web/src/shared/lib/router`, `app/screens.tsx` |
 | FR-APP-2 | Shell header: title **Party Games**, inside a room the nickname button, the language switch (**EN / PL**, default from `navigator.language`) and the theme switch (**Light / Dark / System**, default System). | `platform-web/src/app/AppHeader.tsx`, `features/theme`, `features/locale`, `features/nickname` |
 | FR-APP-3 | Theme choice is stored in `localStorage` (`theme`) and applied before first paint by an inline script in the shell's `index.html` (no flash). The user's choice overrides the system preference. The game gets the theme through `data-theme` on `<html>` (same tokens). | `platform-web/src/features/theme` |
 | FR-APP-4 | Language is stored in `localStorage`; `<html lang>` follows it. The shell passes it to the game (`ctx.settings`), which follows changes live. All UI text exists in EN and PL. | `platform-web/src/features/locale`, `game-slot/hostSettings.ts`, per-feature `i18n.ts` |
@@ -27,11 +27,11 @@ The **shell** (`apps/platform-web`) is the page; the game (`games/alibi/web`) is
 
 | Id | Requirement |
 |---|---|
-| FR-HOME-1 | Enter a nickname (2–24 characters, trimmed) and **Create room** – the server generates a 6-digit code and makes you host. The only game of the catalog (The Last Alibi) is selected at once, so you land in its setup at `/games/alibi/<code>`. |
-| FR-HOME-2 | Or enter a **room code** (4–6 digits, digits-only input) and **Join room** (as a player; the game may make you a spectator, FR-HOME-5). |
+| FR-HOME-1 | Enter a nickname (2–24 characters, trimmed) and **Create room** – the server generates a 6-digit code and makes you host. The only game of the catalog (The Last Alibi) is selected at once, so you land in its setup at `/room/<code>` – as a spectator, like everyone: you become a player by picking a character (FR-LOBBY-8). |
+| FR-HOME-2 | Or enter a **room code** (4–6 digits, digits-only input) and **Join room** (as a spectator, FR-HOME-5). |
 | FR-HOME-3 | The last nickname is remembered in `localStorage` (`nickname`) and pre-filled. |
-| FR-HOME-4 | Opening an invite link (`/room/<code>` or `/games/alibi/<code>`) without a session shows "Join room {code}" (nickname only) with a "Create a new room instead" option. The screen loads the room info first (`GET /api/rooms/:code`) and offers **Join** (always – the game decides whether there is a seat) and **Watch** (unless a game is selected and `allowSpectators` is off). A malformed or unknown code reports `ROOM_NOT_FOUND`. |
-| FR-HOME-5 | Joining as a player into a room with a game: when the game refuses (`GAME_FULL` – 6 players, `GAME_ALREADY_STARTED` – play or end screen) you join as a spectator if the room allows spectators, otherwise the game's error is shown. Joining as a spectator is refused when a game is selected and spectators are off (`SPECTATORS_DISABLED`) or with 20 spectators (`GAME_FULL`). The nickname must be unique among all members of that room (`NAME_TAKEN`, case-insensitive; the same nickname in another room is fine). |
+| FR-HOME-4 | Opening an invite link (`/room/<code>`) without a session shows "Join room {code}" (nickname only) with one **Join** button and a "Create a new room instead" option. The screen checks the room first (`GET /api/rooms/:code`); a malformed or unknown code reports `ROOM_NOT_FOUND` and disables Join. |
+| FR-HOME-5 | Everyone joins a room as a **spectator** (also its creator), in every phase of the game; a member becomes a player in the game (Alibi: by picking a character, FR-LOBBY-8). Joining is refused with 20 spectators (`GAME_FULL`). The nickname must be unique among all members of that room (`NAME_TAKEN`, case-insensitive; the same nickname in another room is fine). |
 | FR-HOME-7 | Below the nickname form: the live **public room list** (§16). |
 | FR-HOME-6 | The footer shows the **build version**: UTC build time `YYYY-MM-DDTHH:MMZ`, optionally followed by the short commit hash (`2026-11-16T14:32Z (13c8392)`); `dev` when running `pnpm dev`. Computed at build time (`__APP_VERSION__` in `apps/platform-web/vite.config.ts`, `GIT_SHA` build arg in Docker). |
 
@@ -54,10 +54,10 @@ Code: `apps/platform-web/src/features/room`, API `apps/platform-api/src/modules/
 
 | Id | Requirement |
 |---|---|
-| FR-ROOM-1 | A room is shown as the **room bar** (region "Room", always visible, also during a game) above the content area. The bar shows "Room {code}", **Copy invite link** (copies `/room/<code>`; "Link copied"), **Change game** (host, when a game is selected) and **Leave room**, and a collapsible **Members** panel (`ui:collapsed:room-members`) with the member lists, "My role" and the room settings. |
-| FR-ROOM-2 | **Content area:** without a game – the **game picker** "Choose a game": one card per catalog game with its name and "{min}–{max} players" (min/max from the `GAMES` catalog; the game enforces them). Only the host can choose ("Play The Last Alibi"); others see "Waiting for the host to choose a game." With a game – the game itself (setup → play → end screen). There is no separate room lobby. |
+| FR-ROOM-1 | A room is shown as the **room bar** (region "Room", always visible, also during a game) above the content area. **Collapsed** it is one line – a button with `#<code>`, the game's name (or "Choosing a game"), a player icon with the number of players, and an arrow (`aria-expanded`). **Expanded** it shows the members (FR-LOBBY-1), the actions **Copy invite link** (copies `/room/<code>`; "Link copied"), **Change game** (host, when a game is selected) and **Leave room**, and the room settings (FR-ROOM-4); on desktop (`lg`) in two columns, members \| actions + settings (2:1). Collapsed by default with a game, expanded in the game picker; it switches when a game is selected or closed. |
+| FR-ROOM-2 | **Content area:** without a game – the **game picker** "Choose a game": one card per catalog game with its name and "{min}–{max} players" (min/max from the `GAMES` catalog; the game enforces them). Only the host can choose ("Play The Last Alibi"); others see "Waiting for the host to choose a game." With a game – the game itself (setup → play → end screen). There is no separate room lobby. The picker and the Alibi setup screen start right under the bars (`ScreenLayout top`), without the centring gap of the home screen. |
 | FR-ROOM-3 | **Change game** (host, confirmation "The current game ends for everyone and the room returns to the game choice."): the game session is closed and everyone returns to the picker. Choosing a game again adds the players in join order; those the game refuses (over its maximum) become spectators. |
-| FR-ROOM-4 | **Room settings** in the Members panel: **Visibility** (`private` / `public`, default private – public rooms are listed on the home screen, §16) and **Spectators can join** (default on – with a game selected, allows joining as a spectator and the fallback to spectator when the game refuses a player). The host edits them at any time; others see them read-only. Each has an info button ("About: {setting}"). Not game rules: the rules summary does not list them. |
+| FR-ROOM-4 | **Room settings** in the expanded room bar, as compact label–control rows: only **Visibility** (`private` / `public`, default private – public rooms are listed on the home screen, §16). The host edits it at any time; others see it read-only. It has an info button ("About: {setting}"). Not a game rule: the rules summary does not list it. Watching is always allowed (a public room from the list, a private one through the link, also during a game). |
 
 ### 4.1 Game setup (The Last Alibi)
 
@@ -66,13 +66,13 @@ The game's own phase before play (`LOBBY` in code). Code: `games/alibi/web/src/f
 | Id | Requirement |
 |---|---|
 | FR-LOBBY-1 | **Members** (room bar, FR-ROOM-1): players with host badge, "(you)" and presence (offline / away), and the **spectator list** ("Spectators (n)", hidden when empty; host badge, "(you)", presence). The game setup screen itself lists the players with their chosen characters and presence (no spectators, no room code). |
-| FR-LOBBY-2 | **Character picker**: six character cards; available / selected / taken states. A character can be changed until the game starts; a taken one is rejected (`CHARACTER_TAKEN`). Spectators do not see the picker. |
+| FR-LOBBY-2 | **Character picker**: six character cards; available / selected / taken states. A character can be changed until the game starts; a taken one is rejected (`CHARACTER_TAKEN`). Spectators see it too and use it to become players (FR-LOBBY-8). |
 | FR-LOBBY-3 | **Start game** (host only – also a host who is a spectator) is enabled with ≥ 2 players who have all chosen a character; spectators do not count. Others see "Waiting for host" and a hint. |
 | FR-LOBBY-4 | The host can **remove a member** (not themselves) from the room bar: spectators at any time, players only while the game agrees (game setup; otherwise `GAME_ALREADY_STARTED`). The removed member's sockets get `room:kicked` and are disconnected. |
 | FR-LOBBY-5 | **Game settings panel** (house rules, §4.2): the host edits, everyone else sees the values read-only. Every setting has an info button ("About: {setting}") with a one- or two-sentence explanation of its effect in play, available to everyone (also when the controls are disabled). Changes are allowed only by the host (`NOT_HOST`) and only in setup (`GAME_NOT_IN_LOBBY`). Settings survive "New game". |
 | FR-LOBBY-6 | **Last game** summary after a finished game: winner ("You win!" / "{name} wins!"), "Last detective standing" when won by elimination, the envelope solution and **Review game** (opens the replay, §19, until the next game starts). |
 | FR-LOBBY-7 | If the host leaves or becomes away, the first present player becomes host, or – with no players left – the first present spectator, at any time (PD-37); the game follows (`host.changed`). When the last member (player or spectator) leaves, the room is deleted and the game session closed. |
-| FR-LOBBY-8 | **My role** toggle "I play / I watch" (room bar, `room:set_role`). With a game the game must agree: spectator → player needs setup and a free seat (`GAME_FULL`, `GAME_ALREADY_STARTED`); player → spectator only in setup (frees the character; `GAME_ALREADY_STARTED` otherwise). The host stays host in either role. The member gets a new game token and the game remounts. |
+| FR-LOBBY-8 | **Roles come from picking a character** (ADR-25). A spectator clicks a free character → the game emits `role.requested` (player) → the shell sends `room:set_role` → the game must agree (setup and a free seat; else `GAME_FULL` / `GAME_ALREADY_STARTED`, sent back as `role.refused` and shown in the setup screen). With the new token the game remounts and chooses the clicked character by itself (kept in module state). A player has **Give up my seat** ("Zrezygnuj") → `role.requested` (spectator), only in setup (frees the character). The host stays host in either role. There is no role toggle in the room bar. |
 
 ### 4.2 Game settings (house rules)
 
@@ -99,7 +99,7 @@ The controls and explanations live in `games/alibi/web/src/features/room-setting
 | FR-LAYOUT-3 | Event log, Cards and Room settings are **collapsible** (the first two expanded by default, Room settings collapsed); the state is remembered per browser (`localStorage` `ui:collapsed:<id>`). |
 | FR-LAYOUT-4 | Below the board, in one line: the **players bar** (left, scrolls horizontally if needed) and the **map controls** + / − / reset (right, always visible). |
 | FR-LAYOUT-5 | With 6 players the whole screen, including the Cards table, fits 360 px width without horizontal page scrolling. |
-| FR-LAYOUT-6 | **Room settings** (last section, collapsed by default, `ui:collapsed:settings`): the game's house rules with the same explanations as in setup, read-only for everyone. Room visibility and spectators are changed in the room bar (FR-ROOM-4). |
+| FR-LAYOUT-6 | **Room settings** (last section, collapsed by default, `ui:collapsed:settings`): the game's house rules with the same explanations as in setup, read-only for everyone. Room visibility is changed in the room bar (FR-ROOM-4). |
 
 ## 6. Board
 
@@ -255,14 +255,14 @@ Code: `apps/platform-web/src/features/public-rooms` (`usePublicRooms` connects t
 | FR-ROOMS-1 | The home screen subscribes to the unauthenticated `/rooms` namespace and shows the list live: full list on connect, then the full list again after any change of a room (at most once per second). No polling. |
 | FR-ROOMS-2 | Every room with `visibility = public` is listed, whatever the game's phase (PD-35): rooms with a free seat first (no game counts as free), then by player count, then code. Empty state: "No public rooms – create your own". |
 | FR-ROOMS-3 | An entry shows "{host}'s room", the code, the game ("The Last Alibi", or "Choosing a game"), players `n/max` (max from the catalog) and "{n} watching". No house rules. |
-| FR-ROOMS-4 | One **Join** button per entry. It uses the nickname from the form above (2–24 characters; disabled otherwise) and joins as a player – the game may make you a spectator (FR-HOME-5); errors (`GAME_FULL`, `GAME_ALREADY_STARTED`, `NAME_TAKEN`, `ROOM_NOT_FOUND` when the room vanished) are shown translated. |
+| FR-ROOMS-4 | One **Join** button per entry. It uses the nickname from the form above (2–24 characters; disabled otherwise) and joins as a spectator (FR-HOME-5); errors (`GAME_FULL`, `NAME_TAKEN`, `ROOM_NOT_FOUND` when the room vanished) are shown translated. |
 
 ## 17. Spectators
 
 | Id | Requirement |
 |---|---|
-| FR-SPEC-1 | A member is a **player** or a **spectator** (a platform role). Join as a spectator with **Watch** on the invite-link screen (FR-HOME-4), or as the fallback when the game refuses a player (FR-HOME-5). Without a game always; with a game only when `allowSpectators` is on. Max 20 spectators (`MAX_SPECTATORS`). |
-| FR-SPEC-2 | Roles change in the room bar while the game agrees (FR-LOBBY-8); in Alibi only in setup – during play and on the end screen the game refuses (`GAME_ALREADY_STARTED`). After "New game" a spectator can become a player again. |
+| FR-SPEC-1 | A member is a **player** or a **spectator** (a platform role). Everyone joins as a spectator (FR-HOME-5), at any time. Max 20 spectators (`MAX_SPECTATORS`). |
+| FR-SPEC-2 | Roles change in the game while it agrees (FR-LOBBY-8); in Alibi only in setup – during play and on the end screen there is no picker. After "New game" a spectator can become a player again. |
 | FR-SPEC-3 | In a running game a spectator sees the board, players bar, event log and game settings; the action section shows the spectator notice (FR-ACT-10); there is no Cards section and no reachable squares. |
 | FR-SPEC-4 | The host may be a spectator and still manages the room and the game (room settings, start, house rules, kick, "New game", "Change game"). |
 | FR-SPEC-5 | The host can remove a spectator at any time (room bar). |

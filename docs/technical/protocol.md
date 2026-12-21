@@ -17,9 +17,9 @@ Non-2xx HTTP bodies are always `{ code: ErrorCode }`. Socket commands take an ac
 | Method & path | Body / headers | Response | Errors |
 |---|---|---|---|
 | `GET /api/health` | – | `{ status: "ok" }` | – |
-| `POST /api/rooms` | `{ playerName }` | `RoomSessionResponse` = `{ room: RoomSummary, session: { playerId, token } }`. The only catalog game is selected at once and its session opened with the host as a player. | `INVALID_PAYLOAD` |
-| `POST /api/rooms/join` | `{ playerName, roomCode, role? }` – `role`: `"player"` (default) / `"spectator"` | `RoomSessionResponse`. A player refused by the game (`GAME_FULL`, `GAME_ALREADY_STARTED`) becomes a spectator when `allowSpectators` is on. | `ROOM_NOT_FOUND`, `NAME_TAKEN`, `GAME_FULL` / `GAME_ALREADY_STARTED` (player refused by the game and spectators off; `GAME_FULL` also with 20 spectators), `SPECTATORS_DISABLED` (spectator, game selected, `allowSpectators` off) |
-| `GET /api/rooms/:code` | – | `RoomInfo` = `{ code, game, playerCount, maxPlayers, allowSpectators }` (`maxPlayers` from the catalog, null without a game; used by the invite-link screen) | `ROOM_NOT_FOUND` (also for a malformed code) |
+| `POST /api/rooms` | `{ playerName, game? }` | `RoomSessionResponse` = `{ room: RoomSummary, session: { playerId, token } }`. `game` (or else the only catalog game) is selected at once and its session opened; the host starts as a spectator (no players yet). | `INVALID_PAYLOAD` (also an unknown `game`) |
+| `POST /api/rooms/join` | `{ playerName, roomCode }` | `RoomSessionResponse`. Always as a spectator, in any phase; the member becomes a player with `room:set_role` (from the game, ADR-25). | `ROOM_NOT_FOUND`, `NAME_TAKEN`, `GAME_FULL` (20 spectators) |
+| `GET /api/rooms/:code` | – | `RoomInfo` = `{ code, game, playerCount, maxPlayers }` (`maxPlayers` from the catalog, null without a game; used by the invite-link screen) | `ROOM_NOT_FOUND` (also for a malformed code) |
 | `GET /api/rooms/:code/session` | `Authorization: Bearer <session token>` | `RoomSessionResponse` (restore after refresh) | `UNAUTHORIZED` |
 
 Validation: `playerName` 2–24 chars trimmed, unique in the room (case-insensitive); `roomCode` 4–6 digits (generated codes have 6).
@@ -32,8 +32,8 @@ Connect with `auth: { token: <session token> }`; a bad token → `connect_error`
 |---|---|---|---|
 | `room:kick` | `{ playerId }` (a player or spectator id) | host; a player only while the game agrees (alibi: setup) | `NOT_HOST`, `CANNOT_KICK_SELF`, `PLAYER_NOT_FOUND`, `GAME_ALREADY_STARTED` |
 | `room:rename` | `{ name }` | any member (players' new nick goes to the game as `player.renamed`) | `NAME_TAKEN` |
-| `room:settings` | `{ visibility?, allowSpectators? }` | host, any time | `NOT_HOST`, `INVALID_SETTINGS` |
-| `room:set_role` | `{ role: "player" \| "spectator" }` | any member; same role = no-op; with a game the game must agree | `GAME_FULL`, `GAME_ALREADY_STARTED` |
+| `room:settings` | `{ visibility? }` | host, any time | `NOT_HOST`, `INVALID_SETTINGS` |
+| `room:set_role` | `{ role: "player" \| "spectator" }` | any member; same role = no-op; with a game the game must agree. Sent by the shell on the game's `role.requested` (B.3). | `GAME_FULL`, `GAME_ALREADY_STARTED` |
 | `room:select_game` | `{ game }` | host, only while no game is selected | `NOT_HOST`, `GAME_ALREADY_SELECTED` |
 | `room:change_game` | `{}` | host; closes the game session (`session.closed`), `game` → null | `NOT_HOST` |
 | `room:leave` | `{}` | any member; removes the member for good (ack first, then the server closes all the member's sockets). A player of a running game stays there as permanently away (reason `left`). | – |
@@ -46,7 +46,7 @@ Transport errors: `INVALID_PAYLOAD`, `UNAUTHORIZED`, `INTERNAL`.
 | `game:token` | one member: on connect, to everyone after `room:select_game`, to the member after `room:set_role` | `{ game, token }` – the member's game JWT (§B.2); the shell remounts the game with it |
 | `room:kicked` | the kicked member's sockets (then disconnected) | – |
 
-**`RoomSummary`** – `code`, `hostId`, `game` (`GameId` or null = game picker), `players[]` and `spectators[]` (`id`, `name`, `presence` = `online` / `offline` / `away`; players in join order), `settings` (`visibility` `private` / `public`, `allowSpectators`; default `DEFAULT_ROOM_SETTINGS` = private, on). The platform never stores the game's own phase.
+**`RoomSummary`** – `code`, `hostId`, `game` (`GameId` or null = game picker), `players[]` and `spectators[]` (`id`, `name`, `presence` = `online` / `offline` / `away`; players in join order), `settings` (`visibility` `private` / `public`; default `DEFAULT_ROOM_SETTINGS` = private). Watching is always allowed. The platform never stores the game's own phase.
 
 ### A.3 Public room list – namespace `/rooms`
 
@@ -60,7 +60,7 @@ Unauthenticated (no token, same `/socket.io` path), read-only: no client command
 
 ### A.4 Error codes (`packages/platform-contracts/src/errors.ts`)
 
-`INVALID_PAYLOAD`, `UNAUTHORIZED`, `ROOM_NOT_FOUND`, `NAME_TAKEN`, `INTERNAL`, `PLAYER_ALREADY_JOINED`, `PLAYER_NOT_FOUND`, `NOT_HOST`, `CANNOT_KICK_SELF`, `INVALID_SETTINGS`, `SPECTATORS_DISABLED`, `GAME_ALREADY_SELECTED`, and the game's refusals `GAME_FULL`, `GAME_ALREADY_STARTED` (passed through unchanged). Status map: `apps/platform-api/src/shared/app-error.ts`; texts EN+PL: `apps/platform-web/src/shared/errors/i18n.ts`.
+`INVALID_PAYLOAD`, `UNAUTHORIZED`, `ROOM_NOT_FOUND`, `NAME_TAKEN`, `INTERNAL`, `PLAYER_ALREADY_JOINED`, `PLAYER_NOT_FOUND`, `NOT_HOST`, `CANNOT_KICK_SELF`, `INVALID_SETTINGS`, `GAME_ALREADY_SELECTED`, and the game's refusals `GAME_FULL`, `GAME_ALREADY_STARTED` (passed through unchanged). Status map: `apps/platform-api/src/shared/app-error.ts`; texts EN+PL: `apps/platform-web/src/shared/errors/i18n.ts`.
 
 ---
 
@@ -89,11 +89,19 @@ The platform signs one JWT per member and game (`signGameToken`, HS256 with `PLA
 
 ### B.3 Shell → game web
 
-The game web exposes `./mount` (Module Federation, ADR-23): `mount(el, ctx) → unmount`, where `ctx: GameHostContext` = `{ token, me: { id, nick, role }, settings: Observable<{ locale }>, basePath }` (`basePath` = `/games/<game>/<code>`). The theme comes from `data-theme` on `<html>`.
+The game web exposes `./mount` (Module Federation, ADR-23): `mount(el, ctx) → unmount`, where `ctx: GameHostContext` = `{ token, me: { id, nick, role }, settings: Observable<{ locale }>, basePath, emit, events }` (`basePath` = `/room/<code>`). The theme comes from `data-theme` on `<html>`.
+
+Events (ADR-25), discriminated unions in `game-sdk/host.ts`:
+
+| Direction | Event | Meaning |
+|---|---|---|
+| game → shell (`ctx.emit`) | `{ type: "role.requested", role }` | The member asks to become a player (Alibi: clicked a free character) or a spectator ("Give up my seat"). The shell sends `room:set_role`; on success the new `game:token` remounts the game. |
+| shell → game (`ctx.events`) | `{ type: "role.refused", code }` | The request was refused (`GAME_FULL`, `GAME_ALREADY_STARTED`, …); the game shows the code. |
 
 ### B.4 Test sessions (`ENABLE_TEST_API=1` only)
 
 `POST /testing/sessions { players, spectators }` → 201 `{ sessionId, tokens: [{ id, nick, role, token }] }` (schemas in `game-sdk/testing.ts`; used by the dev host and the game e2e). Alibi: `sessionId` = 6 digits, nicks "Player N" / "Spectator N", host = the first player.
+`POST /testing/sessions/:id/role { token, role }` → 200 `{ token }`: what the platform does on `role.requested` (adds / removes the token's member as a player, returns a token with the new role); 409 `{ code }` when the game refuses, 401 for a token of another session. The dev host uses it and remounts the game without reloading.
 
 ---
 

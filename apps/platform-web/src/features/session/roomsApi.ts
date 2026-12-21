@@ -1,9 +1,4 @@
-import {
-  errorCodes,
-  type MemberRole,
-  type RoomInfo,
-  type RoomSessionResponse,
-} from "@party-games/platform-contracts";
+import { errorCodes, type GameId, type RoomInfo, type RoomSessionResponse } from "@party-games/platform-contracts";
 
 /** platform-api on the page's origin (Vite proxy in dev, nginx in production). */
 const apiUrl = "/api";
@@ -46,9 +41,10 @@ const json = (body: object): RequestInit => ({
 });
 
 export const roomsApi = {
-  create: (playerName: string) => request("/rooms", json({ playerName })),
-  join: (playerName: string, roomCode: string, role: MemberRole = "player") =>
-    request("/rooms/join", json({ playerName, roomCode, role })),
+  /** With `game` the room opens straight in that game. */
+  create: (playerName: string, game?: GameId) => request("/rooms", json({ playerName, game })),
+  /** Everyone joins as a spectator; a player is chosen in the game (e.g. a character). */
+  join: (playerName: string, roomCode: string) => request("/rooms/join", json({ playerName, roomCode })),
   restore: (roomCode: string, token: string) =>
     request(`/rooms/${encodeURIComponent(roomCode)}/session`, {
       headers: { Authorization: `Bearer ${token}` },

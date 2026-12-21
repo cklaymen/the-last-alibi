@@ -13,7 +13,7 @@ export const testRoom: RoomSummary = {
     { id: "p2", name: "Bob", presence: "offline" },
   ],
   spectators: [{ id: "s1", name: "Zed", presence: "online" }],
-  settings: { visibility: "private", allowSpectators: true },
+  settings: { visibility: "private" },
 };
 
 /** Renders `ui` inside a RoomContext (default: me = Alice, the host); `send` resolves ok. */

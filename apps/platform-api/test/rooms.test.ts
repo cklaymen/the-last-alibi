@@ -50,7 +50,7 @@ describe("config", () => {
 });
 
 describe("POST /rooms", () => {
-  it("selects the only game, opens its session with the host as a player", async () => {
+  it("selects the only game and opens its session; the host starts as a spectator", async () => {
     const res = await http<RoomSessionResponse>(app, "POST", "/rooms", { playerName: " Alice " });
     expect(res.status).toBe(201);
     const { room, session } = res.body;
@@ -58,13 +58,20 @@ describe("POST /rooms", () => {
       code: expect.stringMatching(/^\d{6}$/) as string,
       hostId: session.playerId,
       game: "alibi",
-      players: [{ id: session.playerId, name: "Alice", presence: "offline" }],
-      spectators: [],
-      settings: { visibility: "private", allowSpectators: true },
+      players: [],
+      spectators: [{ id: session.playerId, name: "Alice", presence: "offline" }],
+      settings: { visibility: "private" },
     });
-    expect(app.game.sessions.get(room.code)).toEqual({ hostId: session.playerId, players: [session.playerId], started: false });
+    expect(app.game.sessions.get(room.code)).toEqual({ hostId: session.playerId, players: [], started: false });
     const calls = app.game.requests.filter((r) => r.path.includes(room.code) || r.body);
     expect(calls.every((r) => r.authorization === `Bearer ${SECRET}`)).toBe(true);
+  });
+
+  it("accepts an explicit game", async () => {
+    const res = await http<RoomSessionResponse>(app, "POST", "/rooms", { playerName: "Alice", game: "alibi" });
+    expect(res.body.room.game).toBe("alibi");
+    expect(app.game.sessions.has(res.body.room.code)).toBe(true);
+    expect((await http(app, "POST", "/rooms", { playerName: "Alice", game: "chess" })).status).toBe(400);
   });
 
   it("validates the nickname", async () => {
@@ -76,34 +83,19 @@ describe("POST /rooms", () => {
 });
 
 describe("POST /rooms/join", () => {
-  it("joins as a player through the game; nickname unique in the room", async () => {
+  it("joins as a spectator without asking the game; nickname unique in the room", async () => {
     const { code, clients } = await createRoom(app, ["Alice"]);
     const [alice] = track(clients) as [Client];
     const bob = await join(app, code, "Bob");
     expect(bob.status).toBe(200);
-    expect(app.game.players(code)).toEqual([alice.playerId, bob.body.session.playerId]);
-    await waitFor(() => alice.lastRoom()?.players.length === 2);
+    expect(bob.body.room.spectators.map((s) => s.name)).toEqual(["Bob"]);
+    expect(app.game.players(code)).toEqual([alice.playerId]);
+    await waitFor(() => alice.lastRoom()?.spectators.length === 1);
     expect((await join(app, code, " BOB ")).body).toEqual({ code: "NAME_TAKEN" });
     expect((await join(app, "999999", "Carol")).status).toBe(404);
   });
 
-  it("a refused player becomes a spectator when the room allows it, else gets the game's code", async () => {
-    const { code, clients } = await createRoom(app, ["Alice", "Bob"]);
-    const [alice] = track(clients) as [Client];
-    app.game.maxPlayers = 2;
-    const carol = await join(app, code, "Carol");
-    expect(carol.body.room.spectators.map((s) => s.name)).toEqual(["Carol"]);
-    expect(app.game.players(code)).toHaveLength(2);
-
-    expect(await alice.send("room:settings", { allowSpectators: false })).toEqual({ ok: true });
-    expect(await join(app, code, "Dave")).toEqual({ status: 409, body: { code: "GAME_FULL" } });
-    app.game.maxPlayers = 6;
-    app.game.start(code);
-    expect(await join(app, code, "Dave")).toEqual({ status: 409, body: { code: "GAME_ALREADY_STARTED" } });
-    expect(await join(app, code, "Dave", "spectator")).toEqual({ status: 409, body: { code: "SPECTATORS_DISABLED" } });
-  });
-
-  it("joining during play as a player makes you a spectator", async () => {
+  it("works also during play (watching is always allowed)", async () => {
     const { code, clients } = await createRoom(app, ["Alice", "Bob"]);
     track(clients);
     app.game.start(code);
@@ -119,7 +111,7 @@ describe("GET /rooms/:code and /session", () => {
     track(clients);
     expect(await http<RoomInfo>(app, "GET", `/rooms/${code}`)).toEqual({
       status: 200,
-      body: { code, game: "alibi", playerCount: 2, maxPlayers: 6, allowSpectators: true },
+      body: { code, game: "alibi", playerCount: 2, maxPlayers: 6 },
     });
     expect((await http(app, "GET", "/rooms/000000")).body).toEqual({ code: "ROOM_NOT_FOUND" });
     expect((await http(app, "GET", "/rooms/abc")).status).toBe(404);
@@ -146,7 +138,8 @@ describe("room socket", () => {
   it("sends each member their game token (role from the room) on connect", async () => {
     const { code, clients } = await createRoom(app, ["Alice"], ["Watcher"]);
     const [alice, watcher] = track(clients) as [Client, Client];
-    await waitFor(() => alice.lastToken() !== undefined && watcher.lastToken() !== undefined);
+    await waitFor(() => alice.lastRoom()?.players.length === 1 && watcher.lastToken() !== undefined);
+    await settle();
     expect(alice.lastToken()!.game).toBe("alibi");
     expect(await verifyGameToken(alice.lastToken()!.token, SECRET)).toEqual({
       sub: alice.playerId,
@@ -156,9 +149,8 @@ describe("room socket", () => {
       game: "alibi",
     });
     expect((await verifyGameToken(watcher.lastToken()!.token, SECRET)).role).toBe("spectator");
-    await settle();
-    // Tokens go only to their owner.
-    expect(alice.events.filter((e) => e.event === "game:token")).toHaveLength(1);
+    // Tokens go only to their owner (Alice: on connect as a spectator, then as a player).
+    expect(alice.events.filter((e) => e.event === "game:token")).toHaveLength(2);
   });
 
   it("a second tab of the same member also gets room:state", async () => {

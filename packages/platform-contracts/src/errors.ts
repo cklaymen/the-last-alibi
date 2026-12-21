@@ -14,7 +14,6 @@ export const errorCodes = [
   "NOT_HOST",
   "CANNOT_KICK_SELF",
   "INVALID_SETTINGS",
-  "SPECTATORS_DISABLED",
   "GAME_ALREADY_SELECTED",
   // refusals of the game (game-sdk `gameRefusalCodes`)
   "GAME_FULL",

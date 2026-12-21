@@ -17,15 +17,15 @@ export class RoomsController {
 
   @Post()
   public create(@Body() body: unknown): Promise<RoomSessionResponse> {
-    const { playerName } = parseOrThrow(createRoomSchema, body);
-    return this.rooms.create(playerName);
+    const { playerName, game } = parseOrThrow(createRoomSchema, body);
+    return this.rooms.create(playerName, game);
   }
 
   @Post("join")
   @HttpCode(HttpStatus.OK)
-  public join(@Body() body: unknown): Promise<RoomSessionResponse> {
-    const { playerName, roomCode, role } = parseOrThrow(joinRoomSchema, body);
-    return this.rooms.join(playerName, roomCode, role);
+  public join(@Body() body: unknown): RoomSessionResponse {
+    const { playerName, roomCode } = parseOrThrow(joinRoomSchema, body);
+    return this.rooms.join(playerName, roomCode);
   }
 
   @Get(":code")

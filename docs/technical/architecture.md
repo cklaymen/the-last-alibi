@@ -98,16 +98,16 @@ Global HTTP prefix `/games/alibi/api`, socket path `/games/alibi/socket.io`.
 
 ### `apps/platform-web/src`
 
-- `app/` – `App`, `AppHeader` (title, nickname in a room, locale, theme), `screens.tsx` (home / join-by-link / room = room bar + game picker or game slot; keeps the URL in line with the room state), version.
-- `features/` – `join` (home and invite-link screens), `public-rooms` (`/rooms` socket), `session` (`SessionProvider`, `roomsApi`, storage), `room` (`RoomProvider`/context with the room socket and the `game:token`, `RoomBar`, `PlayerList`, `SpectatorList`, `RoleToggle`, `RoomSettingsForm`, `CopyInviteLink`, `ChangeGameButton`, `GamePicker`), `game-slot` (`GameSlot`, `remotes.ts` with `import("alibi/mount")`, host settings observable), `nickname`, `theme`, `locale`.
-- `shared/` – `errors/` (platform error texts EN+PL), `lib/router` (History API router: `/`, `/room/<code>`, `/games/<game>/<code>`), `ui/PlatformTitle`.
+- `app/` – `App`, `AppHeader` (title, nickname in a room, locale, theme), `screens.tsx` (home / `/games/<game>` new-room screen / join-by-link / room = room bar + game picker or game slot; maps the game's `role.requested` to `room:set_role`, ADR-25), version.
+- `features/` – `join` (home, invite-link and `/games/<game>` screens), `public-rooms` (`/rooms` socket), `session` (`SessionProvider`, `roomsApi`, storage), `room` (`RoomProvider`/context with the room socket and the `game:token`, `RoomBar`, `PlayerList`, `SpectatorList`, `RoomSettingsForm`, `CopyInviteLink`, `ChangeGameButton`, `GamePicker`), `game-slot` (`GameSlot` with `ctx.emit` / `ctx.events`, `remotes.ts` with `import("alibi/mount")`, host settings observable), `nickname`, `theme`, `locale`.
+- `shared/` – `errors/` (platform error texts EN+PL), `lib/router` (History API router: `/`, `/room/<code>`, `/games/<game>`), `ui/PlatformTitle`.
 
 ### `games/alibi/web/src`
 
 - `mount.tsx` – the MF remote entry (`MountGame`): creates a React root with the game providers, sets the locale from `ctx.settings`, loads the game CSS. `main.tsx` – standalone entry: `startDevHost({ mount, apiUrl: "/games/alibi/api", game: "alibi" })`.
 - `app/` – `App` (connects with `ctx.token`), `screens.tsx` (game bar with title + rules help, then setup / game / end screen by phase; an open replay wins over `LOBBY` / `FINISHED`).
-- `features/` – `lobby` (game setup: players, characters, house rules, last game), `game` (provider, context, selectors, `GameScreen` / `GameLayout`, `ActionSection`, `SpectatorBanner`, `EndPanel`), `replay` (`ReplayProvider`, `ReplayControls`, `RevealedCards`, `replayView`), `board`, `players`, `turn` (`TurnPanel`, action registry `actions.ts`, `useCommand`), `suggestion`, `accusation`, `disprove`, `room-cards`, `timer`, `event-log`, `notebook` (UI section "Cards"), `cards` (`CardTile`, `CardSelectGrid`, `CardHint`, avatars, `cardArt.ts`), `room-settings` (`RoomSettingsView`), `rules-help`.
-- `shared/` – `ui/GameTitle`, `errors/`. Shared components (Button, ModalDialog, Collapsible, Tooltip, ToggleGroup, TextField, ErrorMessage, ScreenLayout), i18n helpers (`defineMessages`, `useT`, locale) and the `localStorage` helper come from `@party-games/ui`.
+- `features/` – `lobby` (game setup: players, characters – a spectator's pick is a role request kept in `pendingCharacter.ts` across the remount –, "Give up my seat", house rules, last game), `game` (provider, context, selectors, `GameScreen` / `GameLayout`, `ActionSection`, `SpectatorBanner`, `EndPanel`), `replay` (`ReplayProvider`, `ReplayControls`, `RevealedCards`, `replayView`), `board`, `players`, `turn` (`TurnPanel`, action registry `actions.ts`, `useCommand`), `suggestion`, `accusation`, `disprove`, `room-cards`, `timer`, `event-log`, `notebook` (UI section "Cards"), `cards` (`CardTile`, `CardSelectGrid`, `CardHint`, avatars, `cardArt.ts`), `room-settings` (`RoomSettingsView`), `rules-help`.
+- `shared/` – `ui/GameTitle`, `errors/`, `host/` (`HostContext`: `ctx.emit` / `ctx.events` / `ctx.me`, ADR-25). Shared components (Button, ModalDialog, Collapsible, Tooltip, ToggleGroup, TextField, ErrorMessage, ScreenLayout), i18n helpers (`defineMessages`, `useT`, locale) and the `localStorage` helper come from `@party-games/ui`.
 
 ## 4. Runtime data flow
 
@@ -115,12 +115,12 @@ Global HTTP prefix `/games/alibi/api`, socket path `/games/alibi/socket.io`.
 
 | Path | Target |
 |---|---|
-| `/`, `/room/<code>`, `/games/alibi/<code>` | platform-web (SPA fallback) |
+| `/`, `/room/<code>`, `/games/<game>` (exactly, no trailing slash) | platform-web (SPA fallback) |
 | `/api/*`, `/socket.io/*` | platform-api |
 | `/games/alibi/remoteEntry.js`, `/games/alibi/assets/*` (everything else under `/games/alibi/`) | alibi-web static build (`base: /games/alibi/`) |
 | `/games/alibi/api/*`, `/games/alibi/socket.io/*` | alibi-api |
 
-Production: nginx (`docker/nginx.conf`). Dev: the platform-web Vite proxy (alibi-web is matched by `^/games/alibi/(?!\d{4,6}/?(\?|$))`). Every web calls only its own origin; there are no `VITE_*` URLs.
+Production: nginx (`docker/nginx.conf`, `location ~ ^/games/[a-z0-9-]+$` → shell). Dev: the platform-web Vite proxy (alibi-web is matched by the prefix `/games/alibi/`, ADR-26). Every web calls only its own origin; there are no `VITE_*` URLs.
 
 ### 4.2 Connection
 
@@ -134,9 +134,9 @@ The home screen additionally connects – without a token – to the read-only `
 ### 4.3 Membership (platform ↔ game)
 
 The platform asks, the game decides who plays (ADR-22):
-- creating a room selects the only catalog game right away: `POST /sessions`, then the host is added as a player;
+- creating a room selects the requested game (`/games/<game>`) or the only catalog game right away: `POST /sessions`; the host starts as a spectator;
 - `room:select_game` → `POST /sessions`, then `POST /sessions/:id/players` for every player in join order; refused ones become spectators;
-- joining as a player with a game → `POST …/players`; on refusal (`GAME_FULL`, `GAME_ALREADY_STARTED`) a spectator if `allowSpectators`, otherwise the join fails with the game's code;
+- joining is always as a spectator (no game call); the game's web asks to play (`role.requested` → `room:set_role`, ADR-25);
 - spectator → player → `POST …/players`; player → spectator, kick, leave → `DELETE …/players/:id?reason=spectate|kicked|left`; a 409 refuses the room command with the same code;
 - rename → `player.renamed`; host change → `host.changed`; "Change game" or the room deleted → `session.closed`.
 
@@ -234,6 +234,6 @@ All state lives **in memory**, in each service separately: platform-api keeps ro
 
 Dev: `pnpm dev` (root, `ENABLE_TEST_API=1`) starts platform-api :3001, alibi-api :3000, alibi-web :5173 and platform-web :5170 – open <http://localhost:5170>. The game alone: alibi-api + alibi-web, open <http://localhost:5173/games/alibi/> (dev host).
 
-Docker: `docker compose up --build` (needs `PLATFORM_SECRET`) → targets `platform-api`, `alibi-api` and `web` (nginx serves platform-web at `/` with SPA fallback, also for `/games/alibi/<code>`, and the alibi-web build at `/games/alibi/`, and proxies `/api/*` + `/socket.io/*` to platform-api and `/games/alibi/api/*` + `/games/alibi/socket.io/*` to alibi-api – single origin). See the root `README.md` for local dev and tunnel setup.
+Docker: `docker compose up --build` (needs `PLATFORM_SECRET`) → targets `platform-api`, `alibi-api` and `web` (nginx serves platform-web at `/` with SPA fallback, also for `/games/<game>`, and the alibi-web build at `/games/alibi/`, and proxies `/api/*` + `/socket.io/*` to platform-api and `/games/alibi/api/*` + `/games/alibi/socket.io/*` to alibi-api – single origin). See the root `README.md` for local dev and tunnel setup.
 
 Continuous deployment: `.github/workflows/deploy.yml` – on push to `main`, a `checks` job (lint, typecheck, unit tests) runs on GitHub-hosted runners; when it passes, a `deploy` job on the self-hosted runner (label `cluedo`) runs `docker compose -p cluedo --env-file /srv/cluedo/.env --profile tunnel up -d --build --wait`. Deploys never overlap (`concurrency: deploy`). E2E tests are not part of the pipeline. Server setup and the required fork-PR approval setting are in the root `README.md`.

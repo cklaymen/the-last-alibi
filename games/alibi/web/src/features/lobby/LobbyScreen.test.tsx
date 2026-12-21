@@ -1,8 +1,23 @@
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
+import { HostContext, type HostToGameEvent } from "../../shared/host/index.js";
 import userEvent from "@testing-library/user-event";
 import { fakeReplay, renderWithGame, testRoom } from "../../test/renderWithGame.js";
 import { LobbyScreen } from "./LobbyScreen.js";
+
+function renderWithHost(
+  ui: ReactElement,
+  emit: () => void,
+  over: Parameters<typeof renderWithGame>[1],
+  role: "player" | "spectator" = "player",
+) {
+  const me = { id: over?.myId ?? "p1", nick: "", role };
+  return renderWithGame(
+    <HostContext.Provider value={{ emit, events: { subscribe: () => () => {} }, me }}>{ui}</HostContext.Provider>,
+    over,
+  );
+}
 
 const lobby = {
   ...testRoom,
@@ -93,9 +108,42 @@ describe("LobbyScreen", () => {
     expect(screen.queryByRole("region", { name: "Last game" })).toBeNull();
   });
 
-  it("a member who is not a player has no character picker", () => {
-    renderWithGame(<LobbyScreen />, { room: lobby, myId: "s1", game: null, me: null });
-    expect(screen.queryByRole("region", { name: "Select character" })).toBeNull();
+  it("a spectator picking a free character asks the host to become a player; it is chosen after the remount", async () => {
+    const emit = vi.fn();
+    const send = vi.fn(async () => ({ ok: true as const }));
+    const { unmount } = renderWithHost(<LobbyScreen />, emit, { room: lobby, myId: "s1", game: null, me: null, send }, "spectator");
+    expect(screen.queryByRole("button", { name: "Give up my seat" })).toBeNull();
+    const picker = screen.getByRole("region", { name: "Select character" });
+    expect(within(picker).getByRole("button", { name: "Ms. Red" })).toBeDisabled();
+    await userEvent.click(within(picker).getByRole("button", { name: "Mr. Green" }));
+    expect(emit).toHaveBeenCalledWith({ type: "role.requested", role: "player" });
+    expect(send).not.toHaveBeenCalled();
+    unmount();
+
+    // The old spectator mount already sees me as a player: it must not choose.
+    const room = { ...lobby, players: [...lobby.players, { id: "s1", name: "Zed", presence: "online" as const }] };
+    renderWithHost(<LobbyScreen />, emit, { room, myId: "s1", game: null, me: null, send }, "spectator").unmount();
+    expect(send).not.toHaveBeenCalled();
+
+    // Remounted with a player token.
+    renderWithHost(<LobbyScreen />, emit, { room, myId: "s1", game: null, me: null, send });
+    expect(send).toHaveBeenCalledWith("room:choose_character", { characterId: "green" });
+  });
+
+  it("shows a refused role request", async () => {
+    const listeners = new Set<(e: HostToGameEvent) => void>();
+    const host = { emit: vi.fn(), events: { subscribe: (fn: (e: HostToGameEvent) => void) => (listeners.add(fn), () => listeners.delete(fn)) } };
+    renderWithGame(<HostContext.Provider value={host}><LobbyScreen /></HostContext.Provider>, { room: lobby, myId: "s1", game: null, me: null });
+    await userEvent.click(screen.getByRole("button", { name: "Mr. Green" }));
+    act(() => listeners.forEach((fn) => fn({ type: "role.refused", code: "GAME_FULL" })));
+    expect(await screen.findByRole("alert")).toHaveTextContent("This room is full.");
+  });
+
+  it("a player can give up the seat", async () => {
+    const emit = vi.fn();
+    renderWithHost(<LobbyScreen />, emit, { room: lobby, myId: "p2", game: null, me: null });
+    await userEvent.click(screen.getByRole("button", { name: "Give up my seat" }));
+    expect(emit).toHaveBeenCalledWith({ type: "role.requested", role: "spectator" });
   });
 
   it("Start is enabled when every player chose", () => {

@@ -3,9 +3,12 @@ import { Body, Controller, HttpCode, HttpStatus, Inject, Param, Post } from "@ne
 import { scenarioSchema } from "@mystery-game/contracts";
 import {
   createTestSessionRequestSchema,
+  setTestRoleRequestSchema,
   type CreateTestSessionResponse,
   type MemberRole,
+  type SetTestRoleResponse,
 } from "@party-games/game-sdk";
+import { AppError } from "../../shared/app-error.js";
 import { parseOrThrow } from "../../shared/validation.js";
 import { AuthService } from "../auth/index.js";
 import { DiceQueue, GameService, TurnClock } from "../game/index.js";
@@ -45,6 +48,20 @@ export class TestingController {
       members.map(async (m) => ({ ...m, token: await this.auth.sign({ sub: m.id, nick: m.nick, role: m.role, sessionId }) })),
     );
     return { sessionId, tokens };
+  }
+
+  /** What the platform does on `role.requested` (dev host): add / remove the player, new token. */
+  @Post("sessions/:id/role")
+  @HttpCode(HttpStatus.OK)
+  public async setRole(@Param("id") id: string, @Body() body: unknown): Promise<SetTestRoleResponse> {
+    const { token, role } = parseOrThrow(setTestRoleRequestSchema, body);
+    const claims = await this.auth.verifyMember(token);
+    if (claims.sessionId !== id) throw new AppError("UNAUTHORIZED");
+    if (claims.role !== role) {
+      if (role === "player") this.sessions.addPlayer(id, { id: claims.sub, nick: claims.nick });
+      else this.sessions.removePlayer(id, claims.sub, "spectate");
+    }
+    return { token: await this.auth.sign({ sub: claims.sub, nick: claims.nick, role, sessionId: id }) };
   }
 
   @Post("sessions/:id/scenario")

@@ -1,13 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import { NICKNAME_KEY } from "../features/nickname/index.js";
 import { saveSession } from "../features/session/index.js";
 import { testRoom } from "../test/renderWithRoom.js";
 import { App } from "./App.js";
 
 type Handler = (...args: unknown[]) => void;
 const handlers = new Map<string, Handler>();
+const emitted: unknown[][] = [];
 const ioMock = vi.fn((..._args: unknown[]) => ({
   on: (event: string, h: Handler) => handlers.set(event, h),
+  timeout: () => ({
+    emit: (event: string, payload: unknown, ack: (err: unknown, result: unknown) => void) => {
+      emitted.push([event, payload]);
+      ack(null, { ok: false, code: "GAME_FULL" });
+    },
+  }),
   connect: vi.fn(),
   removeAllListeners: vi.fn(),
   close: vi.fn(),
@@ -40,25 +48,45 @@ describe("App shell", () => {
     await waitFor(() =>
       expect(ioMock).toHaveBeenLastCalledWith({ path: "/socket.io", auth: { token: "tok" } }),
     );
-    expect(screen.getByRole("region", { name: "Room" })).toHaveTextContent("Room 1234");
+    expect(screen.getByRole("region", { name: "Room" })).toHaveTextContent("#1234");
     expect(screen.getByRole("button", { name: "Play The Last Alibi" })).toBeEnabled();
   });
 
-  it("a game link to a room without a game redirects to the picker", async () => {
-    await enterRoom("/games/alibi/1234");
+  it("/games/<game> with a remembered nickname creates a room with that game and opens /room/<code>", async () => {
+    localStorage.setItem(NICKNAME_KEY, "Alice");
+    window.history.replaceState(null, "", "/games/alibi");
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      new Response(JSON.stringify({ room: { ...room, game: "alibi" }, session: { playerId: "p1", token: "tok" } }), { status: 201 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App />);
     await waitFor(() => expect(window.location.pathname).toBe("/room/1234"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]![0]).toMatch(/\/rooms$/);
+    expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string)).toEqual({ playerName: "Alice", game: "alibi" });
   });
 
-  it("with a game selected: goes to /games/<game>/<code> and mounts the game with my token", async () => {
+  it("/games/<game> without a nickname asks for it first", async () => {
+    localStorage.removeItem(NICKNAME_KEY);
+    window.history.replaceState(null, "", "/games/alibi");
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App />);
+    expect(screen.getByRole("heading", { name: "New room: The Last Alibi" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create room" })).toBeDisabled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("with a game selected: stays at /room/<code> and mounts the game with my token", async () => {
     await enterRoom();
     act(() => handlers.get("room:state")!({ ...room, game: "alibi" }));
-    expect(window.location.pathname).toBe("/games/alibi/1234");
+    expect(window.location.pathname).toBe("/room/1234");
     act(() => handlers.get("game:token")!({ game: "alibi", token: "jwt-1" }));
     await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
     const ctx = mount.mock.calls[0]![1] as { token: string; me: unknown; basePath: string; settings: { get: () => unknown } };
     expect(ctx.token).toBe("jwt-1");
     expect(ctx.me).toEqual({ id: "p1", nick: "Alice", role: "player" });
-    expect(ctx.basePath).toBe("/games/alibi/1234");
+    expect(ctx.basePath).toBe("/room/1234");
     expect(ctx.settings.get()).toEqual({ locale: "en" });
 
     // A new token (e.g. after a role change) remounts the game.
@@ -71,6 +99,22 @@ describe("App shell", () => {
     act(() => handlers.get("room:state")!(room));
     expect(window.location.pathname).toBe("/room/1234");
     await waitFor(() => expect(mount.mock.results[1]!.value).toHaveBeenCalled());
+  });
+
+  it("role.requested from the game → room:set_role; a refusal goes back as role.refused (ADR-25)", async () => {
+    await enterRoom();
+    act(() => handlers.get("room:state")!({ ...room, game: "alibi" }));
+    act(() => handlers.get("game:token")!({ game: "alibi", token: "jwt-1" }));
+    await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
+    const ctx = mount.mock.calls[0]![1] as {
+      emit: (event: unknown) => void;
+      events: { subscribe: (fn: (event: unknown) => void) => () => void };
+    };
+    const seen: unknown[] = [];
+    ctx.events.subscribe((e) => seen.push(e));
+    ctx.emit({ type: "role.requested", role: "player" });
+    await waitFor(() => expect(seen).toEqual([{ type: "role.refused", code: "GAME_FULL" }]));
+    expect(emitted).toContainEqual(["room:set_role", { role: "player" }]);
   });
 
   it("room:kicked → home with an alert", async () => {

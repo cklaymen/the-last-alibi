@@ -87,3 +87,45 @@ describe("startDevHost with a token", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });
+
+describe("startDevHost role requests", () => {
+  const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  const tokenFor = (role: string) =>
+    `${encode({ alg: "HS256" })}.${encode({ sub: "s1", nick: "Zed", role, sessionId: "ABCD", game: "alibi" })}.sig`;
+
+  it("role.requested → test API → remounts with the new token", async () => {
+    const first = tokenFor("spectator");
+    const next = tokenFor("player");
+    setSearch(`?token=${first}`);
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ token: next }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const unmount = vi.fn();
+    const ctxs: GameHostContext[] = [];
+    const mount = vi.fn((_el: HTMLElement, c: GameHostContext) => {
+      ctxs.push(c);
+      return unmount;
+    });
+    startDevHost({ mount, apiUrl: "/api", game: "alibi" });
+    ctxs[0]!.emit({ type: "role.requested", role: "player" });
+    await vi.waitFor(() => expect(mount).toHaveBeenCalledTimes(2));
+    expect(fetchMock).toHaveBeenCalledWith("/api/testing/sessions/ABCD/role", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: first, role: "player" }),
+    });
+    expect(unmount).toHaveBeenCalledOnce();
+    expect(ctxs[1]!.me.role).toBe("player");
+    expect(window.location.search).toBe(`?token=${next}`);
+  });
+
+  it("a refusal comes back as role.refused", async () => {
+    setSearch(`?token=${tokenFor("spectator")}`);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ code: "GAME_FULL" }), { status: 409 })));
+    let ctx: GameHostContext | undefined;
+    startDevHost({ mount: (_el, c) => ((ctx = c), () => {}), apiUrl: "/api", game: "alibi" });
+    const seen: unknown[] = [];
+    ctx!.events.subscribe((e) => seen.push(e));
+    ctx!.emit({ type: "role.requested", role: "player" });
+    await vi.waitFor(() => expect(seen).toEqual([{ type: "role.refused", code: "GAME_FULL" }]));
+  });
+});

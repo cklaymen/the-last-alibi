@@ -21,7 +21,9 @@ function hostContext(locale: HostSettings["locale"] = "en") {
   const ctx: GameHostContext = {
     token: "tok",
     me: { id: "p1", nick: "Alice", role: "player" },
-    basePath: "/games/alibi/1234",
+    basePath: "/room/1234",
+    emit: vi.fn(),
+    events: { subscribe: () => () => {} },
     settings: {
       get: () => settings,
       subscribe: (fn) => {

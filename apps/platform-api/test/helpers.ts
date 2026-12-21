@@ -263,16 +263,19 @@ export async function waitFor(predicate: () => boolean, timeoutMs = 3000): Promi
 /** Lets in-flight socket broadcasts and game calls arrive. */
 export const settle = (ms = 50): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-export async function join(
-  app: TestApp,
-  code: string,
-  name: string,
-  role: "player" | "spectator" = "player",
-): Promise<HttpResult<RoomSessionResponse>> {
-  return http<RoomSessionResponse>(app, "POST", "/rooms/join", { playerName: name, roomCode: code, role });
+/** Joins as a spectator (everyone does); `becomePlayer` moves a connected client to the players. */
+export async function join(app: TestApp, code: string, name: string): Promise<HttpResult<RoomSessionResponse>> {
+  return http<RoomSessionResponse>(app, "POST", "/rooms/join", { playerName: name, roomCode: code });
 }
 
-/** Creates a room (the game is selected automatically) and connects every member. */
+export async function becomePlayer(client: Client): Promise<CommandResult> {
+  return client.send("room:set_role", { role: "player" });
+}
+
+/**
+ * Creates a room (the game is selected automatically) and connects every member; `names`
+ * (host first) then become players in that order, `spectators` stay spectators.
+ */
 export async function createRoom(
   app: TestApp,
   names: string[],
@@ -282,10 +285,10 @@ export async function createRoom(
   const created = await http<RoomSessionResponse>(app, "POST", "/rooms", { playerName: host });
   const code = created.body.room.code;
   const sessions = [created.body.session];
-  for (const name of rest) sessions.push((await join(app, code, name)).body.session);
-  for (const name of spectators) sessions.push((await join(app, code, name, "spectator")).body.session);
+  for (const name of [...rest, ...spectators]) sessions.push((await join(app, code, name)).body.session);
   const all = [...names, ...spectators];
   const clients: Client[] = [];
   for (const [i, session] of sessions.entries()) clients.push(await connectClient(app, all[i] ?? "", session));
+  for (const client of clients.slice(0, names.length)) await becomePlayer(client);
   return { code, clients };
 }

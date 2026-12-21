@@ -18,7 +18,7 @@ function Probe() {
 const stored = { roomCode: "1234", token: "tok", playerId: "p1" };
 const room = {
   code: "1234", hostId: "p1", game: null, players: [], spectators: [],
-  settings: { visibility: "private", allowSpectators: true },
+  settings: { visibility: "private" },
 };
 const ok = () =>
   vi.fn(async () =>
@@ -59,13 +59,15 @@ describe("SessionProvider", () => {
     expect(window.location.pathname).toBe("/room/1234");
   });
 
-  it("at /games/<game>/<code> restores that room's session too", async () => {
+  it("at /games/<game> restores nothing (a new room is created there)", () => {
     saveSession(stored);
-    window.history.replaceState(null, "", "/games/alibi/1234");
-    vi.stubGlobal("fetch", ok());
+    window.history.replaceState(null, "", "/games/alibi");
+    const fetchMock = ok();
+    vi.stubGlobal("fetch", fetchMock);
     renderProvider();
-    expect(await screen.findByText("in 1234")).toBeInTheDocument();
-    expect(window.location.pathname).toBe("/games/alibi/1234");
+    expect(screen.getByText("none")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe("/games/alibi");
   });
 
   it("drops the stored session on 401 and stays on the room URL", async () => {
