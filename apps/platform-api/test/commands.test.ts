@@ -123,7 +123,8 @@ describe("room:set_role", () => {
     };
     // The kick disconnects the watcher, so the set_role ack never arrives.
     void watcher.send("room:set_role", { role: "player" });
-    await waitFor(() => added && app.game.requests.some((r) => r.method === "DELETE"));
+    const removal = `/games/alibi/api/sessions/${code}/players/${watcher.playerId}`;
+    await waitFor(() => added && app.game.requests.some((r) => r.method === "DELETE" && r.path === removal));
     expect(app.game.players(code)).toEqual([alice.playerId]);
   });
 });
