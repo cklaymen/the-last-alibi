@@ -1,4 +1,5 @@
 # Push to main → checks on GitHub-hosted runners → rebuild and restart on the server.
+# Pull requests to main run only the checks (GitHub-hosted); the deploy job never runs for them.
 # The deploy job runs on a self-hosted runner (label `cluedo`). The repository is public,
 # so Settings → Actions → General must require approval for all external contributors:
 # otherwise a fork PR could add its own workflow targeting the self-hosted runner.
@@ -7,15 +8,12 @@ name: deploy
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-
-# Never build two deployments at once; a newer push waits for the running one.
-concurrency:
-  group: deploy
-  cancel-in-progress: false
 
 jobs:
   checks:
@@ -35,7 +33,12 @@ jobs:
 
   deploy:
     needs: checks
+    if: github.event_name != 'pull_request'
     runs-on: [self-hosted, cluedo]
+    # Never build two deployments at once; a newer push waits for the running one.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
       # Fixed project name so every checkout manages the same containers;
