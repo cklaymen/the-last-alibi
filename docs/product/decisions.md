@@ -161,7 +161,7 @@ Every room with `visibility = public` is listed, whatever the game's phase (the 
 *Why:* the platform must not read game state; one button with the game's decision behind it is simpler than predicting what is possible.
 
 **PD-36 – Absence: the platform states it, the game decides the effect.**
-After the grace period (30 s) a spectator, or anyone in a room without a game, is removed from the room. A player of a game is first offered to the game for removal (reason `kicked`): in the game setup the game removes them and they leave the room; during play or on the end screen the game refuses, so they stay in the room as **away** and the game skips their turns and shows cards for them. A returning player continues normally.
+After the grace period (30 s) a spectator, or anyone in a room without a game, is removed from the room. A player of a game is first offered to the game for removal (reason `kicked`): in the game setup the game removes them and they leave the room; during play or on the end screen the game refuses, so they stay in the room as **away** and the game skips their turns and shows cards for them. A returning player continues normally. Until they return, the platform asks again after every grace period, so once the game is back in setup ("New game") the away player is removed; a failed game API call is retried the same way.
 *Why:* keeps the former behaviour (PD-15) without the platform knowing the game's phase.
 
 **PD-37 – An away host is replaced at any time.**

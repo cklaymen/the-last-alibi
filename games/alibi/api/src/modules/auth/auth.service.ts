@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { signGameToken, verifyGameToken, type GameTokenClaims } from "@party-games/game-sdk";
 import { AppError } from "../../shared/app-error.js";
@@ -20,7 +21,10 @@ export class AuthService {
 
   /** Platform → game HTTP call: `Authorization: Bearer <PLATFORM_SECRET>` (UNAUTHORIZED otherwise). */
   public assertPlatform(authorization: string | undefined): void {
-    if (bearerToken(authorization) !== this.secret) throw new AppError("UNAUTHORIZED");
+    const given = Buffer.from(bearerToken(authorization) ?? "");
+    const secret = Buffer.from(this.secret);
+    // Constant-time: the secret is also the JWT signing key.
+    if (given.length !== secret.length || !timingSafeEqual(given, secret)) throw new AppError("UNAUTHORIZED");
   }
 
   /** A member JWT of this game (UNAUTHORIZED on a bad signature, expiry or another game). */

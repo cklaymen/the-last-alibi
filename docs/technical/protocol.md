@@ -35,7 +35,7 @@ Connect with `auth: { token: <session token> }`; a bad token → `connect_error`
 | `room:settings` | `{ visibility? }` | host, any time | `NOT_HOST`, `INVALID_SETTINGS` |
 | `room:set_role` | `{ role: "player" \| "spectator" }` | any member; same role = no-op; with a game the game must agree. Sent by the shell on the game's `role.requested` (B.3). | `GAME_FULL`, `GAME_ALREADY_STARTED` |
 | `room:select_game` | `{ game }` | host, only while no game is selected | `NOT_HOST`, `GAME_ALREADY_SELECTED` |
-| `room:change_game` | `{}` | host; closes the game session (`session.closed`), `game` → null | `NOT_HOST` |
+| `room:change_game` | `{}` | host; closes the game session (`session.closed`, waited for, so selecting the game again gets a fresh session), `game` → null | `NOT_HOST` |
 | `room:leave` | `{}` | any member; removes the member for good (ack first, then the server closes all the member's sockets). A player of a running game stays there as permanently away (reason `left`). | – |
 
 Transport errors: `INVALID_PAYLOAD`, `UNAUTHORIZED`, `INTERNAL`.
@@ -43,7 +43,7 @@ Transport errors: `INVALID_PAYLOAD`, `UNAUTHORIZED`, `INTERNAL`.
 | Push | Audience | Payload |
 |---|---|---|
 | `room:state` | room, after every change (also presence) | `RoomSummary` |
-| `game:token` | one member: on connect, to everyone after `room:select_game`, to the member after `room:set_role` | `{ game, token }` – the member's game JWT (§B.2); the shell remounts the game with it |
+| `game:token` | one member: on connect, to everyone after `room:select_game`, to the member after `room:set_role` | `{ game, role, token }` – the member's game JWT (§B.2) and its role; the shell remounts the game only when `game` or `role` differs from the token it holds (a reconnect keeps the mounted game) |
 | `room:kicked` | the kicked member's sockets (then disconnected) | – |
 
 **`RoomSummary`** – `code`, `hostId`, `game` (`GameId` or null = game picker), `players[]` and `spectators[]` (`id`, `name`, `presence` = `online` / `offline` / `away`; players in join order), `settings` (`visibility` `private` / `public`; default `DEFAULT_ROOM_SETTINGS` = private). Watching is always allowed. The platform never stores the game's own phase.
@@ -78,7 +78,7 @@ Served by every game under its own prefix (alibi: `/games/alibi/api`). `Authoriz
 | `POST /sessions/:id/events` | `SessionEvent` | 200 `{ ok: true }`; ignored for an unknown or closed session |
 
 **`SessionEvent`**:
-- `player.presence` `{ playerId, status: online | offline | away }` – players only; alibi: `away` during play → `resolveAway` (turn skipped, card shown); back `online` → normal turns. In setup the game does not remove an away player – the platform removes them with `DELETE …?reason=kicked`.
+- `player.presence` `{ playerId, status: online | offline | away }` – players only; alibi: `away` during play → `resolveAway` (turn skipped, card shown); back `online` → normal turns. In setup the game does not remove an away player – the platform removes them with `DELETE …?reason=kicked`, asked again after every grace period until it succeeds or the player returns.
 - `player.renamed` `{ playerId, nick }`.
 - `host.changed` `{ hostId }` – the host may be a non-player (spectator); host-only game commands check it.
 - `session.closed` – the game deletes the session and disconnects all its sockets.

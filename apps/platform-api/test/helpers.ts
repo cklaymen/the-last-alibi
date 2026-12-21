@@ -41,13 +41,17 @@ export class FakeGameApi {
   public readonly requests: FakeRequest[] = [];
   public readonly sessions = new Map<string, FakeSession>();
   public maxPlayers = 6;
+  /** Runs before a request is handled: may delay it, or answer instead of the fake (e.g. a 500). */
+  public intercept: ((req: FakeRequest) => Promise<{ status: number; json: unknown } | undefined>) | undefined;
   private server: Server | undefined;
   public url = "";
 
   public async listen(): Promise<void> {
     this.server = createServer((req, res) => {
-      void readBody(req).then((body) => {
-        const { status, json } = this.handle(req.method ?? "", req.url ?? "", body, req.headers.authorization);
+      void readBody(req).then(async (body) => {
+        const request = { method: req.method ?? "", path: new URL(req.url ?? "", "http://x").pathname, authorization: req.headers.authorization, body };
+        const { status, json } =
+          (await this.intercept?.(request)) ?? this.handle(req.method ?? "", req.url ?? "", body, req.headers.authorization);
         res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(json));
       });
     });

@@ -81,7 +81,7 @@ describe("App shell", () => {
     await enterRoom();
     act(() => handlers.get("room:state")!({ ...room, game: "alibi" }));
     expect(window.location.pathname).toBe("/room/1234");
-    act(() => handlers.get("game:token")!({ game: "alibi", token: "jwt-1" }));
+    act(() => handlers.get("game:token")!({ game: "alibi", role: "player", token: "jwt-1" }));
     await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
     const ctx = mount.mock.calls[0]![1] as { token: string; me: unknown; basePath: string; settings: { get: () => unknown } };
     expect(ctx.token).toBe("jwt-1");
@@ -89,8 +89,13 @@ describe("App shell", () => {
     expect(ctx.basePath).toBe("/room/1234");
     expect(ctx.settings.get()).toEqual({ locale: "en" });
 
-    // A new token (e.g. after a role change) remounts the game.
-    act(() => handlers.get("game:token")!({ game: "alibi", token: "jwt-2" }));
+    // A reconnect brings a fresh token with the same role: the game stays mounted.
+    act(() => handlers.get("game:token")!({ game: "alibi", role: "player", token: "jwt-1b" }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mount).toHaveBeenCalledTimes(1);
+
+    // A new role (a new token) remounts the game.
+    act(() => handlers.get("game:token")!({ game: "alibi", role: "spectator", token: "jwt-2" }));
     await waitFor(() => expect(mount).toHaveBeenCalledTimes(2));
     expect((mount.mock.calls[1]![1] as { token: string }).token).toBe("jwt-2");
     await waitFor(() => expect(mount.mock.results[0]!.value).toHaveBeenCalled());
@@ -104,7 +109,7 @@ describe("App shell", () => {
   it("role.requested from the game → room:set_role; a refusal goes back as role.refused (ADR-25)", async () => {
     await enterRoom();
     act(() => handlers.get("room:state")!({ ...room, game: "alibi" }));
-    act(() => handlers.get("game:token")!({ game: "alibi", token: "jwt-1" }));
+    act(() => handlers.get("game:token")!({ game: "alibi", role: "player", token: "jwt-1" }));
     await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
     const ctx = mount.mock.calls[0]![1] as {
       emit: (event: unknown) => void;

@@ -11,6 +11,7 @@ beforeAll(async () => {
 afterEach(() => {
   for (const c of open) c.socket.disconnect();
   open = [];
+  app.game.intercept = undefined;
 });
 afterAll(async () => {
   await app.close();
@@ -59,6 +60,24 @@ describe("presence", () => {
     expect(app.game.players(code)).toEqual([alice.playerId]);
   });
 
+  it("when the game API fails, the removal is retried after another grace period", async () => {
+    const { code, clients } = await createRoom(app, ["Alice", "Bob"]);
+    const [alice, bob] = track(clients) as [Client, Client];
+    let failures = 1;
+    app.game.intercept = async (req) =>
+      req.method === "DELETE" && req.path.includes(code) && failures-- > 0
+        ? { status: 500, json: { code: "INTERNAL" } }
+        : undefined;
+    await drop(bob, alice);
+    time.advance(DEFAULT_GRACE_MS);
+    await waitFor(() => failures === 0);
+    await settle(100);
+    expect(alice.lastRoom()!.players).toHaveLength(2);
+    time.advance(DEFAULT_GRACE_MS);
+    await waitFor(() => alice.lastRoom()?.players.length === 1);
+    expect(app.game.players(code)).toEqual([alice.playerId]);
+  });
+
   it("during play an away player stays (player.presence away), back online → online", async () => {
     const { code, clients } = await createRoom(app, ["Alice", "Bob"]);
     const [alice, bob] = track(clients) as [Client, Client];
@@ -73,6 +92,19 @@ describe("presence", () => {
     await waitFor(() => presenceOf(back, bob.playerId) === "online");
     await waitFor(() => app.game.events(code).length > 0 && JSON.stringify(app.game.events(code).at(-1)).includes("online"));
     expect(app.game.events(code).at(-1)).toEqual({ type: "player.presence", playerId: bob.playerId, status: "online" });
+  });
+
+  it("an away player is removed once the game is back in setup (New game)", async () => {
+    const { code, clients } = await createRoom(app, ["Alice", "Bob"]);
+    const [alice, bob] = track(clients) as [Client, Client];
+    app.game.start(code);
+    await drop(bob, alice);
+    time.advance(DEFAULT_GRACE_MS);
+    await waitFor(() => presenceOf(alice, bob.playerId) === "away");
+    app.game.sessions.get(code)!.started = false;
+    time.advance(DEFAULT_GRACE_MS);
+    await waitFor(() => alice.lastRoom()?.players.length === 1);
+    expect(app.game.players(code)).toEqual([alice.playerId]);
   });
 
   it("an away host is replaced by a present member (host.changed)", async () => {

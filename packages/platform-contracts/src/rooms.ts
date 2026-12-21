@@ -66,8 +66,8 @@ export const kickPlayerSchema = z.object({ playerId: z.string() });
 export const renamePlayerSchema = z.object({ name: playerNameSchema });
 export const setRoleSchema = z.object({ role: memberRoleSchema });
 export const selectGameSchema = z.object({ game: gameIdSchema });
-/** Payload of `game:token`: the member's JWT for the selected game (ADR-22). */
-export const gameTokenSchema = z.object({ game: gameIdSchema, token: z.string() });
+/** Payload of `game:token`: the member's JWT for the selected game and the role it carries (ADR-22). */
+export const gameTokenSchema = z.object({ game: gameIdSchema, role: memberRoleSchema, token: z.string() });
 
 export type MemberRole = z.infer<typeof memberRoleSchema>;
 export type RoomVisibility = (typeof roomVisibilities)[number];

@@ -11,6 +11,7 @@ afterEach(() => {
   for (const c of open) c.socket.disconnect();
   open = [];
   app.game.maxPlayers = 6;
+  app.game.intercept = undefined;
 });
 afterAll(async () => {
   await app.close();
@@ -107,6 +108,24 @@ describe("room:set_role", () => {
     expect(await bob.send("room:set_role", { role: "spectator" })).toEqual({ ok: false, code: "GAME_ALREADY_STARTED" });
     expect(bob.lastRoom()!.players).toHaveLength(2);
   });
+
+  it("a member who leaves while the game adds them is removed from the game again", async () => {
+    const { code, clients } = await createRoom(app, ["Alice"], ["Watcher"]);
+    const [alice, watcher] = track(clients) as [Client, Client];
+    let added = false;
+    app.game.intercept = async (req) => {
+      if (req.method === "POST" && req.path.endsWith("/players")) {
+        app.game.intercept = undefined;
+        expect(await alice.send("room:kick", { playerId: watcher.playerId })).toEqual({ ok: true });
+        added = true;
+      }
+      return undefined;
+    };
+    // The kick disconnects the watcher, so the set_role ack never arrives.
+    void watcher.send("room:set_role", { role: "player" });
+    await waitFor(() => added && app.game.requests.some((r) => r.method === "DELETE"));
+    expect(app.game.players(code)).toEqual([alice.playerId]);
+  });
 });
 
 describe("room:change_game / room:select_game", () => {
@@ -130,6 +149,21 @@ describe("room:change_game / room:select_game", () => {
     await waitFor(() => carol.events.filter((e) => e.event === "game:token").length === 3);
     expect(await roleOf(carol)).toBe("spectator");
     expect(await alice.send("room:select_game", { game: "alibi" })).toEqual({ ok: false, code: "GAME_ALREADY_SELECTED" });
+  });
+
+  it("change game waits for the game to close the session, so selecting it again gets a fresh one", async () => {
+    const { code, clients } = await createRoom(app, ["Alice"]);
+    const [alice] = track(clients) as [Client];
+    app.game.intercept = async (req) => {
+      if (req.path.endsWith("/events")) await settle(100);
+      return undefined;
+    };
+    const changed = alice.send("room:change_game");
+    await waitFor(() => alice.lastRoom()?.game === null);
+    expect(await alice.send("room:select_game", { game: "alibi" })).toEqual({ ok: true });
+    expect(await changed).toEqual({ ok: true });
+    await settle(150);
+    expect(app.game.sessions.has(code)).toBe(true);
   });
 });
 

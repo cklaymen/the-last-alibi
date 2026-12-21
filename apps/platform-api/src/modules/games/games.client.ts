@@ -51,6 +51,13 @@ export class GamesClient {
     );
   }
 
+  /** Ends the session and waits for the game, so a new session with the same id cannot race it; failures are only logged. */
+  public async closeSession(game: GameId, sessionId: string): Promise<void> {
+    await this.call(game, "POST", `/sessions/${enc(sessionId)}/events`, { type: "session.closed" }).catch((err: unknown) =>
+      this.logger.warn(`session.closed for ${sessionId} failed: ${String(err)}`),
+    );
+  }
+
   /** The member's JWT for the game API. */
   public token(game: GameId, sessionId: string, member: { id: string; name: string }, role: MemberRole): Promise<string> {
     return signGameToken(

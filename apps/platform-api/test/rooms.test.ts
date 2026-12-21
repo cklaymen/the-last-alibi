@@ -140,7 +140,7 @@ describe("room socket", () => {
     const [alice, watcher] = track(clients) as [Client, Client];
     await waitFor(() => alice.lastRoom()?.players.length === 1 && watcher.lastToken() !== undefined);
     await settle();
-    expect(alice.lastToken()!.game).toBe("alibi");
+    expect(alice.lastToken()).toMatchObject({ game: "alibi", role: "player" });
     expect(await verifyGameToken(alice.lastToken()!.token, SECRET)).toEqual({
       sub: alice.playerId,
       nick: "Alice",

@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { RemoveReason } from "@party-games/game-sdk";
 import {
   GAMES,
@@ -47,6 +47,8 @@ const isRefusal = (err: unknown): err is AppError =>
  */
 @Injectable()
 export class RoomsService {
+  private readonly logger = new Logger(RoomsService.name);
+
   public constructor(
     @Inject(RoomsRepository) private readonly rooms: RoomsRepository,
     @Inject(SESSION_REPOSITORY) private readonly sessions: SessionRepository,
@@ -138,7 +140,10 @@ export class RoomsService {
     this.commit(unwrap(updateSettings(this.find(code), byId, patch)));
   }
 
-  /** The game may refuse (spectator → player when full or started; player → spectator during play). */
+  /**
+   * The game may refuse (spectator → player when full or started; player → spectator during play).
+   * A member who left while the game was adding them is removed from the game again.
+   */
   public async setRole(code: string, memberId: string, role: MemberRole): Promise<void> {
     const room = this.find(code);
     const changed = unwrap(setRole(room, memberId, role));
@@ -147,7 +152,13 @@ export class RoomsService {
       if (role === "player") await this.games.addPlayer(room.game, code, this.sessionPlayer(room, memberId));
       else await this.games.removePlayer(room.game, code, memberId, "spectate");
     }
-    this.commit(unwrap(setRole(this.find(code), memberId, role)));
+    try {
+      this.commit(unwrap(setRole(this.find(code), memberId, role)));
+    } catch (err) {
+      if (room.game && role === "player" && this.rooms.get(code)?.game === room.game)
+        await this.games.removePlayer(room.game, code, memberId, "left");
+      throw err;
+    }
     await this.sendToken(code, memberId);
   }
 
@@ -161,12 +172,12 @@ export class RoomsService {
     await this.sendTokens(code);
   }
 
-  /** Closes the game session; everyone returns to the game picker. */
-  public changeGame(code: string, byId: string): void {
+  /** Closes the game session (waits for the game); everyone returns to the game picker. */
+  public async changeGame(code: string, byId: string): Promise<void> {
     const room = this.find(code);
-    const changed = unwrap(changeGame(room, byId));
-    if (room.game) this.games.notify(room.game, code, { type: "session.closed" });
-    this.commit(changed);
+    unwrap(changeGame(room, byId));
+    if (room.game) await this.games.closeSession(room.game, code);
+    this.commit(unwrap(changeGame(this.find(code), byId)));
   }
 
   /**
@@ -197,6 +208,8 @@ export class RoomsService {
    * Without a game, and for spectators: removed from the room. A player with a game: the game
    * removes them in its setup phase (asked as `kicked`); during play it refuses and the player
    * becomes away (`player.presence`), which the game handles (turn skipped, card shown).
+   * Until the member is back, the removal is asked again after every grace period (refused during
+   * play, done once the game returns to setup; also retries a failed game API call).
    */
   private async graceExpired(code: string, memberId: string): Promise<void> {
     const room = this.rooms.get(code);
@@ -207,8 +220,10 @@ export class RoomsService {
     try {
       await this.remove(code, memberId, "kicked");
     } catch (err) {
-      if (!isRefusal(err) || !this.presence.markAway(code, memberId)) return;
-      this.presenceChanged(code, memberId, "away");
+      if (!isRefusal(err)) this.logger.warn(`removing ${memberId} from ${code} failed: ${String(err)}`);
+      else if (this.presence.markAway(code, memberId)) this.presenceChanged(code, memberId, "away");
+      // Ask again after another grace period: the game may be back in setup ("New game") or reachable again.
+      this.expect(code, memberId);
     }
   }
 
@@ -282,7 +297,7 @@ export class RoomsService {
     if (!room?.game || !member) return;
     const role: MemberRole = isSpectator(room, memberId) ? "spectator" : "player";
     const token = await this.games.token(room.game, code, member, role);
-    this.notifier.toMember(memberId, "game:token", { game: room.game, token });
+    this.notifier.toMember(memberId, "game:token", { game: room.game, role, token });
   }
 
   private async sendTokens(code: string): Promise<void> {

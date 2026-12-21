@@ -77,7 +77,10 @@ function ConnectedRoom({ session, leave, expire, children }: Props) {
       setRoom(next);
       if (next.game === null) setGameToken(null);
     });
-    socket.on(ServerEvents.gameToken, setGameToken);
+    // Every (re)connect brings a fresh token; only a new game or role remounts the game (the old token stays valid).
+    socket.on(ServerEvents.gameToken, (next) =>
+      setGameToken((prev) => (prev && prev.game === next.game && prev.role === next.role ? prev : next)),
+    );
     return () => {
       socket.removeAllListeners();
       socket.close();

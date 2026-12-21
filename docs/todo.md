@@ -82,7 +82,7 @@ Na koniec archiwizacja do `history/09-<temat>/` (numer według kolejności archi
 
 Punkty, które nie zostały zrobione w `history/02-mvp-vertical-slices/plan.md`. Nie są zobowiązaniem – przed podjęciem warto potwierdzić, czy są nadal potrzebne.
 
-- [ ] **CI:** GitHub Actions: install → build game/contracts → lint → typecheck → test → build → e2e (`playwright install --with-deps`).
+- [ ] **CI (potwierdzone 2026-12-21):** job `checks` w `.github/workflows/deploy.yml` (PR do `main` i push) robi już install → build paczek dist → lint → typecheck → test. Dodać `pnpm build` i oba zestawy e2e (`playwright install --with-deps chromium`, `pnpm test:e2e`) na runnerach GitHuba (darmowe dla repo publicznego), żeby nie odpalać ich lokalnie przed PR. Deploy dalej tylko po zielonym `checks`.
 - [ ] **Prettier** w repo (formatowanie, spójne z ESLint).
 - [ ] **Dostępność:** testy `@axe-core/playwright` na każdym ekranie w obu motywach; focus trap w dialogach i obsługa planszy z klawiatury (sprawdzić stan obecny).
 - [ ] **Testy wizualne:** zrzuty ekranu planszy i głównych widoków w obu motywach (`toHaveScreenshot`).
