@@ -149,16 +149,20 @@ describe("lobby", () => {
     expect(r.lastPlay?.players).toEqual(f.players);
   });
 
-  it("endGame: the host ends a running game; back to the lobby with the same players and characters", () => {
-    const s = unwrap(removePlayer(started(["red", "blue", "green"]), pid("green"), "left"));
-    const prev = { lastPlay: s.lastPlay, lastResult: s.lastResult };
+  it("endGame: the host ends a running game; back to the lobby with the same players and characters, no last result", () => {
+    const first = finishedGame(["red", "blue", "green"]);
+    const afterFirst = unwrap(returnToLobby(first, first.hostId, gameId("g1")));
+    const second = unwrap(startGame(afterFirst, afterFirst.hostId, constRng(0)));
+    const s = unwrap(removePlayer(second, pid("green"), "left"));
     const r = unwrap(endGame(s, s.hostId, gameId("g2")));
     expect(r.id).toBe("g2");
     expect(r.phase).toBe("LOBBY");
     expect(r.play).toBeNull();
     expect(r.players).toEqual(s.players.filter((p) => p.id !== pid("green")));
     expect(r.left).toEqual([]);
-    expect({ lastPlay: r.lastPlay, lastResult: r.lastResult }).toEqual(prev);
+    expect(afterFirst.lastResult).not.toBeNull();
+    expect(r.lastResult).toBeNull();
+    expect(r.lastPlay).toBeNull();
   });
 
   it("endGame: only the host, only while in progress", () => {

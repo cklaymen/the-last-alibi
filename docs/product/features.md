@@ -278,7 +278,7 @@ Code: `games/alibi/web/src/features/game/EndPanel.tsx` (action slot), domain `lo
 | FR-END-2 | Only the host sees **New game** (`room:new_game`); others see "Waiting for the host to start a new game". |
 | FR-END-3 | "New game" returns the game to its setup (same players, characters kept but changeable, settings kept, players who left removed, new game id, "Last game" summary). It does not start a game: new people can join as players again and the game starts with the normal Start. |
 | FR-END-4 | While the game is `FINISHED` the game refuses new players (`GAME_ALREADY_STARTED`), so people joining through the link or the public list become spectators (if allowed). An away host is replaced (FR-PRES-6). |
-| FR-END-5 | **End game** (host only, while the game is `IN_PROGRESS`; in the expanded room bar, injected by the game, ADR-27): after the confirmation "End the game?" / "The game ends for everyone and returns to the lobby." the game returns to its setup without a result (`room:end_game`): same players and characters (minus those who left), settings kept, countdowns cancelled, the previous "Last game" summary unchanged. Everyone sees the setup and the room bar expands. |
+| FR-END-5 | **End game** (host only, while the game is `IN_PROGRESS`; in the expanded room bar, injected by the game, ADR-27): after the confirmation "End the game?" / "The game ends for everyone and returns to the lobby." the game returns to its setup without a result (`room:end_game`): same players and characters (minus those who left), settings kept, countdowns cancelled, no "Last game" summary (also not an older one). Everyone sees the setup and the room bar expands. |
 
 ## 19. Replay
 

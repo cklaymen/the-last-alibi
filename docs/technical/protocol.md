@@ -128,7 +128,7 @@ Connect with `io({ path: "/games/alibi/socket.io", auth: { token: <JWT> } })`. R
 | `room:start` | `{}` | host, setup, ≥ 2 players all with characters | `NOT_HOST`, `NOT_ENOUGH_PLAYERS`, `CHARACTER_REQUIRED` |
 | `room:settings` | partial `RoomSettings` (house rules) | host, setup | `NOT_HOST`, `GAME_NOT_IN_LOBBY`, `INVALID_SETTINGS` |
 | `room:new_game` | `{}` | host, `FINISHED` → setup (same session, new game id; does not start a game) | `NOT_HOST`, `GAME_NOT_FINISHED` |
-| `room:end_game` | `{}` | host, `IN_PROGRESS` → setup: ends the game early without a result (same players and characters minus those who left, new game id; countdowns cancelled) | `NOT_HOST`, `GAME_NOT_IN_PROGRESS` |
+| `room:end_game` | `{}` | host, `IN_PROGRESS` → setup: ends the game early without a result (same players and characters minus those who left, new game id; countdowns cancelled; `lastResult` cleared) | `NOT_HOST`, `GAME_NOT_IN_PROGRESS` |
 | `turn:roll` | `{}` | active player | `NOT_YOUR_TURN`, `ALREADY_ROLLED`, `ALREADY_MOVED`, `ALREADY_SUGGESTED`, `DISPROVE_PENDING` |
 | `turn:move` | `{ to: Location }` | active player after rolling | `NOT_ROLLED`, `UNREACHABLE`, `ALREADY_SUGGESTED` |
 | `turn:passage` | `{}` | active player at turn start in a corner room | `NO_SECRET_PASSAGE`, `ALREADY_ROLLED`, `ALREADY_SUGGESTED` |
