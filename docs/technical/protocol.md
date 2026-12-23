@@ -89,13 +89,14 @@ The platform signs one JWT per member and game (`signGameToken`, HS256 with `PLA
 
 ### B.3 Shell → game web
 
-The game web exposes `./mount` (Module Federation, ADR-23): `mount(el, ctx) → unmount`, where `ctx: GameHostContext` = `{ token, me: { id, nick, role }, settings: Observable<{ locale }>, basePath, emit, events }` (`basePath` = `/room/<code>`). The theme comes from `data-theme` on `<html>`.
+The game web exposes `./mount` (Module Federation, ADR-23): `mount(el, ctx) → unmount`, where `ctx: GameHostContext` = `{ token, me: { id, nick, role }, settings: Observable<{ locale }>, basePath, emit, events, slots: { bar, panel } }` (`basePath` = `/room/<code>`; `slots` = containers in the shell's room bar the game fills, ADR-27). The theme comes from `data-theme` on `<html>`.
 
 Events (ADR-25), discriminated unions in `game-sdk/host.ts`:
 
 | Direction | Event | Meaning |
 |---|---|---|
 | game → shell (`ctx.emit`) | `{ type: "role.requested", role }` | The member asks to become a player (Alibi: clicked a free character) or a spectator ("Give up my seat"). The shell sends `room:set_role`; on success the new `game:token` remounts the game. |
+| game → shell (`ctx.emit`) | `{ type: "game.status", playing }` | Sent on mount and on every change (Alibi: `playing` = phase is not `LOBBY`). The shell collapses the room bar while playing and expands it otherwise (ADR-27). |
 | shell → game (`ctx.events`) | `{ type: "role.refused", code }` | The request was refused (`GAME_FULL`, `GAME_ALREADY_STARTED`, …); the game shows the code. |
 
 ### B.4 Test sessions (`ENABLE_TEST_API=1` only)
@@ -127,6 +128,7 @@ Connect with `io({ path: "/games/alibi/socket.io", auth: { token: <JWT> } })`. R
 | `room:start` | `{}` | host, setup, ≥ 2 players all with characters | `NOT_HOST`, `NOT_ENOUGH_PLAYERS`, `CHARACTER_REQUIRED` |
 | `room:settings` | partial `RoomSettings` (house rules) | host, setup | `NOT_HOST`, `GAME_NOT_IN_LOBBY`, `INVALID_SETTINGS` |
 | `room:new_game` | `{}` | host, `FINISHED` → setup (same session, new game id; does not start a game) | `NOT_HOST`, `GAME_NOT_FINISHED` |
+| `room:end_game` | `{}` | host, `IN_PROGRESS` → setup: ends the game early without a result (same players and characters minus those who left, new game id; countdowns cancelled) | `NOT_HOST`, `GAME_NOT_IN_PROGRESS` |
 | `turn:roll` | `{}` | active player | `NOT_YOUR_TURN`, `ALREADY_ROLLED`, `ALREADY_MOVED`, `ALREADY_SUGGESTED`, `DISPROVE_PENDING` |
 | `turn:move` | `{ to: Location }` | active player after rolling | `NOT_ROLLED`, `UNREACHABLE`, `ALREADY_SUGGESTED` |
 | `turn:passage` | `{}` | active player at turn start in a corner room | `NO_SECRET_PASSAGE`, `ALREADY_ROLLED`, `ALREADY_SUGGESTED` |
@@ -137,7 +139,7 @@ Connect with `io({ path: "/games/alibi/socket.io", auth: { token: <JWT> } })`. R
 
 Common to game commands: `GAME_NOT_IN_PROGRESS`, `NOT_YOUR_TURN`, `PLAYER_ELIMINATED`; transport: `INVALID_PAYLOAD`, `UNAUTHORIZED`, `INTERNAL`.
 
-**Spectators** (role `spectator`, or any member not in `players`) may send only `room:start`, `room:settings` and `room:new_game` (still host-only); every other command returns `NOT_A_PLAYER` (flag `allowSpectator` on the handler).
+**Spectators** (role `spectator`, or any member not in `players`) may send only `room:start`, `room:settings`, `room:new_game` and `room:end_game` (still host-only); every other command returns `NOT_A_PLAYER` (flag `allowSpectator` on the handler).
 
 | Push | Audience | Payload |
 |---|---|---|

@@ -12,9 +12,9 @@ import { RoomSettingsForm } from "./RoomSettingsForm.js";
 import { SpectatorList } from "./SpectatorList.js";
 
 type Props = {
-  /** The game reports running play (`game.status`, ADR-26): the bar collapses while playing. */
+  /** The game reports running play (`game.status`, ADR-27): the bar collapses while playing. */
   playing?: boolean;
-  /** Receive the game's slot containers (ADR-26): `bar` on the line, `panel` among the actions. */
+  /** Receive the game's slot containers (ADR-27): `bar` on the line, `panel` among the actions. */
   slotRefs?: { bar: (el: HTMLDivElement | null) => void; panel: (el: HTMLDivElement | null) => void };
 };
 

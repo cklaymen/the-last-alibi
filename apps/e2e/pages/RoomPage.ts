@@ -13,7 +13,7 @@ export class RoomPage {
     return this.bar().getByRole("button", { name: /^#\d{4,6}/ });
   }
 
-  /** Expands the bar (collapsed by default with a game): members, actions, settings. */
+  /** Expands the bar (collapsed while a game is played): members, actions, settings. */
   async expand(): Promise<void> {
     const toggle = this.toggle();
     await expect(toggle).toBeVisible();

@@ -51,7 +51,7 @@ export function Screens() {
 }
 
 /**
- * Room bar + content. Holds what the game reports and gets (ADR-26): `playing` (reset when the
+ * Room bar + content. Holds what the game reports and gets (ADR-27): `playing` (reset when the
  * game changes) collapses the bar; the bar's slot containers go to the game.
  */
 function RoomScreen() {

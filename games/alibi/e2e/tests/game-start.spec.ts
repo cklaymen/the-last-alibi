@@ -61,3 +61,17 @@ test("players bar does not scroll horizontally when the players fit", async ({ t
   );
   expect(overflow).toEqual([0, 0, 0]);
 });
+
+test("the host ends a running game: everyone is back in the lobby with the same characters", async ({ table }) => {
+  const t = await table(2);
+  await t.start();
+  const [ada, bob] = t.players;
+  await expect(bob!.page.getByRole("button", { name: "End game" })).toHaveCount(0);
+  await ada!.page.getByRole("button", { name: "End game" }).click();
+  await ada!.page.getByRole("dialog", { name: "End the game?" }).getByRole("button", { name: "End game" }).click();
+  await expect(ada!.lobby.startButton()).toBeEnabled();
+  for (const p of [ada!, bob!]) {
+    await expect(p.lobby.character("Ms. Red")).toBeVisible();
+    await expect(p.page.getByRole("button", { name: "End game" })).toHaveCount(0);
+  }
+});

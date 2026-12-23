@@ -20,7 +20,7 @@ export interface EventStream<T> {
  * Game → shell events (ADR-25), fire-and-forget through `ctx.emit`.
  * `role.requested`: the member asks to become a player (e.g. picked a character) or a spectator.
  * On success the shell remounts the game with a new token (with the new role).
- * `game.status` (ADR-26): whether play is running (not the setup/lobby); sent on mount and on every
+ * `game.status` (ADR-27): whether play is running (not the setup/lobby); sent on mount and on every
  * change. The shell collapses the room bar while playing. The phase itself stays the game's.
  */
 export type GameToHostEvent =
@@ -28,7 +28,7 @@ export type GameToHostEvent =
   | { type: "game.status"; playing: boolean };
 
 /**
- * Containers the shell renders in its room bar (ADR-26); the game fills them (e.g. with a React
+ * Containers the shell renders in its room bar (ADR-27); the game fills them (e.g. with a React
  * portal) and the shell knows nothing about their content.
  * `bar`: the always-visible line (e.g. a rules button); `panel`: the expanded room panel's
  * actions (e.g. a host's "End game").
@@ -55,7 +55,7 @@ export interface GameHostContext {
   emit(event: GameToHostEvent): void;
   /** Events from the shell (ADR-25). */
   events: EventStream<HostToGameEvent>;
-  /** Room bar containers for the game's controls (ADR-26). */
+  /** Room bar containers for the game's controls (ADR-27). */
   slots: GameSlots;
 }
 

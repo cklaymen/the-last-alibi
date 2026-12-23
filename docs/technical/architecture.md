@@ -98,16 +98,16 @@ Global HTTP prefix `/games/alibi/api`, socket path `/games/alibi/socket.io`.
 
 ### `apps/platform-web/src`
 
-- `app/` – `App`, `AppHeader` (title, nickname in a room, locale, theme), `screens.tsx` (home / `/games/<game>` new-room screen / join-by-link / room = room bar + game picker or game slot; maps the game's `role.requested` to `room:set_role`, ADR-25), version.
+- `app/` – `App`, `AppHeader` (logo linking home, nickname in a room, locale, theme), `screens.tsx` (home / `/games/<game>` new-room screen / join-by-link / room = room bar + game picker or game slot; maps the game's `role.requested` to `room:set_role`, ADR-25; holds `playing` from `game.status` and the room bar's slot containers for `ctx.slots`, ADR-27), version.
 - `features/` – `join` (home, invite-link and `/games/<game>` screens), `public-rooms` (`/rooms` socket), `session` (`SessionProvider`, `roomsApi`, storage), `room` (`RoomProvider`/context with the room socket and the `game:token`, `RoomBar`, `PlayerList`, `SpectatorList`, `RoomSettingsForm`, `CopyInviteLink`, `ChangeGameButton`, `GamePicker`), `game-slot` (`GameSlot` with `ctx.emit` / `ctx.events`, `remotes.ts` with `import("alibi/mount")`, host settings observable), `nickname`, `theme`, `locale`.
 - `shared/` – `errors/` (platform error texts EN+PL), `lib/router` (History API router: `/`, `/room/<code>`, `/games/<game>`), `ui/PlatformTitle`.
 
 ### `games/alibi/web/src`
 
 - `mount.tsx` – the MF remote entry (`MountGame`): creates a React root with the game providers, sets the locale from `ctx.settings`, loads the game CSS. `main.tsx` – standalone entry: `startDevHost({ mount, apiUrl: "/games/alibi/api", game: "alibi" })`.
-- `app/` – `App` (connects with `ctx.token`), `screens.tsx` (game bar with title + rules help, then setup / game / end screen by phase; an open replay wins over `LOBBY` / `FINISHED`).
+- `app/` – `App` (connects with `ctx.token`), `screens.tsx` (setup / game / end screen by phase; an open replay wins over `LOBBY` / `FINISHED`), `HostSlots.tsx` (portals Rules into `ctx.slots.bar` and the host's End game into `ctx.slots.panel`; emits `game.status`, ADR-27).
 - `features/` – `lobby` (game setup: players, characters – a spectator's pick is a role request kept in `pendingCharacter.ts` across the remount –, "Give up my seat", house rules, last game), `game` (provider, context, selectors, `GameScreen` / `GameLayout`, `ActionSection`, `SpectatorBanner`, `EndPanel`), `replay` (`ReplayProvider`, `ReplayControls`, `RevealedCards`, `replayView`), `board`, `players`, `turn` (`TurnPanel`, action registry `actions.ts`, `useCommand`), `suggestion`, `accusation`, `disprove`, `room-cards`, `timer`, `event-log`, `notebook` (UI section "Cards"), `cards` (`CardTile`, `CardSelectGrid`, `CardHint`, avatars, `cardArt.ts`), `room-settings` (`RoomSettingsView`), `rules-help`.
-- `shared/` – `ui/GameTitle`, `errors/`, `host/` (`HostContext`: `ctx.emit` / `ctx.events` / `ctx.me`, ADR-25). Shared components (Button, ModalDialog, Collapsible, Tooltip, ToggleGroup, TextField, ErrorMessage, ScreenLayout), i18n helpers (`defineMessages`, `useT`, locale) and the `localStorage` helper come from `@party-games/ui`.
+- `shared/` – `errors/`, `host/` (`HostContext`: `ctx.emit` / `ctx.events` / `ctx.me` / `ctx.slots`, ADR-25, ADR-27). Shared components (Button, ModalDialog, Collapsible, Tooltip, ToggleGroup, TextField, ErrorMessage, ScreenLayout), i18n helpers (`defineMessages`, `useT`, locale) and the `localStorage` helper come from `@party-games/ui`.
 
 ## 4. Runtime data flow
 

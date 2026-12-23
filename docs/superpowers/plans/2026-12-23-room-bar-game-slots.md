@@ -109,7 +109,7 @@
 
 **Files:**
 - Modify: `apps/e2e/tests/room-flow.spec.ts` (+ `apps/e2e/pages/RoomPage.ts`), `games/alibi/e2e/tests/rules-help.spec.ts`, `games/alibi/e2e/tests/game-start.spec.ts`
-- Modify docs: `docs/technical/adr.md` (ADR-26 game slots + `game.status`; note in ADR-25), `docs/technical/protocol.md` (`room:end_game`, `game.status`), `docs/product/features.md`, `docs/technical/architecture.md` (ctx fields)
+- Modify docs: `docs/technical/adr.md` (ADR-27 game slots + `game.status`; note in ADR-25), `docs/technical/protocol.md` (`room:end_game`, `game.status`), `docs/product/features.md`, `docs/technical/architecture.md` (ctx fields)
 
 - [ ] Step 1: platform e2e: after picking Alibi the bar is expanded; after start it collapses; "Rules" button is in the room bar; host expands the bar → "End game" → confirm → everyone sees the lobby and the bar expands; logo link goes home; 375px PL: collapsed bar line height ≤ 48px.
 - [ ] Step 2: game e2e: rules button still reachable standalone (dev host slots); end game standalone.

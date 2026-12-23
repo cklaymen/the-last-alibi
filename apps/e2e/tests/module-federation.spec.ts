@@ -14,7 +14,7 @@ test("the game loads into the shell with a single React and without restyling th
   const styleOf = () =>
     header.evaluate((el) => {
       const s = getComputedStyle(el);
-      const title = getComputedStyle(el.querySelector("span")!);
+      const title = getComputedStyle(el.querySelector("a svg text")!);
       return [s.backgroundColor, s.borderBottomColor, s.paddingLeft, title.fontSize, title.fontFamily, title.color].join("|");
     });
 

@@ -51,7 +51,7 @@ test("'Change game' returns everyone to the picker; choosing the game again adds
   await ada!.room.gameCard().click();
   for (const p of [ada!, bob!]) {
     await expect(p.page).toHaveURL(new RegExp(`/room/${t.code}$`));
-    await expect(p.room.toggle()).toHaveAttribute("aria-expanded", "false");
+    await expect(p.room.toggle()).toHaveAttribute("aria-expanded", "true");
     await expect(p.game.players().getByText("Bob")).toBeVisible();
   }
 });

@@ -5,7 +5,7 @@ import { RulesButton } from "../features/rules-help/index.js";
 import { useHost } from "../shared/host/index.js";
 
 /**
- * The game's part of the shell's room bar (ADR-26): Rules on the bar line, "End game" in the
+ * The game's part of the shell's room bar (ADR-27): Rules on the bar line, "End game" in the
  * panel, and `game.status` (playing = past the lobby) on mount and on every change.
  */
 export function HostSlots() {

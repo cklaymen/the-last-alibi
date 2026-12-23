@@ -21,15 +21,46 @@ test("a nickname already used in the room is rejected", async ({ table, newPage 
   await expect(other.page.getByRole("alert")).toContainText("already taken");
 });
 
-test("the room bar is collapsed by default with a game and expands", async ({ newPage }) => {
-  const ada = await newPage();
-  const code = await ada.join.createRoom("Ada");
-  await expect(ada.room.toggle()).toHaveAttribute("aria-expanded", "false");
-  await expect(ada.room.members()).toHaveCount(0);
-  await ada.room.expand();
-  await expect(ada.room.member("Ada")).toContainText("host");
-  await expect(ada.room.bar().getByRole("button", { name: "Copy invite link" })).toBeVisible();
-  await expect(ada.room.toggle()).toContainText(`#${code}`);
+test("the room bar stays expanded in the game's lobby and collapses once play starts (also after a refresh)", async ({ table }) => {
+  const t = await table(2);
+  const [ada, bob] = t.players;
+  for (const p of [ada!, bob!]) await expect(p.room.toggle()).toHaveAttribute("aria-expanded", "true");
+  await expect(ada!.room.bar().getByRole("button", { name: "Copy invite link" })).toBeVisible();
+  // The game's Rules button lives in the room bar; the game has no title bar of its own.
+  await expect(ada!.room.bar().getByRole("button", { name: "Rules" })).toBeVisible();
+  await t.start();
+  for (const p of [ada!, bob!]) {
+    await expect(p.room.toggle()).toHaveAttribute("aria-expanded", "false");
+    await expect(p.room.members()).toHaveCount(0);
+  }
+  await bob!.page.reload();
+  await bob!.game.expectInGame();
+  await expect(bob!.room.toggle()).toHaveAttribute("aria-expanded", "false");
+  await bob!.room.expand();
+  await expect(bob!.room.member("Bob")).toContainText("(you)");
+});
+
+test("the host ends a running game from the room bar: everyone is back in the lobby with the bar expanded", async ({ table }) => {
+  const t = await table(2);
+  const [ada, bob] = t.players;
+  await t.start();
+  await bob!.room.expand();
+  await expect(bob!.room.bar().getByRole("button", { name: "End game" })).toHaveCount(0);
+  await ada!.room.expand();
+  await ada!.room.bar().getByRole("button", { name: "End game" }).click();
+  await ada!.page.getByRole("dialog", { name: "End the game?" }).getByRole("button", { name: "End game" }).click();
+  await expect(ada!.game.startButton()).toBeEnabled();
+  for (const p of [ada!, bob!]) {
+    await expect(p.game.character("Ms. Red")).toBeVisible();
+    await expect(p.room.toggle()).toHaveAttribute("aria-expanded", "true");
+  }
+});
+
+test("the logo links home from a room", async ({ table }) => {
+  const ada = (await table(1)).players[0]!;
+  await ada.page.getByRole("link", { name: "Party Games – home" }).click();
+  await expect(ada.page).toHaveURL(/\/$/);
+  await expect(ada.page.getByRole("button", { name: "Create room" })).toBeVisible();
 });
 
 test("refreshing the page keeps the member and their character", async ({ table }) => {

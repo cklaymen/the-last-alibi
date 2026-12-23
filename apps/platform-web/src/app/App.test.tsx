@@ -123,7 +123,7 @@ describe("App shell", () => {
     expect(emitted).toContainEqual(["room:set_role", { role: "player" }]);
   });
 
-  it("game slots live in the room bar; game.status collapses and expands the bar (ADR-26)", async () => {
+  it("game slots live in the room bar; game.status collapses and expands the bar (ADR-27)", async () => {
     await enterRoom();
     act(() => handlers.get("room:state")!({ ...room, game: "alibi" }));
     act(() => handlers.get("game:token")!({ game: "alibi", role: "player", token: "jwt-1" }));

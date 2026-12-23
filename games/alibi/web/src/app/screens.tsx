@@ -4,7 +4,7 @@ import { ReplayProvider, useReplay } from "../features/replay/index.js";
 import { HostSlots } from "./HostSlots.js";
 import { Loading } from "./Loading.js";
 
-/** The screen of the current phase; rules and "End game" go to the shell's room bar (ADR-26). */
+/** The screen of the current phase; rules and "End game" go to the shell's room bar (ADR-27). */
 export function Screens({ token }: { token: string }) {
   const { room, myId } = useGame();
   return (

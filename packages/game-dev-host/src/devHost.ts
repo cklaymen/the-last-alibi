@@ -16,7 +16,7 @@ import {
  * (`POST {apiUrl}/testing/sessions`) and lists one link per member; with `?token` it mounts the
  * game with a local `ctx` and offers a locale/theme switch. `role.requested` goes to the test API
  * (`POST {apiUrl}/testing/sessions/:id/role`): the game is remounted with the new token (no page
- * reload), a refusal comes back as `role.refused`. The game's slots (ADR-26) sit in the toolbar
+ * reload), a refusal comes back as `role.refused`. The game's slots (ADR-27) sit in the toolbar
  * (`bar`) and below it (`panel`); `game.status` is ignored.
  */
 export interface DevHostOptions {

@@ -10,7 +10,7 @@ to the bar and when the bar collapses.
    a link to `/`, visible on every screen (also in a room and below `sm`). Replaces `PlatformTitle` text.
 2. **No game title bar** – Alibi drops its bar (`GameTitle` + `RulesButton`). The room bar already
    shows the game name, room code and player count.
-3. **Game slots (ADR-26)** – `GameHostContext.slots: { bar: HTMLElement; panel: HTMLElement }`.
+3. **Game slots (ADR-27)** – `GameHostContext.slots: { bar: HTMLElement; panel: HTMLElement }`.
    The shell renders two empty containers in `RoomBar` (`bar`: the collapsed line, next to the toggle,
    not inside it; `panel`: the expanded panel's actions). The game fills them with `createPortal`
    from its own React tree (keeps access to its state/socket). The platform knows nothing about
@@ -40,4 +40,4 @@ to the bar and when the bar collapses.
 
 ## Left to the builder
 Exact logo font/size, toggle styling, test split (Vitest for SDK/shell/domain, Playwright for
-bar collapse, logo link, end game, slots in both e2e suites), docs: ADR-26, protocol, features.
+bar collapse, logo link, end game, slots in both e2e suites), docs: ADR-27, protocol, features.

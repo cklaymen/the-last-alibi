@@ -77,7 +77,7 @@ describe("mount", () => {
     expect(screen.getByRole("button", { name: "Start game" })).toBeInTheDocument();
   });
 
-  it("puts Rules in the host's bar slot, without its own title bar (ADR-26)", () => {
+  it("puts Rules in the host's bar slot, without its own title bar (ADR-27)", () => {
     const { ctx } = hostContext();
     mountGame(ctx);
     act(() => handlers.get("room:state")!({ ...testRoom, phase: "LOBBY" }));

@@ -11,7 +11,7 @@ type Props = {
   token: string;
   me: GameHostContext["me"];
   basePath: string;
-  /** The room bar's containers for the game's controls (ADR-26); read at mount. */
+  /** The room bar's containers for the game's controls (ADR-27); read at mount. */
   slots: GameSlots;
   /** Handles a game → shell event (ADR-25); a returned event goes back to the game. */
   onEvent: (event: GameToHostEvent) => Promise<HostToGameEvent | null>;

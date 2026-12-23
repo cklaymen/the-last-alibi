@@ -5,7 +5,7 @@ export type { HostToGameEvent };
 
 /**
  * The shell ↔ game event channel of `ctx` (ADR-25), with `me` (the role this mount was given)
- * and the room bar slots (ADR-26; missing in unit tests).
+ * and the room bar slots (ADR-27; missing in unit tests).
  */
 export type HostChannel = Pick<GameHostContext, "emit" | "events"> & {
   me?: GameHostContext["me"];
