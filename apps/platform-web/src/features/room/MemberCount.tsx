@@ -20,7 +20,7 @@ export function MemberCount({ label, icon: Icon, count, children, id }: Props) {
       align="end"
       content={children}
       {...(id ? { id } : {})}
-      className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded px-1 text-muted hover:bg-surface hover:text-fg"
+      className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded px-0.5 text-muted sm:gap-1 sm:px-1 hover:bg-surface hover:text-fg"
     >
       <Icon aria-hidden="true" className="size-4" />
       {count}

@@ -65,9 +65,9 @@ export function RoomBar({ playing = false, slotRefs }: Props) {
         onClick={(e) => {
           if (!(e.target as Element).closest("button, a, select, input, dialog, [role=dialog]")) toggle();
         }}
-        className="flex min-h-11 cursor-pointer items-center gap-2 px-2 sm:gap-3 sm:px-4"
+        className="flex min-h-11 cursor-pointer items-center gap-1 px-2 sm:gap-3 sm:px-4"
       >
-        <span id={codeId} className="font-bold">
+        <span id={codeId} className="mr-1 font-bold sm:mr-0">
           #{room.code}
         </span>
         <span id={gameId} className="min-w-0 truncate">
@@ -99,7 +99,7 @@ export function RoomBar({ playing = false, slotRefs }: Props) {
           aria-expanded={expanded}
           aria-controls={panelId}
           onClick={toggle}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded hover:bg-surface"
+          className="inline-flex h-9 w-7 shrink-0 items-center justify-center rounded hover:bg-surface sm:w-9"
         >
           <ChevronDown aria-hidden="true" className={`size-5 ${expanded ? "rotate-180" : ""}`} />
         </button>
