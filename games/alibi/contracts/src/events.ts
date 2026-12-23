@@ -16,7 +16,8 @@ import type { UpdateSettingsRequest } from "./settings/index.js";
  * joins the socket to its session and immediately emits `room:state` and – if a
  * game exists – `game:state` + `game:private` (players only, never spectators).
  * Joining, leaving, kicking, roles and names are platform concerns (session API).
- * When a game ends the room stays FINISHED until the host sends `room:new_game`.
+ * When a game ends the room stays FINISHED until the host sends `room:new_game`; the host may
+ * end a running game early with `room:end_game` (back to the lobby, no result).
  */
 export const ClientEvents = {
   chooseCharacter: "room:choose_character",
@@ -25,6 +26,8 @@ export const ClientEvents = {
   updateSettings: "room:settings",
   /** Host only, FINISHED only; returns the room to the lobby. */
   newGame: "room:new_game",
+  /** Host only, IN_PROGRESS only; ends the game early and returns the room to the lobby. */
+  endGame: "room:end_game",
   roll: "turn:roll",
   move: "turn:move",
   passage: "turn:passage",
@@ -47,6 +50,7 @@ export interface ClientToServerEvents {
   "room:start": (payload: Record<string, never>, ack: Ack) => void;
   "room:settings": (payload: UpdateSettingsRequest, ack: Ack) => void;
   "room:new_game": (payload: Record<string, never>, ack: Ack) => void;
+  "room:end_game": (payload: Record<string, never>, ack: Ack) => void;
   "turn:roll": (payload: Record<string, never>, ack: Ack) => void;
   "turn:move": (payload: MoveCommand, ack: Ack) => void;
   "turn:passage": (payload: Record<string, never>, ack: Ack) => void;

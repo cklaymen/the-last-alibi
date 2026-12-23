@@ -10,6 +10,7 @@ import {
   removePlayer,
   renamePlayer,
   returnToLobby,
+  endGame,
   sessionId,
   setHost,
   startGame,
@@ -146,5 +147,27 @@ describe("lobby", () => {
     expect(r.players.map((p) => p.id)).toEqual([pid("red"), pid("green")]);
     expect(r.left).toEqual([]);
     expect(r.lastPlay?.players).toEqual(f.players);
+  });
+
+  it("endGame: the host ends a running game; back to the lobby with the same players and characters", () => {
+    const s = unwrap(removePlayer(started(["red", "blue", "green"]), pid("green"), "left"));
+    const prev = { lastPlay: s.lastPlay, lastResult: s.lastResult };
+    const r = unwrap(endGame(s, s.hostId, gameId("g2")));
+    expect(r.id).toBe("g2");
+    expect(r.phase).toBe("LOBBY");
+    expect(r.play).toBeNull();
+    expect(r.players).toEqual(s.players.filter((p) => p.id !== pid("green")));
+    expect(r.left).toEqual([]);
+    expect({ lastPlay: r.lastPlay, lastResult: r.lastResult }).toEqual(prev);
+  });
+
+  it("endGame: only the host, only while in progress", () => {
+    const s = started(["red", "blue"]);
+    const guest = s.players.find((p) => p.id !== s.hostId)!.id;
+    expect(codeOf(endGame(s, guest, gameId("g2")))).toBe("NOT_HOST");
+    const lobby = lobbyWith(["red", "blue"]);
+    expect(codeOf(endGame(lobby, lobby.hostId, gameId("g2")))).toBe("GAME_NOT_IN_PROGRESS");
+    const finished = finishedGame();
+    expect(codeOf(endGame(finished, finished.hostId, gameId("g2")))).toBe("GAME_NOT_IN_PROGRESS");
   });
 });

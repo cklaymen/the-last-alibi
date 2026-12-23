@@ -64,6 +64,20 @@ async function advance(ms: number): Promise<void> {
   await settle();
 }
 
+describe("end game (host)", () => {
+  it("room:end_game mid-game: everyone back in the lobby, no countdown left", async () => {
+    const { alice, bob, carol } = await threePlayers();
+    expect(await bob.send("room:end_game", {})).toEqual({ ok: false, code: "NOT_HOST" });
+    expect(await alice.send("room:end_game", {})).toEqual({ ok: true });
+    await waitFor(() => carol.lastRoom()?.phase === "LOBBY" && bob.lastRoom()?.phase === "LOBBY");
+    const players = carol.lastRoom()!.players;
+    expect(players).toHaveLength(3);
+    expect(players.every((p) => p.characterId)).toBe(true);
+    expect(time.pending()).toBe(0);
+    expect(await alice.send("room:end_game", {})).toEqual({ ok: false, code: "GAME_NOT_IN_PROGRESS" });
+  });
+});
+
 describe("turn time limit", () => {
   it("game:state.timer has kind, playerId, remainingMs, durationMs", async () => {
     const { alice, carol } = await threePlayers();

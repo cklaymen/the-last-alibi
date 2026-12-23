@@ -10,6 +10,7 @@ import { startHandler } from "./start.handler.js";
 import { suggestHandler } from "./suggest.handler.js";
 import { settingsHandler } from "./settings.handler.js";
 import { newGameHandler } from "./new-game.handler.js";
+import { endGameHandler } from "./end-game.handler.js";
 
 export type { CommandDeps, CommandHandler } from "./command.js";
 
@@ -26,4 +27,5 @@ export const commandHandlers: readonly CommandHandler[] = [
   endTurnHandler,
   settingsHandler,
   newGameHandler,
+  endGameHandler,
 ];

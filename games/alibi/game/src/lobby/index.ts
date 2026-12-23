@@ -129,3 +129,22 @@ export function returnToLobby(game: Game, byPlayerId: PlayerId, newId: GameId): 
     },
   });
 }
+
+/**
+ * The host ends a running game: back to the LOBBY like `returnToLobby` (same players and
+ * characters minus those who left, new game id) but without a result; the previous
+ * `lastPlay`/`lastResult` stay. Host only.
+ * NOT_HOST | GAME_NOT_IN_PROGRESS
+ */
+export function endGame(game: Game, byPlayerId: PlayerId, newId: GameId): GameResult {
+  if (byPlayerId !== game.hostId) return fail("NOT_HOST");
+  if (game.phase !== "IN_PROGRESS") return fail("GAME_NOT_IN_PROGRESS");
+  return ok({
+    ...game,
+    id: newId,
+    phase: "LOBBY",
+    players: game.players.filter((p) => !game.left.includes(p.id)),
+    left: [],
+    play: null,
+  });
+}

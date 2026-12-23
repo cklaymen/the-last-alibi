@@ -33,3 +33,4 @@ export const playerId = (v: string) =>
 export const sessionId = (v: string) =>
   v as import("./shared/types.js").SessionId;
 export { buildReplay, replaySource, type Replay, type ReplayFrame } from "./replay/index.js";
+export { endGame } from "./lobby/index.js";
