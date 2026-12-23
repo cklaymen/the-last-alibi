@@ -14,18 +14,14 @@ type Props = {
   onChange?: ((patch: UpdateRoomSettingsRequest) => void) | undefined;
 };
 
-/** Room settings as compact label–control rows, each with an explanation button. */
+/** Room settings as compact label–control rows (no heading: the bar is the room's settings). */
 export function RoomSettingsForm({ settings, onChange }: Props) {
   const t = useT(roomMessages);
-  const groupId = useId();
   const visibilityId = useId();
   const disabled = !onChange;
 
   return (
-    <div role="group" aria-labelledby={groupId} className="grid gap-1">
-      <h3 id={groupId} className="m-0 text-sm font-bold text-muted">
-        {t("settings")}
-      </h3>
+    <div className="grid gap-1">
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-1">
           <label htmlFor={visibilityId} className="text-sm">

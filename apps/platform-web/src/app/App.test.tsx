@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { NICKNAME_KEY } from "../features/nickname/index.js";
 import { saveSession } from "../features/session/index.js";
 import { testRoom } from "../test/renderWithRoom.js";
@@ -120,6 +120,26 @@ describe("App shell", () => {
     ctx.emit({ type: "role.requested", role: "player" });
     await waitFor(() => expect(seen).toEqual([{ type: "role.refused", code: "GAME_FULL" }]));
     expect(emitted).toContainEqual(["room:set_role", { role: "player" }]);
+  });
+
+  it("game slots live in the room bar; game.status collapses and expands the bar (ADR-26)", async () => {
+    await enterRoom();
+    act(() => handlers.get("room:state")!({ ...room, game: "alibi" }));
+    act(() => handlers.get("game:token")!({ game: "alibi", role: "player", token: "jwt-1" }));
+    await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
+    const ctx = mount.mock.calls[0]![1] as { emit: (event: unknown) => void; slots: { bar: HTMLElement; panel: HTMLElement } };
+    const bar = screen.getByRole("region", { name: "Room" });
+    expect(bar.contains(ctx.slots.bar)).toBe(true);
+    expect(bar.contains(ctx.slots.panel)).toBe(true);
+    const toggle = within(bar).getByRole("button", { name: /^#1234/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    act(() => ctx.emit({ type: "game.status", playing: true }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    act(() => ctx.emit({ type: "game.status", playing: false }));
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    act(() => ctx.emit({ type: "game.status", playing: true }));
+    act(() => handlers.get("room:state")!(room));
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
   it("room:kicked → home with an alert", async () => {

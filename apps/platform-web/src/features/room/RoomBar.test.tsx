@@ -1,13 +1,38 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithRoom, testRoom } from "../../test/renderWithRoom.js";
 import { RoomBar } from "./RoomBar.js";
+import { RoomContext } from "./RoomContext.js";
 
 describe("RoomBar", () => {
-  it("with a game: one collapsed line (#code, game, player count) that expands", async () => {
+  it("with a game, before play: expanded; collapses when play starts and expands when it stops", () => {
+    const { rerender, value } = renderWithRoom(<RoomBar playing={false} />);
+    const toggle = screen.getByRole("button", { name: "#1234 The Last Alibi Players: 2" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const wrap = (playing: boolean) => <RoomContext.Provider value={value}><RoomBar playing={playing} /></RoomContext.Provider>;
+    rerender(wrap(true));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    rerender(wrap(false));
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("compact: no settings heading, the toggle is titled 'Room settings'; slots stay in the DOM when collapsed", () => {
+    const bar = vi.fn();
+    const panel = vi.fn();
+    renderWithRoom(<RoomBar playing slotRefs={{ bar, panel }} />);
+    expect(screen.queryByRole("heading", { name: "Room settings" })).toBeNull();
+    expect(screen.getByRole("button", { expanded: false })).toHaveAttribute("title", "Room settings");
+    const barEl = bar.mock.calls.at(-1)![0] as HTMLElement;
+    const panelEl = panel.mock.calls.at(-1)![0] as HTMLElement;
+    expect(barEl).toBeInstanceOf(HTMLElement);
+    expect(screen.getByRole("button", { expanded: false }).contains(barEl)).toBe(false);
+    expect(panelEl.isConnected).toBe(true);
+  });
+
+  it("while playing: one collapsed line (#code, game, player count) that expands", async () => {
     const user = userEvent.setup();
-    renderWithRoom(<RoomBar />);
+    renderWithRoom(<RoomBar playing />);
     const toggle = screen.getByRole("button", { name: "#1234 The Last Alibi Players: 2" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("region", { name: "Members" })).toBeNull();
@@ -19,7 +44,6 @@ describe("RoomBar", () => {
 
   it("lists players (n/max) and spectators with presence and host; no role toggle", async () => {
     renderWithRoom(<RoomBar />);
-    await userEvent.click(screen.getByRole("button", { expanded: false }));
     const members = screen.getByRole("region", { name: "Members" });
     expect(members).toHaveTextContent("Players (2/6)");
     expect(members).toHaveTextContent("Spectators (1)");
@@ -31,7 +55,6 @@ describe("RoomBar", () => {
   it("the host kicks, edits settings and changes the game after confirming", async () => {
     const user = userEvent.setup();
     const { value } = renderWithRoom(<RoomBar />);
-    await user.click(screen.getByRole("button", { expanded: false }));
     await user.click(screen.getByRole("button", { name: "Remove Bob" }));
     expect(value.send).toHaveBeenCalledWith("room:kick", { playerId: "p2" });
     await user.selectOptions(screen.getByLabelText("Visibility"), "public");
@@ -43,10 +66,8 @@ describe("RoomBar", () => {
     expect(value.send).toHaveBeenCalledWith("room:change_game", {});
   });
 
-  it("others cannot kick, edit settings or change the game", async () => {
-    const user = userEvent.setup();
+  it("others cannot kick, edit settings or change the game", () => {
     renderWithRoom(<RoomBar />, { myId: "p2" });
-    await user.click(screen.getByRole("button", { expanded: false }));
     expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
     expect(screen.queryByRole("button", { name: "Change game" })).toBeNull();
     expect(screen.getByLabelText("Visibility")).toBeDisabled();

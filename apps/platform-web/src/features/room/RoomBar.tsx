@@ -11,26 +11,35 @@ import { useRoom } from "./RoomContext.js";
 import { RoomSettingsForm } from "./RoomSettingsForm.js";
 import { SpectatorList } from "./SpectatorList.js";
 
+type Props = {
+  /** The game reports running play (`game.status`, ADR-26): the bar collapses while playing. */
+  playing?: boolean;
+  /** Receive the game's slot containers (ADR-26): `bar` on the line, `panel` among the actions. */
+  slotRefs?: { bar: (el: HTMLDivElement | null) => void; panel: (el: HTMLDivElement | null) => void };
+};
+
 /**
  * Always visible in a room (also during a game). Collapsed: one line with `#<code>`, the game
- * (or "Choosing a game") and the player count. Expanded: members, the actions (copy link,
- * change game, leave) and the settings. Collapsed by default with a game, expanded in the picker.
+ * (or "Choosing a game"), the player count and the game's `bar` slot. Expanded: members, the
+ * actions (copy link, change game, leave, the game's `panel` slot) and the settings. Expanded
+ * until the game reports play; the user can toggle it any time. The panel stays in the DOM
+ * (hidden) so the game's slot survives collapsing.
  */
-export function RoomBar() {
+export function RoomBar({ playing = false, slotRefs }: Props) {
   const t = useT(roomMessages);
   const errorText = useErrorText();
   const { room, myId, connected, send, leave } = useRoom();
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [expanded, setExpanded] = useState(room.game === null);
-  const [shownGame, setShownGame] = useState(room.game);
+  const [expanded, setExpanded] = useState(!playing);
+  const [shown, setShown] = useState({ game: room.game, playing });
   const panelId = useId();
   const isHost = room.hostId === myId;
 
-  // A game selected or closed: collapse with a game, expand in the picker.
-  if (shownGame !== room.game) {
-    setShownGame(room.game);
-    setExpanded(room.game === null);
+  // A game selected or closed, play started or stopped: collapse only while playing.
+  if (shown.game !== room.game || shown.playing !== playing) {
+    setShown({ game: room.game, playing });
+    setExpanded(room.game === null || !playing);
   }
 
   async function run(command: Promise<CommandResult>) {
@@ -44,22 +53,26 @@ export function RoomBar() {
 
   return (
     <section aria-label={t("room_bar")} className="flex flex-col border-b border-line bg-surface-2">
-      <button
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={panelId}
-        onClick={() => setExpanded((open) => !open)}
-        className="flex min-h-11 w-full items-center gap-3 px-2 text-left sm:px-4"
-      >
-        <span className="font-bold">#{room.code}</span>
-        <span className="min-w-0 truncate">{room.game ? t(`game_${room.game}`) : t("choosing_game")}</span>
-        <span className="ml-auto flex items-center gap-1 text-muted">
-          <Users aria-hidden="true" className="size-4" />
-          <span className="sr-only">{t("players")}:</span>
-          {room.players.length}
-        </span>
-        <ChevronDown aria-hidden="true" className={`size-5 shrink-0 ${expanded ? "rotate-180" : ""}`} />
-      </button>
+      <div className="flex items-center gap-1 pr-2 sm:pr-4">
+        <button
+          type="button"
+          title={t("settings")}
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          onClick={() => setExpanded((open) => !open)}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-2 text-left sm:px-4"
+        >
+          <span className="font-bold">#{room.code}</span>
+          <span className="min-w-0 truncate">{room.game ? t(`game_${room.game}`) : t("choosing_game")}</span>
+          <span className="ml-auto flex items-center gap-1 text-muted">
+            <Users aria-hidden="true" className="size-4" />
+            <span className="sr-only">{t("players")}:</span>
+            {room.players.length}
+          </span>
+          <ChevronDown aria-hidden="true" className={`size-5 shrink-0 ${expanded ? "rotate-180" : ""}`} />
+        </button>
+        <div ref={slotRefs?.bar} className="flex shrink-0 items-center gap-1 empty:hidden" />
+      </div>
       {!connected ? (
         <p role="status" className="m-0 px-2 pb-2 text-sm text-muted sm:px-4">
           {t("reconnecting")}
@@ -70,27 +83,26 @@ export function RoomBar() {
           <ErrorMessage message={errorText(errorCode)} />
         </div>
       ) : null}
-      {expanded ? (
-        <div id={panelId} className="grid gap-4 px-2 pb-3 sm:px-4 lg:grid-cols-[2fr_1fr]">
-          <section aria-label={t("members")} className="flex flex-col gap-2">
-            <PlayerList room={room} myId={myId} onKick={kick} busy={busy} />
-            <SpectatorList room={room} myId={myId} onKick={kick} busy={busy} />
-          </section>
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <CopyInviteLink code={room.code} />
-              {isHost && room.game ? <ChangeGameButton onConfirm={() => run(send("room:change_game", {}))} /> : null}
-              <button type="button" className={secondaryButtonClass} onClick={leave}>
-                {t("leave_room")}
-              </button>
-            </div>
-            <RoomSettingsForm
-              settings={room.settings}
-              onChange={isHost ? (patch) => void run(send("room:settings", patch)) : undefined}
-            />
+      <div id={panelId} hidden={!expanded} className="grid gap-3 px-2 pb-3 sm:px-4 lg:grid-cols-[2fr_1fr]">
+        <section aria-label={t("members")} className="flex flex-col gap-2">
+          <PlayerList room={room} myId={myId} onKick={kick} busy={busy} />
+          <SpectatorList room={room} myId={myId} onKick={kick} busy={busy} />
+        </section>
+        <div className="flex flex-col gap-2">
+          <RoomSettingsForm
+            settings={room.settings}
+            onChange={isHost ? (patch) => void run(send("room:settings", patch)) : undefined}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <CopyInviteLink code={room.code} />
+            {isHost && room.game ? <ChangeGameButton onConfirm={() => run(send("room:change_game", {}))} /> : null}
+            <div ref={slotRefs?.panel} className="contents" />
+            <button type="button" className={secondaryButtonClass} onClick={leave}>
+              {t("leave_room")}
+            </button>
           </div>
         </div>
-      ) : null}
+      </div>
     </section>
   );
 }

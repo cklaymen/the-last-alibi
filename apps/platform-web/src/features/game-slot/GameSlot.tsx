@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { GameHostContext, GameToHostEvent, HostToGameEvent } from "@party-games/game-sdk";
+import type { GameHostContext, GameSlots, GameToHostEvent, HostToGameEvent } from "@party-games/game-sdk";
 import type { GameId } from "@party-games/platform-contracts";
 import { ErrorMessage, useLocale, useT } from "@party-games/ui";
 import { createSettingsStore } from "./hostSettings.js";
@@ -11,6 +11,8 @@ type Props = {
   token: string;
   me: GameHostContext["me"];
   basePath: string;
+  /** The room bar's containers for the game's controls (ADR-26); read at mount. */
+  slots: GameSlots;
   /** Handles a game → shell event (ADR-25); a returned event goes back to the game. */
   onEvent: (event: GameToHostEvent) => Promise<HostToGameEvent | null>;
 };
@@ -20,15 +22,15 @@ type Props = {
  * role means a new token); unmounts when the slot goes away. The locale follows the shell.
  * Events (ADR-25): `ctx.emit` → `onEvent`, its answer → `ctx.events`.
  */
-export function GameSlot({ game, token, me, basePath, onEvent }: Props) {
+export function GameSlot({ game, token, me, basePath, slots, onEvent }: Props) {
   const t = useT(gameSlotMessages);
   const locale = useLocale();
   const ref = useRef<HTMLDivElement>(null);
   const [settings] = useState(() => createSettingsStore({ locale }));
   const [failed, setFailed] = useState(false);
   const [listeners] = useState(() => new Set<(event: HostToGameEvent) => void>());
-  const ctxRef = useRef({ me, basePath, onEvent });
-  ctxRef.current = { me, basePath, onEvent };
+  const ctxRef = useRef({ me, basePath, slots, onEvent });
+  ctxRef.current = { me, basePath, slots, onEvent };
 
   useEffect(() => settings.set({ locale }), [settings, locale]);
 
@@ -44,12 +46,13 @@ export function GameSlot({ game, token, me, basePath, onEvent }: Props) {
     loadMount[game]().then(
       (mount) => {
         if (!active) return;
-        const { me: member, basePath: path } = ctxRef.current;
+        const { me: member, basePath: path, slots: gameSlots } = ctxRef.current;
         unmount = mount(el, {
           token,
           settings,
           me: member,
           basePath: path,
+          slots: gameSlots,
           emit: (event) =>
             void ctxRef.current.onEvent(event).then((reply) => reply && listeners.forEach((fn) => fn(reply))),
           events: {

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import type { GameSlots } from "@party-games/game-sdk";
 import { GameSlot } from "../features/game-slot/index.js";
 import { JoinRoomScreen, JoinScreen, NewGameScreen } from "../features/join/index.js";
 import { NicknameButton } from "../features/nickname/index.js";
@@ -32,10 +33,7 @@ export function Screens() {
   if (code && session?.roomCode === code) {
     return (
       <RoomProvider>
-        <Frame header={<AppHeader roomSlot={<NicknameButton />} />}>
-          <RoomBar />
-          <RoomContent />
-        </Frame>
+        <RoomScreen />
       </RoomProvider>
     );
   }
@@ -53,20 +51,47 @@ export function Screens() {
   );
 }
 
-/** Game picker without a game, else the game. */
-function RoomContent() {
+/**
+ * Room bar + content. Holds what the game reports and gets (ADR-26): `playing` (reset when the
+ * game changes) collapses the bar; the bar's slot containers go to the game.
+ */
+function RoomScreen() {
+  const { room } = useRoom();
+  const [playing, setPlaying] = useState(false);
+  const [shownGame, setShownGame] = useState(room.game);
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  if (shownGame !== room.game) {
+    setShownGame(room.game);
+    setPlaying(false);
+  }
+  return (
+    <Frame header={<AppHeader roomSlot={<NicknameButton />} />}>
+      <RoomBar playing={playing} slotRefs={{ bar: setBar, panel: setPanel }} />
+      <RoomContent slots={bar && panel ? { bar, panel } : null} onPlaying={setPlaying} />
+    </Frame>
+  );
+}
+
+/** Game picker without a game, else the game (once the bar's slots exist). */
+function RoomContent({ slots, onPlaying }: { slots: GameSlots | null; onPlaying: (playing: boolean) => void }) {
   const { room, myId, gameToken, send } = useRoom();
 
   if (!room.game) return <GamePicker />;
   const me = myMember(room, myId);
-  if (!gameToken || !me) return <Loading />;
+  if (!gameToken || !me || !slots) return <Loading />;
   return (
     <GameSlot
       game={room.game}
       token={gameToken.token}
       me={{ id: myId, nick: me.name, role: me.role }}
       basePath={roomPath(room.code)}
+      slots={slots}
       onEvent={async (event) => {
+        if (event.type === "game.status") {
+          onPlaying(event.playing);
+          return null;
+        }
         // role.requested (ADR-25): the room command; a refusal goes back to the game.
         const result = await send("room:set_role", { role: event.role });
         return result.ok ? null : { type: "role.refused", code: result.code };
