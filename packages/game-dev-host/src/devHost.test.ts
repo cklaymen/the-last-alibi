@@ -86,6 +86,30 @@ describe("startDevHost with a token", () => {
     theme.dispatchEvent(new Event("change"));
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
+
+  it("gives the game bar and panel slots in the page; game.status calls nothing", () => {
+    const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+    const claims = { sub: "p1", nick: "Ann", role: "player", sessionId: "ABCD", game: "alibi" };
+    setSearch(`?token=${encode({ alg: "HS256" })}.${encode(claims)}.sig`);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    let ctx: GameHostContext | undefined;
+    let gameEl: HTMLElement | undefined;
+    startDevHost({
+      mount: (el, c) => {
+        ctx = c;
+        gameEl = el;
+        return () => {};
+      },
+      apiUrl: "/api",
+      game: "alibi",
+    });
+    expect(document.body.contains(ctx!.slots.bar)).toBe(true);
+    expect(document.body.contains(ctx!.slots.panel)).toBe(true);
+    expect(ctx!.slots.bar.compareDocumentPosition(gameEl!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    ctx!.emit({ type: "game.status", playing: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("startDevHost role requests", () => {

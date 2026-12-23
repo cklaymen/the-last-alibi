@@ -16,7 +16,8 @@ import {
  * (`POST {apiUrl}/testing/sessions`) and lists one link per member; with `?token` it mounts the
  * game with a local `ctx` and offers a locale/theme switch. `role.requested` goes to the test API
  * (`POST {apiUrl}/testing/sessions/:id/role`): the game is remounted with the new token (no page
- * reload), a refusal comes back as `role.refused`.
+ * reload), a refusal comes back as `role.refused`. The game's slots (ADR-26) sit in the toolbar
+ * (`bar`) and below it (`panel`); `game.status` is ignored.
  */
 export interface DevHostOptions {
   mount: MountGame;
@@ -126,8 +127,11 @@ function mountWithToken(
     " ",
     select("theme", "Theme", ["light", "dark"], initialTheme, (v) => (document.documentElement.dataset.theme = v)),
   );
+  const slots = { bar: h("div", { className: "dev-host-bar" }), panel: h("div", { className: "dev-host-panel" }) };
+  slots.bar.style.display = "inline-flex";
+  toolbar.append(" ", slots.bar);
   const slot = h("div");
-  root.replaceChildren(toolbar, slot);
+  root.replaceChildren(toolbar, slots.panel, slot);
   let unmount: () => void = () => {};
 
   const start = (token: string) => {
@@ -157,13 +161,16 @@ function mountWithToken(
       me: { id: claims.sub, nick: claims.nick, role: claims.role },
       settings,
       basePath: `/games/${game}/${claims.sessionId}`,
-      emit: (event) => void requestRole(event.role),
+      emit: (event) => {
+        if (event.type === "role.requested") void requestRole(event.role);
+      },
       events: {
         subscribe(fn) {
           listeners.add(fn);
           return () => listeners.delete(fn);
         },
       },
+      slots,
     };
     unmount = mount(slot, ctx);
   };
