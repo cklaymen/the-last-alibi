@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NICKNAME_KEY } from "../features/nickname/index.js";
 import { saveSession } from "../features/session/index.js";
 import { testRoom } from "../test/renderWithRoom.js";
@@ -140,6 +141,14 @@ describe("App shell", () => {
     act(() => ctx.emit({ type: "game.status", playing: true }));
     act(() => handlers.get("room:state")!(room));
     expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("the logo is a link home, also in a room", async () => {
+    await enterRoom();
+    const logo = screen.getByRole("link", { name: "Party Games – home" });
+    await userEvent.click(logo);
+    expect(window.location.pathname).toBe("/");
+    expect(screen.getByRole("link", { name: "Party Games – home" })).toBeInTheDocument();
   });
 
   it("room:kicked → home with an alert", async () => {
