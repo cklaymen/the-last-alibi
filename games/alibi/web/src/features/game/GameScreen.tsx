@@ -87,7 +87,7 @@ type LayoutProps = {
 };
 
 /**
- * Board column | right column: Actions → Event log → hand + Notebook → Room settings.
+ * Board column | right column: Actions → Event log → hand + Notebook → Game settings.
  * Below `lg` the right column is `display: contents`, so the sticky action section is a
  * direct child of <main> and sticks to the top or bottom of the viewport.
  */

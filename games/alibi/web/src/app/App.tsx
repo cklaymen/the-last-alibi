@@ -6,7 +6,7 @@ import { HostContext } from "../shared/host/index.js";
 import { Screens } from "./screens.js";
 import { Loading } from "./Loading.js";
 
-type Props = { ctx: Pick<GameHostContext, "token" | "me" | "emit" | "events"> };
+type Props = { ctx: Pick<GameHostContext, "token" | "me" | "emit" | "events"> & Partial<Pick<GameHostContext, "slots">> };
 
 /** The game for one member: connects with the host's token and shows the screen of the current phase. */
 export function App({ ctx }: Props) {

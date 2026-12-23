@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { GameSlots } from "@party-games/game-sdk";
-import { GameSlot } from "../features/game-slot/index.js";
+import { GameSlot, type GameSlots } from "../features/game-slot/index.js";
 import { JoinRoomScreen, JoinScreen, NewGameScreen } from "../features/join/index.js";
 import { NicknameButton } from "../features/nickname/index.js";
 import { GamePicker, myMember, RoomBar, RoomProvider, useRoom } from "../features/room/index.js";

@@ -1,19 +1,15 @@
 import { GameScreen, ReplayScreen, useGame } from "../features/game/index.js";
 import { LobbyScreen } from "../features/lobby/index.js";
 import { ReplayProvider, useReplay } from "../features/replay/index.js";
-import { RulesButton } from "../features/rules-help/index.js";
-import { GameTitle } from "../shared/ui/GameTitle.js";
+import { HostSlots } from "./HostSlots.js";
 import { Loading } from "./Loading.js";
 
-/** Game bar (title + rules help) above the screen of the current phase. */
+/** The screen of the current phase; rules and "End game" go to the shell's room bar (ADR-26). */
 export function Screens({ token }: { token: string }) {
   const { room, myId } = useGame();
   return (
     <ReplayProvider phase={room.phase} sessionId={room.code} token={token} myId={myId}>
-      <div className="flex items-center justify-between gap-2 border-b border-line bg-surface px-2 py-1 sm:px-4">
-        <GameTitle className="min-w-0 truncate text-base sm:text-xl" />
-        <RulesButton />
-      </div>
+      <HostSlots />
       <PhaseScreen />
     </ReplayProvider>
   );

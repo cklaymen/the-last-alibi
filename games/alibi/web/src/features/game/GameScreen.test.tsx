@@ -54,14 +54,14 @@ describe("GameScreen", () => {
     expect(screen.queryByRole("button", { name: "Cards" })).toBeNull();
   });
 
-  it("\"Room settings\" is the last section, collapsed by default, house rules read-only when expanded", async () => {
+  it("\"Game settings\" is the last section, collapsed by default, house rules read-only when expanded", async () => {
     renderScreen();
     const summaries = [...document.querySelectorAll("summary")].map((el) => el.textContent);
-    expect(summaries.at(-1)).toBe("Room settings");
+    expect(summaries.at(-1)).toBe("Game settings");
     const details = document.querySelectorAll("details");
     const last = details[details.length - 1]!;
     expect(last.open).toBe(false);
-    await userEvent.click(screen.getByText("Room settings"));
+    await userEvent.click(screen.getByText("Game settings"));
     expect(last.open).toBe(true);
     expect(screen.getByRole("combobox", { name: "Turn time limit" })).toBeDisabled();
   });

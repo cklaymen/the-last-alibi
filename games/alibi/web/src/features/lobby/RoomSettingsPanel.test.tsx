@@ -7,7 +7,7 @@ import { RoomSettingsPanel } from "./RoomSettingsPanel.js";
 const lobby = { ...testRoom, phase: "LOBBY" as const };
 
 function panel() {
-  return screen.getByRole("region", { name: "Room settings" });
+  return screen.getByRole("region", { name: "Game settings" });
 }
 
 describe("RoomSettingsPanel", () => {

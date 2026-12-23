@@ -17,7 +17,7 @@ export const lobbyMessages = defineMessages({
     other_wins: "{name} wins!",
     last_standing: "Last detective standing.",
     solution: "The solution was:",
-    settings: "Room settings",
+    settings: "Game settings",
   },
   pl: {
     players: "Gracze",
@@ -35,6 +35,6 @@ export const lobbyMessages = defineMessages({
     other_wins: "{name} wygrywa!",
     last_standing: "Ostatni detektyw w grze.",
     solution: "Rozwiązanie:",
-    settings: "Ustawienia pokoju",
+    settings: "Ustawienia gry",
   },
 });

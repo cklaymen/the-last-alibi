@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { GameHostContext, HostSettings } from "@party-games/game-sdk";
 import { getLocale } from "@party-games/ui";
 import { testRoom } from "./test/renderWithGame.js";
@@ -9,21 +10,33 @@ type Handler = (...args: unknown[]) => void;
 const handlers = new Map<string, Handler>();
 const ioMock = vi.fn((..._args: unknown[]) => ({
   on: (event: string, h: Handler) => handlers.set(event, h),
+  timeout: () => ({
+    emit: (event: string, payload: unknown, ack: (err: unknown, result: unknown) => void) => {
+      emitted.push([event, payload]);
+      ack(null, { ok: true });
+    },
+  }),
   connect: vi.fn(),
   removeAllListeners: vi.fn(),
   close: vi.fn(),
 }));
 vi.mock("socket.io-client", () => ({ io: (...args: unknown[]) => ioMock(...args) }));
 
-function hostContext(locale: HostSettings["locale"] = "en") {
+const emitted: unknown[][] = [];
+
+function hostContext(locale: HostSettings["locale"] = "en", meId = "p1") {
   let settings: HostSettings = { locale };
   const listeners = new Set<(s: HostSettings) => void>();
   const ctx: GameHostContext = {
     token: "tok",
-    me: { id: "p1", nick: "Alice", role: "player" },
+    me: { id: meId, nick: "Alice", role: "player" },
     basePath: "/room/1234",
     emit: vi.fn(),
     events: { subscribe: () => () => {} },
+    slots: {
+      bar: document.body.appendChild(document.createElement("div")),
+      panel: document.body.appendChild(document.createElement("div")),
+    },
     settings: {
       get: () => settings,
       subscribe: (fn) => {
@@ -62,7 +75,49 @@ describe("mount", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Loading…");
     act(() => handlers.get("room:state")!({ ...testRoom, phase: "LOBBY" }));
     expect(screen.getByRole("button", { name: "Start game" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Rules" })).toBeInTheDocument();
+  });
+
+  it("puts Rules in the host's bar slot, without its own title bar (ADR-26)", () => {
+    const { ctx } = hostContext();
+    mountGame(ctx);
+    act(() => handlers.get("room:state")!({ ...testRoom, phase: "LOBBY" }));
+    expect(within(ctx.slots.bar).getByRole("button", { name: "Rules" })).toBeInTheDocument();
+    expect(screen.queryByText("The Last Alibi")).toBeNull();
+  });
+
+  it("reports game.status: not playing in the lobby, playing once started (also on mount mid-game)", () => {
+    const { ctx } = hostContext();
+    mountGame(ctx);
+    act(() => handlers.get("room:state")!({ ...testRoom, phase: "LOBBY" }));
+    expect(ctx.emit).toHaveBeenLastCalledWith({ type: "game.status", playing: false });
+    act(() => handlers.get("room:state")!({ ...testRoom, phase: "IN_PROGRESS" }));
+    expect(ctx.emit).toHaveBeenLastCalledWith({ type: "game.status", playing: true });
+    act(() => unmount!());
+    unmount = undefined;
+    const second = hostContext();
+    mountGame(second.ctx);
+    act(() => handlers.get("room:state")!({ ...testRoom, phase: "IN_PROGRESS" }));
+    expect(second.ctx.emit).toHaveBeenCalledWith({ type: "game.status", playing: true });
+  });
+
+  it("the host ends a running game from the panel slot after confirming; others see no button", async () => {
+    const { ctx } = hostContext();
+    mountGame(ctx);
+    act(() => handlers.get("room:state")!({ ...testRoom, phase: "LOBBY" }));
+    expect(within(ctx.slots.panel).queryByRole("button", { name: "End game" })).toBeNull();
+    act(() => handlers.get("room:state")!({ ...testRoom, phase: "IN_PROGRESS" }));
+    await userEvent.click(within(ctx.slots.panel).getByRole("button", { name: "End game" }));
+    const dialog = screen.getByRole("dialog", { name: "End the game?" });
+    expect(dialog).toHaveTextContent("The game ends for everyone and returns to the lobby.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "End game" }));
+    expect(emitted).toContainEqual(["room:end_game", {}]);
+
+    act(() => unmount!());
+    unmount = undefined;
+    const guest = hostContext("en", "p2");
+    mountGame(guest.ctx);
+    act(() => handlers.get("room:state")!({ ...testRoom, phase: "IN_PROGRESS" }));
+    expect(within(guest.ctx.slots.panel).queryByRole("button", { name: "End game" })).toBeNull();
   });
 
   it("follows the host locale and stops listening after unmount", () => {

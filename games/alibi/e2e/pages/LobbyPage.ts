@@ -23,7 +23,7 @@ export class LobbyPage {
   }
 
   settings() {
-    return this.page.getByRole("region", { name: "Room settings" });
+    return this.page.getByRole("region", { name: "Game settings" });
   }
 
   /** A room-settings control (select or checkbox) by its exact EN label. */

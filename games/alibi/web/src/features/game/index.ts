@@ -5,3 +5,4 @@ export { isSpectator } from "./selectors.js";
 export { GameProvider } from "./GameProvider.js";
 /** Owned by the game-screen agent: the in-progress game view. */
 export { GameScreen, ReplayScreen } from "./GameScreen.js";
+export { EndGameButton } from "./EndGameButton.js";
