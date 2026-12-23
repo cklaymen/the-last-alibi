@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { MemberRole } from "@party-games/game-sdk";
+import type { MemberRole } from "../../shared/host/index.js";
 import type {
   ClientToServerEvents,
   CommandResult,

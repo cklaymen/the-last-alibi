@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import type { GameHostContext, GameSlots, HostSession, HostToGameEvent } from "@party-games/game-sdk";
 
 export type { HostToGameEvent };
+export type { MemberRole } from "@party-games/game-sdk";
 
 /**
  * The shell ↔ game event channel of `ctx` (ADR-25), with `me` (the current `ctx.session` member)
