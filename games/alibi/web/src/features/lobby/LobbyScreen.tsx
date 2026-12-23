@@ -43,8 +43,7 @@ export function LobbyScreen() {
   useEffect(
     () =>
       host.events.subscribe((event) => {
-        if (event.type !== "role.refused") return;
-        setPending(null);
+        if (event.type === "role.refused") setPending(null);
         setErrorCode(event.code);
       }),
     [host],
@@ -61,7 +60,11 @@ export function LobbyScreen() {
   return (
     <ScreenLayout top>
       {room.lastResult ? <LastGame result={room.lastResult} myId={myId} /> : null}
-      <PlayerList room={room} myId={myId} />
+      <PlayerList
+        room={room}
+        myId={myId}
+        onKick={isHost ? (memberId) => host.emit({ type: "member.kick.requested", memberId }) : undefined}
+      />
       <CharacterPicker players={room.players} myId={myId} onChoose={choose} />
       {watching ? null : (
         <Button variant="secondary" onClick={() => host.emit({ type: "role.requested", role: "spectator" })}>

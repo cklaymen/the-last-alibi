@@ -91,6 +91,10 @@ function RoomContent({ slots, onPlaying }: { slots: GameSlots | null; onPlaying:
           onPlaying(event.playing);
           return null;
         }
+        if (event.type === "member.kick.requested") {
+          const result = await send("room:kick", { playerId: event.memberId });
+          return result.ok ? null : { type: "member.kick.refused", code: result.code };
+        }
         // role.requested (ADR-25): the room command; a refusal goes back to the game.
         const result = await send("room:set_role", { role: event.role });
         return result.ok ? null : { type: "role.refused", code: result.code };

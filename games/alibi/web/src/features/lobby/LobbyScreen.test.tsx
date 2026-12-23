@@ -135,6 +135,24 @@ describe("LobbyScreen", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it("the host removes another player from the list through the shell; a refusal is shown", async () => {
+    const listeners = new Set<(e: HostToGameEvent) => void>();
+    const emit = vi.fn();
+    const host = { emit, events: { subscribe: (fn: (e: HostToGameEvent) => void) => (listeners.add(fn), () => listeners.delete(fn)) } };
+    renderWithGame(<HostContext.Provider value={host}><LobbyScreen /></HostContext.Provider>, { room: lobby, game: null, me: null });
+    const players = screen.getByRole("region", { name: "Players" });
+    expect(within(players).queryByRole("button", { name: "Remove Alice" })).toBeNull();
+    await userEvent.click(within(players).getByRole("button", { name: "Remove Bob" }));
+    expect(emit).toHaveBeenCalledWith({ type: "member.kick.requested", memberId: "p2" });
+    act(() => listeners.forEach((fn) => fn({ type: "member.kick.refused", code: "GAME_ALREADY_STARTED" })));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The game has already started.");
+  });
+
+  it("a guest has no remove buttons", () => {
+    renderWithGame(<LobbyScreen />, { room: lobby, myId: "p2", game: null, me: null });
+    expect(within(screen.getByRole("region", { name: "Players" })).queryByRole("button", { name: /^Remove / })).toBeNull();
+  });
+
   it("shows a refused role request", async () => {
     const listeners = new Set<(e: HostToGameEvent) => void>();
     const host = { emit: vi.fn(), events: { subscribe: (fn: (e: HostToGameEvent) => void) => (listeners.add(fn), () => listeners.delete(fn)) } };

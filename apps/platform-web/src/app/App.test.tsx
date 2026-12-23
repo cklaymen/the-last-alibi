@@ -154,6 +154,22 @@ describe("App shell", () => {
     expect(screen.getByRole("link", { name: "Party Games – home" })).toBeInTheDocument();
   });
 
+  it("member.kick.requested from the game → room:kick; a refusal goes back as member.kick.refused", async () => {
+    await enterRoom();
+    act(() => handlers.get("room:state")!({ ...room, game: "alibi" }));
+    act(() => handlers.get("game:token")!({ game: "alibi", role: "player", token: "jwt-1" }));
+    await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
+    const ctx = mount.mock.calls[0]![1] as {
+      emit: (event: unknown) => void;
+      events: { subscribe: (fn: (event: unknown) => void) => () => void };
+    };
+    const seen: unknown[] = [];
+    ctx.events.subscribe((e) => seen.push(e));
+    ctx.emit({ type: "member.kick.requested", memberId: "p2" });
+    await waitFor(() => expect(seen).toEqual([{ type: "member.kick.refused", code: "GAME_FULL" }]));
+    expect(emitted).toContainEqual(["room:kick", { playerId: "p2" }]);
+  });
+
   it("room:kicked → home with an alert", async () => {
     await enterRoom();
     act(() => handlers.get("room:kicked")!());
