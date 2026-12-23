@@ -59,7 +59,7 @@ export function RoomBar({ playing = false, slotRefs }: Props) {
   const kick = isHost ? (playerId: string) => void run(send("room:kick", { playerId })) : undefined;
 
   return (
-    <section aria-label={t("room_bar")} className="flex flex-col border-b border-line bg-surface-2">
+    <section aria-label={t("room_bar")} className="relative z-30 flex flex-col border-b border-line bg-surface-2">
       {/* A click on empty line space toggles too; buttons (the counts, the game's slot) keep theirs. */}
       <div
         onClick={(e) => {
