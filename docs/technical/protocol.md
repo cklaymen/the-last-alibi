@@ -89,20 +89,22 @@ The platform signs one JWT per member and game (`signGameToken`, HS256 with `PLA
 
 ### B.3 Shell → game web
 
-The game web exposes `./mount` (Module Federation, ADR-23): `mount(el, ctx) → unmount`, where `ctx: GameHostContext` = `{ token, me: { id, nick, role }, settings: Observable<{ locale }>, basePath, emit, events, slots: { bar, panel } }` (`basePath` = `/room/<code>`; `slots` = containers in the shell's room bar the game fills, ADR-27). The theme comes from `data-theme` on `<html>`.
+The game web exposes `./mount` (Module Federation, ADR-23): `mount(el, ctx) → unmount`, where `ctx: GameHostContext` = `{ session: Observable<{ token, me: { id, nick, role } }>, settings: Observable<{ locale }>, basePath, emit, events, slots: { bar, panel } }` (a new role pushes a new `session`; the game reconnects, it is not remounted) (`basePath` = `/room/<code>`; `slots` = containers in the shell's room bar the game fills, ADR-27). The theme comes from `data-theme` on `<html>`.
 
 Events (ADR-25), discriminated unions in `game-sdk/host.ts`:
 
 | Direction | Event | Meaning |
 |---|---|---|
-| game → shell (`ctx.emit`) | `{ type: "role.requested", role }` | The member asks to become a player (Alibi: clicked a free character) or a spectator ("Give up my seat"). The shell sends `room:set_role`; on success the new `game:token` remounts the game. |
+| game → shell (`ctx.emit`) | `{ type: "role.requested", role }` | The member asks to become a player (Alibi: clicked a free character) or a spectator ("Give up my seat"). The shell sends `room:set_role`; on success the new `game:token` is pushed to `ctx.session` (no remount). |
+| game → shell (`ctx.emit`) | `{ type: "member.kick.requested", memberId }` | The host removes a member (Alibi: Remove in the setup player list). The shell sends `room:kick`. |
+| shell → game (`ctx.events`) | `{ type: "member.kick.refused", code }` | The kick was refused (e.g. `GAME_ALREADY_STARTED`); the game shows the code. |
 | game → shell (`ctx.emit`) | `{ type: "game.status", playing }` | Sent on mount and on every change (Alibi: `playing` = phase is not `LOBBY`). The shell collapses the room bar while playing and expands it otherwise (ADR-27). |
 | shell → game (`ctx.events`) | `{ type: "role.refused", code }` | The request was refused (`GAME_FULL`, `GAME_ALREADY_STARTED`, …); the game shows the code. |
 
 ### B.4 Test sessions (`ENABLE_TEST_API=1` only)
 
 `POST /testing/sessions { players, spectators }` → 201 `{ sessionId, tokens: [{ id, nick, role, token }] }` (schemas in `game-sdk/testing.ts`; used by the dev host and the game e2e). Alibi: `sessionId` = 6 digits, nicks "Player N" / "Spectator N", host = the first player.
-`POST /testing/sessions/:id/role { token, role }` → 200 `{ token }`: what the platform does on `role.requested` (adds / removes the token's member as a player, returns a token with the new role); 409 `{ code }` when the game refuses, 401 for a token of another session. The dev host uses it and remounts the game without reloading.
+`POST /testing/sessions/:id/role { token, role }` → 200 `{ token }`: what the platform does on `role.requested` (adds / removes the token's member as a player, returns a token with the new role); 409 `{ code }` when the game refuses, 401 for a token of another session. The dev host uses it and pushes the new token to `ctx.session` (no remount, no reload).
 
 ---
 

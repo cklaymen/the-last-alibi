@@ -104,9 +104,9 @@ Global HTTP prefix `/games/alibi/api`, socket path `/games/alibi/socket.io`.
 
 ### `games/alibi/web/src`
 
-- `mount.tsx` – the MF remote entry (`MountGame`): creates a React root with the game providers, sets the locale from `ctx.settings`, loads the game CSS. `main.tsx` – standalone entry: `startDevHost({ mount, apiUrl: "/games/alibi/api", game: "alibi" })`.
+- `mount.tsx` – the MF remote entry (`MountGame`): creates a React root with the game providers, sets the locale from `ctx.settings`; no CSS (the shell's single Tailwind build styles the game, ADR-28). `main.tsx` – standalone entry: `startDevHost({ mount, apiUrl: "/games/alibi/api", game: "alibi" })`.
 - `app/` – `App` (connects with `ctx.token`), `screens.tsx` (setup / game / end screen by phase; an open replay wins over `LOBBY` / `FINISHED`), `HostSlots.tsx` (portals Rules into `ctx.slots.bar` and the host's End game into `ctx.slots.panel`; emits `game.status`, ADR-27).
-- `features/` – `lobby` (game setup: players, characters – a spectator's pick is a role request kept in `pendingCharacter.ts` across the remount –, "Give up my seat", house rules, last game), `game` (provider, context, selectors, `GameScreen` / `GameLayout`, `ActionSection`, `SpectatorBanner`, `EndPanel`), `replay` (`ReplayProvider`, `ReplayControls`, `RevealedCards`, `replayView`), `board`, `players`, `turn` (`TurnPanel`, action registry `actions.ts`, `useCommand`), `suggestion`, `accusation`, `disprove`, `room-cards`, `timer`, `event-log`, `notebook` (UI section "Cards"), `cards` (`CardTile`, `CardSelectGrid`, `CardHint`, avatars, `cardArt.ts`), `room-settings` (`RoomSettingsView`), `rules-help`.
+- `features/` – `lobby` (game setup: players with the host's Remove, characters – a spectator's pick is a role request, chosen once the socket reconnected as a player –, "Give up my seat", house rules, last game), `game` (provider, context, selectors, `GameScreen` / `GameLayout`, `ActionSection`, `SpectatorBanner`, `EndPanel`), `replay` (`ReplayProvider`, `ReplayControls`, `RevealedCards`, `replayView`), `board`, `players`, `turn` (`TurnPanel`, action registry `actions.ts`, `useCommand`), `suggestion`, `accusation`, `disprove`, `room-cards`, `timer`, `event-log`, `notebook` (UI section "Cards"), `cards` (`CardTile`, `CardSelectGrid`, `CardHint`, avatars, `cardArt.ts`), `room-settings` (`RoomSettingsView`), `rules-help`.
 - `shared/` – `errors/`, `host/` (`HostContext`: `ctx.emit` / `ctx.events` / `ctx.me` / `ctx.slots`, ADR-25, ADR-27). Shared components (Button, ModalDialog, Collapsible, Tooltip, ToggleGroup, TextField, ErrorMessage, ScreenLayout), i18n helpers (`defineMessages`, `useT`, locale) and the `localStorage` helper come from `@party-games/ui`.
 
 ## 4. Runtime data flow
@@ -126,7 +126,7 @@ Production: nginx (`docker/nginx.conf`, `location ~ ^/games/[a-z0-9-]+$` → she
 
 1. `POST /api/rooms` or `POST /api/rooms/join` → `{ room, session: { playerId, token } }` (platform session token). The shell stores the session (sessionStorage + localStorage fallback).
 2. The room socket (`/socket.io`, `auth: { token }`) resolves the token to the room and member (`UNAUTHORIZED` otherwise); presence marks the member online. The server emits `room:state` and, with a selected game, `game:token` = the member's game JWT (claims `sub`, `nick`, `role`, `sessionId` = room code, `game`).
-3. The shell's `GameSlot` loads `alibi/mount` and calls `mount(el, ctx)` with that token; a new `game:token` (role change, game selected) remounts the game.
+3. The shell's `GameSlot` loads `alibi/mount` and calls `mount(el, ctx)` once per selected game; a new `game:token` (role change) is pushed to `ctx.session` and the game reconnects its socket without remounting.
 4. The game connects to its own socket (`/games/alibi/socket.io`, `auth: { token: <JWT> }`). The handshake verifies the JWT (signature, expiry, `game`, known session, and for role `player` that `sub` is a player of the session) and puts `{ sessionId, playerId, role }` into `socket.data`. The server emits the game's `room:state`, `game:state` and – to players only – `game:private`.
 
 The home screen additionally connects – without a token – to the read-only `/rooms` namespace of platform-api (ADR-19).
@@ -211,7 +211,7 @@ All state lives **in memory**, in each service separately: platform-api keeps ro
 | Errors | Codes, not texts. New alibi `GameErrorCode` → `games/alibi/contracts/src/errors.ts` → EN+PL in `games/alibi/web/src/shared/errors/i18n.ts`. New platform code → `packages/platform-contracts/src/errors.ts` → EN+PL in `apps/platform-web/src/shared/errors/i18n.ts`. |
 | Commands | New alibi socket command = `commands/<name>.handler.ts` + one appended entry in `commands/index.ts`; new room command = one entry in `rooms.commands.ts` + `ClientToServerEvents`. Ack with `CommandResult`; state pushed separately. |
 | i18n | Every UI string in `features/<x>/i18n.ts` with `en` and `pl`; `pl` typed by `en` (completeness enforced by TypeScript). |
-| Styles | Tailwind with CSS tokens only: shared tokens in `packages/ui/src/styles.css`, game-only tokens (board, pawns, attention) in `games/alibi/web/src/styles.css`; a new colour = a token defined for both light and dark themes; AA contrast. |
+| Styles | Tailwind with CSS tokens only: shared tokens in `packages/ui/src/styles.css`, game-only tokens (board, pawns, attention) in `games/alibi/web/src/game.css`; one Tailwind build in the shell for shell + games (ADR-28: `@source` + `@import` per game, turbo inputs), the standalone game page loads `games/alibi/web/src/styles.css`; a new colour = a token defined for both light and dark themes; AA contrast. |
 | Motion | Animations only under `prefers-reduced-motion: no-preference`. |
 | Accessibility | Interactive elements have a role and an accessible name; tests select by role/label in EN. |
 | Storage | `localStorage`/`sessionStorage` always in try/catch; app must work when it throws. |
