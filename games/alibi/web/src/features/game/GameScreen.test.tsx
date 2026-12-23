@@ -15,6 +15,7 @@ function renderScreen(overrides: Partial<GameContextValue> = {}, replay: ReplayC
     game: makeGame(),
     me: makeMe(),
     connected: true,
+    role: "player",
     send: vi.fn().mockResolvedValue({ ok: true }),
     ...overrides,
   };

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { GameHostContext, HostSettings } from "@party-games/game-sdk";
+import type { GameHostContext, HostSession, HostSettings } from "@party-games/game-sdk";
 import { getLocale } from "@party-games/ui";
 import { testRoom } from "./test/renderWithGame.js";
 import { mount } from "./mount.js";
@@ -27,9 +27,16 @@ const emitted: unknown[][] = [];
 function hostContext(locale: HostSettings["locale"] = "en", meId = "p1") {
   let settings: HostSettings = { locale };
   const listeners = new Set<(s: HostSettings) => void>();
+  let session: HostSession = { token: "tok", me: { id: meId, nick: "Alice", role: "player" } };
+  const sessionListeners = new Set<(s: HostSession) => void>();
   const ctx: GameHostContext = {
-    token: "tok",
-    me: { id: meId, nick: "Alice", role: "player" },
+    session: {
+      get: () => session,
+      subscribe: (fn) => {
+        sessionListeners.add(fn);
+        return () => sessionListeners.delete(fn);
+      },
+    },
     basePath: "/room/1234",
     emit: vi.fn(),
     events: { subscribe: () => () => {} },
@@ -49,7 +56,11 @@ function hostContext(locale: HostSettings["locale"] = "en", meId = "p1") {
     settings = { locale: next };
     listeners.forEach((fn) => fn(settings));
   };
-  return { ctx, setLocale, listeners };
+  const setSession = (next: HostSession) => {
+    session = next;
+    sessionListeners.forEach((fn) => fn(session));
+  };
+  return { ctx, setLocale, listeners, setSession };
 }
 
 describe("mount", () => {
@@ -118,6 +129,17 @@ describe("mount", () => {
     mountGame(guest.ctx);
     act(() => handlers.get("room:state")!({ ...testRoom, phase: "IN_PROGRESS" }));
     expect(within(guest.ctx.slots.panel).queryByRole("button", { name: "End game" })).toBeNull();
+  });
+
+  it("a new session (new role) reconnects with the new token without remounting the game", () => {
+    const { ctx, setSession } = hostContext();
+    mountGame(ctx);
+    act(() => handlers.get("room:state")!({ ...testRoom, phase: "LOBBY" }));
+    const startButton = screen.getByRole("button", { name: "Start game" });
+    act(() => setSession({ token: "tok-2", me: { id: "p1", nick: "Alice", role: "spectator" } }));
+    expect(ioMock).toHaveBeenLastCalledWith({ path: "/games/alibi/socket.io", auth: { token: "tok-2" } });
+    // Same DOM node: the tree was kept (the last room state is still shown while reconnecting).
+    expect(screen.getByRole("button", { name: "Start game" })).toBe(startButton);
   });
 
   it("follows the host locale and stops listening after unmount", () => {

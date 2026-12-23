@@ -10,16 +10,17 @@ import { isSpectator, useGame } from "../game/index.js";
 import { CharacterPicker } from "./CharacterPicker.js";
 import { lobbyMessages } from "./i18n.js";
 import { LastGame } from "./LastGame.js";
-import { pendingCharacter } from "./pendingCharacter.js";
 import { PlayerList } from "./PlayerList.js";
 import { RoomSettingsPanel } from "./RoomSettingsPanel.js";
 
 export function LobbyScreen() {
   const t = useT(lobbyMessages);
   const errorText = useErrorText();
-  const { room, myId, connected, send } = useGame();
+  const { room, myId, connected, role, send } = useGame();
   const host = useHost();
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  /** The character I clicked as a spectator, chosen once I am connected as a player (ADR-25). */
+  const [pending, setPending] = useState<CharacterId | null>(null);
 
   const isHost = room.hostId === myId;
   const watching = isSpectator(room, myId);
@@ -32,20 +33,18 @@ export function LobbyScreen() {
     if (!result.ok) setErrorCode(result.code);
   }
 
-  // Back as a player (new token, remounted): choose the character picked as a spectator.
-  // Not in the old spectator mount, which may already see me among the players.
-  const tokenRole = host.me?.role;
+  // Connected with a player token (the old spectator socket may already list me): choose.
   useEffect(() => {
-    if (watching || tokenRole === "spectator") return;
-    const characterId = pendingCharacter.take(myId);
-    if (characterId) void run(send("room:choose_character", { characterId }));
-  }, [watching, tokenRole, myId]); // once per role
+    if (!pending || watching || role !== "player") return;
+    setPending(null);
+    void run(send("room:choose_character", { characterId: pending }));
+  }, [pending, watching, role]);
 
   useEffect(
     () =>
       host.events.subscribe((event) => {
         if (event.type !== "role.refused") return;
-        pendingCharacter.clear();
+        setPending(null);
         setErrorCode(event.code);
       }),
     [host],
@@ -55,7 +54,7 @@ export function LobbyScreen() {
   function choose(characterId: CharacterId) {
     if (!watching) return void run(send("room:choose_character", { characterId }));
     setErrorCode(null);
-    pendingCharacter.set(myId, characterId);
+    setPending(characterId);
     host.emit({ type: "role.requested", role: "player" });
   }
 

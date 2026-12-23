@@ -108,26 +108,31 @@ describe("LobbyScreen", () => {
     expect(screen.queryByRole("region", { name: "Last game" })).toBeNull();
   });
 
-  it("a spectator picking a free character asks the host to become a player; it is chosen after the remount", async () => {
+  it("a spectator picking a free character asks to become a player; it is chosen once connected as a player", async () => {
     const emit = vi.fn();
     const send = vi.fn(async () => ({ ok: true as const }));
-    const { unmount } = renderWithHost(<LobbyScreen />, emit, { room: lobby, myId: "s1", game: null, me: null, send }, "spectator");
+    const { rerenderWith } = renderWithHost(
+      <LobbyScreen />,
+      emit,
+      { room: lobby, myId: "s1", game: null, me: null, send, role: "spectator" },
+      "spectator",
+    );
     expect(screen.queryByRole("button", { name: "Give up my seat" })).toBeNull();
     const picker = screen.getByRole("region", { name: "Select character" });
     expect(within(picker).getByRole("button", { name: "Ms. Red" })).toBeDisabled();
     await userEvent.click(within(picker).getByRole("button", { name: "Mr. Green" }));
     expect(emit).toHaveBeenCalledWith({ type: "role.requested", role: "player" });
     expect(send).not.toHaveBeenCalled();
-    unmount();
 
-    // The old spectator mount already sees me as a player: it must not choose.
+    // The old (spectator) socket already sees me as a player: it must not choose.
     const room = { ...lobby, players: [...lobby.players, { id: "s1", name: "Zed", presence: "online" as const }] };
-    renderWithHost(<LobbyScreen />, emit, { room, myId: "s1", game: null, me: null, send }, "spectator").unmount();
+    rerenderWith({ room, role: "spectator" });
     expect(send).not.toHaveBeenCalled();
 
-    // Remounted with a player token.
-    renderWithHost(<LobbyScreen />, emit, { room, myId: "s1", game: null, me: null, send });
+    // Reconnected with the player token: the game stays mounted and chooses.
+    rerenderWith({ room, role: "player" });
     expect(send).toHaveBeenCalledWith("room:choose_character", { characterId: "green" });
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("shows a refused role request", async () => {

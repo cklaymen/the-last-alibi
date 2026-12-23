@@ -19,7 +19,7 @@ export interface EventStream<T> {
 /**
  * Game → shell events (ADR-25), fire-and-forget through `ctx.emit`.
  * `role.requested`: the member asks to become a player (e.g. picked a character) or a spectator.
- * On success the shell remounts the game with a new token (with the new role).
+ * On success the shell pushes a new `session` (token with the new role); the game is not remounted.
  * `game.status` (ADR-27): whether play is running (not the setup/lobby); sent on mount and on every
  * change. The shell collapses the room bar while playing. The phase itself stays the game's.
  */
@@ -44,10 +44,18 @@ export interface GameSlots {
  */
 export type HostToGameEvent = { type: "role.refused"; code: string };
 
-export interface GameHostContext {
-  /** JWT for the game API. */
+/** Who the member is in the game and the JWT for the game API; a new role brings a new token. */
+export interface HostSession {
   token: string;
   me: { id: string; nick: string; role: MemberRole };
+}
+
+export interface GameHostContext {
+  /**
+   * The member's session; changes (e.g. a new role after `role.requested`) are pushed here and
+   * the game keeps running – it only reconnects with the new token (no remount).
+   */
+  session: Observable<HostSession>;
   settings: Observable<HostSettings>;
   /** The room's address in the shell, e.g. "/room/<code>". */
   basePath: string;

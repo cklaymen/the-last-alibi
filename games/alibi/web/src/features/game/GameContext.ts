@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { MemberRole } from "@party-games/game-sdk";
 import type {
   ClientToServerEvents,
   CommandResult,
@@ -20,12 +21,16 @@ export interface GameContextValue {
   me: PrivateGameState | null;
   /** True while the socket is connected. */
   connected: boolean;
+  /** The role of the token the current socket connected with (null until it connects). */
+  role: MemberRole | null;
   /** Emits a command and resolves with the server ack. */
   send: <E extends keyof ClientToServerEvents>(
     event: E,
     payload: PayloadOf<E>,
   ) => Promise<CommandResult>;
 }
+
+export type { MemberRole };
 
 export const GameContext = createContext<GameContextValue | null>(null);
 

@@ -5,7 +5,7 @@ import { setLocale } from "@party-games/ui";
 import { App } from "./app/App.js";
 
 /**
- * Module Federation entry (`alibi/mount`, ADR-22/23): renders the game for `ctx.me` into `el`.
+ * Module Federation entry (`alibi/mount`, ADR-22/23): renders the game for the `ctx.session` member into `el`.
  * The locale follows `ctx.settings`; the theme comes from `data-theme` set by the host.
  * No CSS here: inside the shell the shell's single Tailwind build styles the game (ADR-28);
  * the standalone entry (`main.tsx`) loads `styles.css`.

@@ -91,6 +91,7 @@ export function renderWithGame(
     game: testGame,
     me: testMe,
     connected: true,
+    role: "player",
     send: vi.fn(async () => ({ ok: true as const })),
     ...overrides,
   };

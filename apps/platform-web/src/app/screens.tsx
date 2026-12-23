@@ -83,7 +83,7 @@ function RoomContent({ slots, onPlaying }: { slots: GameSlots | null; onPlaying:
     <GameSlot
       game={room.game}
       token={gameToken.token}
-      me={{ id: myId, nick: me.name, role: me.role }}
+      me={{ id: myId, nick: me.name, role: gameToken.role }}
       basePath={roomPath(room.code)}
       slots={slots}
       onEvent={async (event) => {

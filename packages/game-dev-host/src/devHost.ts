@@ -4,6 +4,7 @@ import {
   gameTokenClaimsSchema,
   setTestRoleResponseSchema,
   type GameHostContext,
+  type HostSession,
   type HostSettings,
   type HostToGameEvent,
   type MemberRole,
@@ -15,8 +16,8 @@ import {
  * Standalone page for a game (ADR-24), plain DOM. Without `?token` it creates a test session
  * (`POST {apiUrl}/testing/sessions`) and lists one link per member; with `?token` it mounts the
  * game with a local `ctx` and offers a locale/theme switch. `role.requested` goes to the test API
- * (`POST {apiUrl}/testing/sessions/:id/role`): the game is remounted with the new token (no page
- * reload), a refusal comes back as `role.refused`. The game's slots (ADR-27) sit in the toolbar
+ * (`POST {apiUrl}/testing/sessions/:id/role`): the new token goes to `ctx.session` (no remount,
+ * no page reload), a refusal comes back as `role.refused`. The game's slots (ADR-27) sit in the toolbar
  * (`bar`) and below it (`panel`); `game.status` is ignored.
  */
 export interface DevHostOptions {
@@ -132,47 +133,46 @@ function mountWithToken(
   toolbar.append(" ", slots.bar);
   const slot = h("div");
   root.replaceChildren(toolbar, slots.panel, slot);
-  let unmount: () => void = () => {};
-
-  const start = (token: string) => {
+  const sessionOf = (token: string): HostSession => {
     const claims = gameTokenClaimsSchema.parse(decodeJwt(token));
-    const requestRole = async (role: MemberRole) => {
-      try {
-        const res = await fetch(`${apiUrl}/testing/sessions/${encodeURIComponent(claims.sessionId)}/role`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token, role }),
-        });
-        const body: unknown = await res.json().catch(() => null);
-        if (!res.ok) {
-          const code = (body as { code?: unknown } | null)?.code;
-          return publish({ type: "role.refused", code: typeof code === "string" ? code : "INTERNAL" });
-        }
-        const next = setTestRoleResponseSchema.parse(body).token;
-        window.history.replaceState(null, "", `?token=${encodeURIComponent(next)}`);
-        unmount();
-        start(next);
-      } catch {
-        publish({ type: "role.refused", code: "INTERNAL" });
-      }
-    };
-    const ctx: GameHostContext = {
-      token,
-      me: { id: claims.sub, nick: claims.nick, role: claims.role },
-      settings,
-      basePath: `/games/${game}/${claims.sessionId}`,
-      emit: (event) => {
-        if (event.type === "role.requested") void requestRole(event.role);
-      },
-      events: {
-        subscribe(fn) {
-          listeners.add(fn);
-          return () => listeners.delete(fn);
-        },
-      },
-      slots,
-    };
-    unmount = mount(slot, ctx);
+    return { token, me: { id: claims.sub, nick: claims.nick, role: claims.role } };
   };
-  start(firstToken);
+  const sessionId = gameTokenClaimsSchema.parse(decodeJwt(firstToken)).sessionId;
+  const session = createObservable<HostSession>(sessionOf(firstToken));
+
+  const requestRole = async (role: MemberRole) => {
+    try {
+      const res = await fetch(`${apiUrl}/testing/sessions/${encodeURIComponent(sessionId)}/role`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: session.get().token, role }),
+      });
+      const body: unknown = await res.json().catch(() => null);
+      if (!res.ok) {
+        const code = (body as { code?: unknown } | null)?.code;
+        return publish({ type: "role.refused", code: typeof code === "string" ? code : "INTERNAL" });
+      }
+      const next = setTestRoleResponseSchema.parse(body).token;
+      window.history.replaceState(null, "", `?token=${encodeURIComponent(next)}`);
+      session.set(sessionOf(next));
+    } catch {
+      publish({ type: "role.refused", code: "INTERNAL" });
+    }
+  };
+  const ctx: GameHostContext = {
+    session,
+    settings,
+    basePath: `/games/${game}/${sessionId}`,
+    emit: (event) => {
+      if (event.type === "role.requested") void requestRole(event.role);
+    },
+    events: {
+      subscribe(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+    },
+    slots,
+  };
+  mount(slot, ctx);
 }

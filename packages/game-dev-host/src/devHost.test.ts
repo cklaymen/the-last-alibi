@@ -71,7 +71,8 @@ describe("startDevHost with a token", () => {
     startDevHost({ mount, apiUrl: "/api", game: "alibi" });
 
     expect(mount).toHaveBeenCalledOnce();
-    expect(ctx).toMatchObject({ token, me: { id: "p1", nick: "Ann", role: "player" }, basePath: "/games/alibi/ABCD" });
+    expect(ctx).toMatchObject({ basePath: "/games/alibi/ABCD" });
+    expect(ctx!.session.get()).toEqual({ token, me: { id: "p1", nick: "Ann", role: "player" } });
     const seen: HostSettings[] = [];
     ctx!.settings.subscribe((s) => seen.push(s));
 
@@ -117,7 +118,7 @@ describe("startDevHost role requests", () => {
   const tokenFor = (role: string) =>
     `${encode({ alg: "HS256" })}.${encode({ sub: "s1", nick: "Zed", role, sessionId: "ABCD", game: "alibi" })}.sig`;
 
-  it("role.requested → test API → remounts with the new token", async () => {
+  it("role.requested → test API → the new token goes to ctx.session (no remount)", async () => {
     const first = tokenFor("spectator");
     const next = tokenFor("player");
     setSearch(`?token=${first}`);
@@ -131,14 +132,15 @@ describe("startDevHost role requests", () => {
     });
     startDevHost({ mount, apiUrl: "/api", game: "alibi" });
     ctxs[0]!.emit({ type: "role.requested", role: "player" });
-    await vi.waitFor(() => expect(mount).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(ctxs[0]!.session.get().token).toBe(next));
     expect(fetchMock).toHaveBeenCalledWith("/api/testing/sessions/ABCD/role", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: first, role: "player" }),
     });
-    expect(unmount).toHaveBeenCalledOnce();
-    expect(ctxs[1]!.me.role).toBe("player");
+    expect(mount).toHaveBeenCalledOnce();
+    expect(unmount).not.toHaveBeenCalled();
+    expect(ctxs[0]!.session.get().me.role).toBe("player");
     expect(window.location.search).toBe(`?token=${next}`);
   });
 

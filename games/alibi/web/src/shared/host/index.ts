@@ -1,15 +1,15 @@
 import { createContext, useContext } from "react";
-import type { GameHostContext, HostToGameEvent } from "@party-games/game-sdk";
+import type { GameHostContext, GameSlots, HostSession, HostToGameEvent } from "@party-games/game-sdk";
 
 export type { HostToGameEvent };
 
 /**
- * The shell ↔ game event channel of `ctx` (ADR-25), with `me` (the role this mount was given)
+ * The shell ↔ game event channel of `ctx` (ADR-25), with `me` (the current `ctx.session` member)
  * and the room bar slots (ADR-27; missing in unit tests).
  */
 export type HostChannel = Pick<GameHostContext, "emit" | "events"> & {
-  me?: GameHostContext["me"];
-  slots?: GameHostContext["slots"];
+  me?: HostSession["me"];
+  slots?: GameSlots | undefined;
 };
 
 /** Without a host (unit tests): events go nowhere. */

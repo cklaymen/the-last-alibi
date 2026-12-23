@@ -84,27 +84,30 @@ describe("App shell", () => {
     expect(window.location.pathname).toBe("/room/1234");
     act(() => handlers.get("game:token")!({ game: "alibi", role: "player", token: "jwt-1" }));
     await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
-    const ctx = mount.mock.calls[0]![1] as { token: string; me: unknown; basePath: string; settings: { get: () => unknown } };
-    expect(ctx.token).toBe("jwt-1");
-    expect(ctx.me).toEqual({ id: "p1", nick: "Alice", role: "player" });
+    const ctx = mount.mock.calls[0]![1] as {
+      session: { get: () => { token: string; me: unknown } };
+      basePath: string;
+      settings: { get: () => unknown };
+    };
+    expect(ctx.session.get()).toEqual({ token: "jwt-1", me: { id: "p1", nick: "Alice", role: "player" } });
     expect(ctx.basePath).toBe("/room/1234");
     expect(ctx.settings.get()).toEqual({ locale: "en" });
 
-    // A reconnect brings a fresh token with the same role: the game stays mounted.
+    // A reconnect brings a fresh token with the same role: nothing changes for the game.
     act(() => handlers.get("game:token")!({ game: "alibi", role: "player", token: "jwt-1b" }));
     await new Promise((r) => setTimeout(r, 20));
     expect(mount).toHaveBeenCalledTimes(1);
 
-    // A new role (a new token) remounts the game.
+    // A new role (a new token) goes to ctx.session; the game is not remounted.
     act(() => handlers.get("game:token")!({ game: "alibi", role: "spectator", token: "jwt-2" }));
-    await waitFor(() => expect(mount).toHaveBeenCalledTimes(2));
-    expect((mount.mock.calls[1]![1] as { token: string }).token).toBe("jwt-2");
-    await waitFor(() => expect(mount.mock.results[0]!.value).toHaveBeenCalled());
+    await waitFor(() => expect(ctx.session.get().token).toBe("jwt-2"));
+    expect(ctx.session.get().me).toEqual({ id: "p1", nick: "Alice", role: "spectator" });
+    expect(mount).toHaveBeenCalledTimes(1);
 
     // "Change game": back to the picker, the game is unmounted.
     act(() => handlers.get("room:state")!(room));
     expect(window.location.pathname).toBe("/room/1234");
-    await waitFor(() => expect(mount.mock.results[1]!.value).toHaveBeenCalled());
+    await waitFor(() => expect(mount.mock.results[0]!.value).toHaveBeenCalled());
   });
 
   it("role.requested from the game → room:set_role; a refusal goes back as role.refused (ADR-25)", async () => {

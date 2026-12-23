@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import type { GameHostContext, GameSlots, GameToHostEvent, HostToGameEvent } from "@party-games/game-sdk";
+import type { GameSlots, HostSession, GameToHostEvent, HostToGameEvent } from "@party-games/game-sdk";
 import type { GameId } from "@party-games/platform-contracts";
 import { ErrorMessage, useLocale, useT } from "@party-games/ui";
-import { createSettingsStore } from "./hostSettings.js";
+import { createStore } from "./store.js";
 import { gameSlotMessages } from "./i18n.js";
 import { loadMount } from "./remotes.js";
 
 type Props = {
   game: GameId;
   token: string;
-  me: GameHostContext["me"];
+  me: HostSession["me"];
   basePath: string;
   /** The room bar's containers for the game's controls (ADR-27); read at mount. */
   slots: GameSlots;
@@ -18,21 +18,28 @@ type Props = {
 };
 
 /**
- * Mounts the game's remote `mount` with `ctx`. Remounts when the token changes (a new
- * role means a new token); unmounts when the slot goes away. The locale follows the shell.
+ * Mounts the game's remote `mount` with `ctx` once per game; a new token or role goes to
+ * `ctx.session` (no remount). Unmounts when the slot goes away. The locale follows the shell.
  * Events (ADR-25): `ctx.emit` → `onEvent`, its answer → `ctx.events`.
  */
 export function GameSlot({ game, token, me, basePath, slots, onEvent }: Props) {
   const t = useT(gameSlotMessages);
   const locale = useLocale();
   const ref = useRef<HTMLDivElement>(null);
-  const [settings] = useState(() => createSettingsStore({ locale }));
+  const [settings] = useState(() => createStore({ locale }, (a, b) => a.locale === b.locale));
+  const [session] = useState(() =>
+    createStore(
+      { token, me },
+      (a, b) => a.token === b.token && a.me.id === b.me.id && a.me.nick === b.me.nick && a.me.role === b.me.role,
+    ),
+  );
   const [failed, setFailed] = useState(false);
   const [listeners] = useState(() => new Set<(event: HostToGameEvent) => void>());
-  const ctxRef = useRef({ me, basePath, slots, onEvent });
-  ctxRef.current = { me, basePath, slots, onEvent };
+  const ctxRef = useRef({ basePath, slots, onEvent });
+  ctxRef.current = { basePath, slots, onEvent };
 
   useEffect(() => settings.set({ locale }), [settings, locale]);
+  useEffect(() => session.set({ token, me }), [session, token, me]);
 
   useEffect(() => {
     const container = ref.current;
@@ -46,11 +53,10 @@ export function GameSlot({ game, token, me, basePath, slots, onEvent }: Props) {
     loadMount[game]().then(
       (mount) => {
         if (!active) return;
-        const { me: member, basePath: path, slots: gameSlots } = ctxRef.current;
+        const { basePath: path, slots: gameSlots } = ctxRef.current;
         unmount = mount(el, {
-          token,
+          session,
           settings,
-          me: member,
           basePath: path,
           slots: gameSlots,
           emit: (event) =>
@@ -75,7 +81,7 @@ export function GameSlot({ game, token, me, basePath, slots, onEvent }: Props) {
         el.remove();
       });
     };
-  }, [game, token, settings, listeners]);
+  }, [game, session, settings, listeners]);
 
   return (
     <>
