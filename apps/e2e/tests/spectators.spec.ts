@@ -5,14 +5,16 @@ test("someone joining through the link is a spectator and becomes a player by pi
   const ada = t.players[0]!;
   const zed = await newPage();
   await zed.join.joinByLink("Zed", t.code);
+  await ada.room.showSpectators();
   await expect(ada.room.members()).toContainText("Spectators (1)");
   await expect(zed.game.character("Ms. Red")).toBeDisabled();
   await expect(zed.page.getByRole("button", { name: "Give up my seat" })).toHaveCount(0);
 
   await zed.game.chooseCharacter("Col. Yellow");
   await expect(ada.game.players().getByText("Zed")).toBeVisible();
+  await expect(ada.room.members()).toContainText("No spectators");
+  await ada.room.showPlayers();
   await expect(ada.room.members()).toContainText("Players (2/6)");
-  await expect(ada.room.members()).not.toContainText("Spectators");
 });
 
 test("a player gives up the seat during setup and can pick again", async ({ table }) => {
@@ -21,6 +23,7 @@ test("a player gives up the seat during setup and can pick again", async ({ tabl
   await bob!.page.getByRole("button", { name: "Give up my seat" }).click();
   await expect(bob!.game.character("Col. Yellow")).toHaveAttribute("aria-pressed", "false");
   await expect(ada!.game.players().getByText("Bob")).toHaveCount(0);
+  await ada!.room.showSpectators();
   await expect(ada!.room.members()).toContainText("Spectators (1)");
 
   await bob!.game.chooseCharacter("Mrs. White");
@@ -37,7 +40,8 @@ test("a spectator watches a running game and the host can remove them", async ({
   await expect(zed.game.spectatorBanner()).toBeVisible();
   await expect(zed.game.notebook()).toHaveCount(0);
 
+  await t.players[0]!.room.showSpectators();
   await t.players[0]!.room.members().getByRole("button", { name: "Remove Zed" }).click();
   await expect(zed.page.getByRole("alert")).toContainText("The host removed you from the room.");
-  await expect(t.players[0]!.room.members()).not.toContainText("Spectators");
+  await expect(t.players[0]!.room.members()).toContainText("No spectators");
 });

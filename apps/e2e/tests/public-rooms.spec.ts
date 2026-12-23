@@ -13,6 +13,7 @@ test("a public room appears on another browser's home screen and can be joined",
   await expect(entry).toContainText("1/6 players");
   await entry.getByRole("button", { name: "Join Ada's room" }).click();
   await expect(zed.game.character("Col. Yellow")).toBeVisible();
+  await t.players[0]!.room.showSpectators();
   await expect(t.players[0]!.room.member("Zed")).toBeVisible();
 });
 

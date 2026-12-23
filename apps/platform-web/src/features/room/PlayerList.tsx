@@ -33,7 +33,7 @@ export function MemberGroup({ title, members, room, myId, onKick, busy = false }
   return (
     <div>
       <h3 className="m-0 text-sm font-bold text-muted">{title}</h3>
-      <ul className="m-0 grid list-none grid-cols-1 gap-x-4 p-0 min-[400px]:grid-cols-2">
+      <ul className="m-0 flex list-none flex-col p-0">
         {members.map((member) => (
           <PlayerRow
             key={member.id}

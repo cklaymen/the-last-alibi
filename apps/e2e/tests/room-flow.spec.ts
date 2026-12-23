@@ -29,7 +29,7 @@ test("create room → everyone joins as a spectator and picks a character → st
   const zed = await newPage();
   await zed.join.joinByLink("Zed", code);
   await expect(zed.game.spectatorBanner()).toBeVisible();
-  await ada.room.expand();
+  await ada.room.showSpectators();
   await expect(ada.room.members().getByText("Spectators (1)")).toBeVisible();
 });
 

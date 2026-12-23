@@ -1,10 +1,13 @@
 import { JoinPage } from "../pages/JoinPage.js";
 import { expect, test } from "../fixtures/players.js";
 
-test("the room bar lists members and the host; only the host sees remove buttons", async ({ table }) => {
+test("the player count lists members and the host; only the host sees remove buttons", async ({ table }) => {
   const t = await table(2);
   const [ada, bob] = t.players;
   await expect(ada!.room.toggle()).toHaveAccessibleName(`#${t.code} The Last Alibi Players: 2`);
+  await expect(ada!.room.bar()).toContainText("Private");
+  await ada!.room.showPlayers();
+  await bob!.room.showPlayers();
   await expect(ada!.room.members()).toContainText("Players (2/6)");
   await expect(ada!.room.bar().getByRole("radio")).toHaveCount(0);
   await expect(ada!.room.member("Ada")).toContainText("host");
@@ -31,13 +34,13 @@ test("the room bar stays expanded in the game's lobby and collapses once play st
   await t.start();
   for (const p of [ada!, bob!]) {
     await expect(p.room.toggle()).toHaveAttribute("aria-expanded", "false");
-    await expect(p.room.members()).toHaveCount(0);
+    await expect(p.room.bar().getByRole("button", { name: "Copy invite link" })).toBeHidden();
   }
   await bob!.page.reload();
   await bob!.game.expectInGame();
   await expect(bob!.room.toggle()).toHaveAttribute("aria-expanded", "false");
   await bob!.room.expand();
-  await expect(bob!.room.member("Bob")).toContainText("(you)");
+  await expect(bob!.room.bar().getByRole("button", { name: "Copy invite link" })).toBeVisible();
 });
 
 test("the host ends a running game from the room bar: everyone is back in the lobby with the bar expanded", async ({ table }) => {

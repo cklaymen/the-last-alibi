@@ -35,6 +35,7 @@ test("leaving the room goes home and the browser remembers the last nickname", a
   await bob!.room.leave();
   await expect(bob!.page).toHaveURL(/\/$/);
   await expect(bob!.page.getByLabel("Your nickname")).toHaveValue("Bob");
+  await ada!.room.showPlayers();
   await expect(ada!.room.member("Bob")).toHaveCount(0);
   await expect(ada!.game.players().getByText("Bob")).toHaveCount(0);
 });
@@ -50,6 +51,7 @@ test("a member renames themselves (not to a taken name) and the game shows the n
   await dialog.getByLabel("Nickname").fill("Bobby");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);
+  await ada!.room.showPlayers();
   await expect(ada!.room.member("Bobby")).toBeVisible();
   await expect(ada!.game.players().getByText("Bobby")).toBeVisible();
   await expect(bob!.page.getByRole("button", { name: "Change nickname" })).toContainText("Bobby");
@@ -58,6 +60,7 @@ test("a member renames themselves (not to a taken name) and the game shows the n
 test("the host removes a player during setup; during play the game refuses", async ({ table }) => {
   const t = await table(3);
   const [ada, bob, cyd] = t.players;
+  await ada!.room.showPlayers();
   await ada!.room.members().getByRole("button", { name: "Remove Cyd" }).click();
   await expect(cyd!.page.getByRole("alert")).toContainText("The host removed you from the room.");
   await expect(cyd!.page).toHaveURL(/\/$/);
@@ -67,6 +70,7 @@ test("the host removes a player during setup; during play the game refuses", asy
   await bob!.game.chooseCharacter("Col. Yellow");
   await ada!.game.startButton().click();
   await ada!.game.expectInGame();
+  await ada!.room.showPlayers();
   await ada!.room.members().getByRole("button", { name: "Remove Bob" }).click();
   await expect(ada!.room.bar().getByRole("alert")).toContainText("The game has already started.");
   await expect(ada!.room.member("Bob")).toBeVisible();

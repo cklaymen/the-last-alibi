@@ -6,6 +6,7 @@ import { expect, test } from "../fixtures/players.js";
 test("a player who closes the tab during setup is shown offline and then leaves the room and the game", async ({ table }) => {
   const t = await table(2);
   const [ada, bob] = t.players;
+  await ada!.room.showPlayers();
   await bob!.context.close();
   await expect(ada!.room.member("Bob")).toContainText("offline");
   await expect(ada!.room.member("Bob")).toHaveCount(0, { timeout: 15_000 });
@@ -21,6 +22,7 @@ test("during a game an away player's turn is skipped and they can come back", as
 
   const url = bob!.page.url();
   await bob!.page.close();
+  await ada!.room.showPlayers();
   await expect(ada!.room.member("Bob")).toContainText(/offline|away/);
 
   await ada!.game.action("End turn").click();
@@ -31,5 +33,6 @@ test("during a game an away player's turn is skipped and they can come back", as
   const back = await bob!.context.newPage();
   await back.goto(url);
   await expect(back.getByRole("region", { name: "Cards" }).locator("tr[data-in-hand]").getByText("Dagger")).toBeVisible({ timeout: 15_000 });
+  await ada!.room.showPlayers();
   await expect(ada!.room.member("Bob")).not.toContainText(/offline|away/);
 });

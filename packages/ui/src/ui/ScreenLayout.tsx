@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { contentColumnClass } from "./ContentColumn.js";
 
 type Props = {
   header?: ReactNode;
@@ -15,7 +16,7 @@ type Props = {
 export function ScreenLayout({ header, footer, top = false, children }: Props) {
   return (
     <main
-      className={`mx-auto flex w-full max-w-103.5 flex-1 flex-col px-4.25 pb-[max(17px,env(safe-area-inset-bottom))] ${
+      className={`${contentColumnClass} flex flex-1 flex-col px-4.25 pb-[max(17px,env(safe-area-inset-bottom))] ${
         top ? "pt-4" : "pt-[max(16px,calc(40dvh-192px))]"
       }`}
     >

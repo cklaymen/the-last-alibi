@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-/** The shell's room bar (always visible in a room) and the game picker. Members and settings need `expand()`. */
+/** The shell's room bar (always visible in a room) and the game picker. Settings need `expand()`, members a popover. */
 export class RoomPage {
   constructor(readonly page: Page) {}
 
@@ -21,11 +21,28 @@ export class RoomPage {
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
   }
 
-  members() {
-    return this.bar().getByRole("region", { name: "Members" });
+  /** Pins the player list popover open (the player count on the bar line). */
+  async showPlayers(): Promise<void> {
+    await this.showPopover(/^Players: \d+$/);
   }
 
-  /** A member row (players and spectators) by nickname. */
+  /** Pins the spectator list popover open (the spectator count on the bar line). */
+  async showSpectators(): Promise<void> {
+    await this.showPopover(/^Spectators: \d+$/);
+  }
+
+  private async showPopover(name: RegExp): Promise<void> {
+    const trigger = this.bar().getByRole("button", { name });
+    if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  }
+
+  /** The open member popovers (players / spectators); open them with showPlayers / showSpectators. */
+  members() {
+    return this.bar().getByRole("dialog", { name: /^(Players|Spectators): \d+$/ });
+  }
+
+  /** A member row in the open popovers by nickname. */
   member(name: string) {
     return this.members().getByRole("listitem").filter({ hasText: name });
   }
