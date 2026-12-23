@@ -114,3 +114,31 @@
 - [ ] Step 1: platform e2e: after picking Alibi the bar is expanded; after start it collapses; "Rules" button is in the room bar; host expands the bar → "End game" → confirm → everyone sees the lobby and the bar expands; logo link goes home; 375px PL: collapsed bar line height ≤ 48px.
 - [ ] Step 2: game e2e: rules button still reachable standalone (dev host slots); end game standalone.
 - [ ] Step 3: update docs; run `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e` → all green. Commit `docs: game slots, end game, room bar`.
+
+---
+
+## Round 2 tasks (spec §8–13)
+
+### Task 7: One CSS build in the shell
+- Shell `apps/platform-web/src/styles.css`: `@source "../../../games/*/web/src";` + `@import` of each game's `tokens.css`? No – tokens stay the game's: create `games/alibi/web/src/tokens.css` (the `:root` blocks moved out of `styles.css`); `styles.css` imports it; `mount.tsx` imports only `tokens.css`, `main.tsx` imports `styles.css`.
+- Test: platform e2e `module-federation.spec.ts` (header style unchanged after the game loads) – run that one spec only. Check: no `.px-2` rule in the alibi MF CSS chunk (`pnpm --filter @mystery-game/web build`, grep dist).
+- Docs: ADR-28, architecture (styles), CLAUDE.md Conventions → Styles line.
+
+### Task 8: `ctx.session` observable, no remount
+- game-sdk: `session: Observable<{ token: string; me: { id; nick; role } }>` replaces `token` and `me`.
+- Shell `GameSlot`: session store (like `hostSettings.ts`), mount effect deps `[game]` only; `set` on token/me change. Dev host: `session.set` instead of unmount/start.
+- Alibi: `App`/`GameProvider` read the session (`useSyncExternalStore`), reconnect when the token changes.
+- Tests: App.test "a new role updates ctx.session, no remount" (mount called once, `session.get().token === "jwt-2"`); devHost test (mount once, session updated); alibi mount test (new token → new socket, tree kept: a marker state survives).
+
+### Task 9: Collapsed line + popovers + panel layout
+- ui: `Tooltip` prop `interactive` (wrapper-level hover, content `role="dialog"` with `aria-label={label}`); `ContentColumn` (`mx-auto w-full max-w-103.5`), used by `ScreenLayout` too.
+- `RoomBar` per spec §10–11; `MemberCount` (icon, count, popover with `PlayerRow`s); remove `PlayerList`/`SpectatorList` usage from the panel (delete if unused).
+- Tests: RoomBar unit (layout order, popover lists + host Remove → `room:kick`, guest has none, line click toggles, click on a count does not toggle); update platform e2e page objects (`members()` → popover).
+
+### Task 10: Kick from the Alibi setup list
+- game-sdk events `member.kick.requested` / `member.kick.refused`; shell maps to `room:kick`; dev host: ignore (or test API if trivial – no).
+- Alibi `PlayerRow` Remove button (host, not self) → emit; show refusal.
+- Tests: alibi LobbyScreen test (host sees Remove for others, emits event; guest none); App.test mapping.
+
+### Task 11: Docs + todo
+- features (FR-ROOM-1/4, FR-LOBBY-1/4), protocol (ctx, events), ADR-25/27 notes, ADR-28, `docs/todo.md` (PL): e2e on every PR in CI.

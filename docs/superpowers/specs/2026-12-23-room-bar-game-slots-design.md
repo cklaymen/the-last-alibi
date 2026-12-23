@@ -41,3 +41,25 @@ to the bar and when the bar collapses.
 ## Left to the builder
 Exact logo font/size, toggle styling, test split (Vitest for SDK/shell/domain, Playwright for
 bar collapse, logo link, end game, slots in both e2e suites), docs: ADR-27, protocol, features.
+
+## Round 2 (2026-12-23, after the owner's review)
+8. **One CSS build in the shell** (owner's choice, ADR-28): the shell's Tailwind scans the games'
+   web sources (`@source`), so one stylesheet defines every utility. Mounted in the shell a game
+   loads only its own tokens (`tokens.css`: board, pawns, attention); the standalone page loads the
+   full game CSS. Rejected: `@scope` isolation (duplicated rules, a CSS transform in the game build).
+9. **No remount on a role change**: `GameHostContext.token`/`me` → `session: Observable<{ token; me }>`.
+   The shell and dev host update it; the game reconnects its socket with the new token, keeping
+   its React tree.
+10. **Collapsed line**: `#code`, game name, the game's `bar` slot (Rules) … right: visibility
+    (lock/globe icon, text from `sm`), players count (users icon), spectators count (eye icon),
+    chevron. The chevron is the only expand button (`aria-expanded`, accessible name kept
+    "#1234 The Last Alibi Players: 2" via `aria-labelledby`); a click on empty line space also toggles.
+    Each count opens an interactive popover (hover shows, click pins – `Tooltip` with `interactive`)
+    listing members one per line with presence and host badge; the host has Remove buttons there.
+11. **Expanded panel**: buttons on top (full width, centred, wrap), below them a centred column
+    (`ContentColumn` from `@party-games/ui`, same width as Alibi's setup) with visibility. Member
+    lists are gone from the panel.
+12. **Kick from the Alibi setup list**: the host gets a Remove button per player (not self) →
+    `ctx.emit({ type: "member.kick.requested", memberId })` → shell `room:kick`; a refusal comes
+    back as `{ type: "member.kick.refused", code }` and is shown in the setup screen.
+13. E2E in CI on every PR – later (todo.md).

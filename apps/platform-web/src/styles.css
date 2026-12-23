@@ -1,1 +1,9 @@
 @import "@party-games/ui/styles.css";
+
+/*
+ * One Tailwind build for the shell and every game (ADR-28): the games' sources are scanned here
+ * and their own tokens/theme/component CSS imported, so each utility is defined once. A game
+ * mounted in the shell loads no CSS of its own.
+ */
+@source "../../../games/alibi/web/src";
+@import "../../../games/alibi/web/src/game.css";
