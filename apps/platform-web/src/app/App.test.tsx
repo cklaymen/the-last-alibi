@@ -146,11 +146,15 @@ describe("App shell", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("the logo is a link home, also in a room", async () => {
+  it("the logo is a link home; in a room it confirms leaving first", async () => {
     await enterRoom();
     const logo = screen.getByRole("link", { name: "Party Games – home" });
     await userEvent.click(logo);
-    expect(window.location.pathname).toBe("/");
+    expect(window.location.pathname).toBe("/room/1234");
+    const dialog = screen.getByRole("dialog", { name: "Leave room" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Leave room" }));
+    expect(emitted).toContainEqual(["room:leave", {}]);
+    await waitFor(() => expect(window.location.pathname).toBe("/"));
     expect(screen.getByRole("link", { name: "Party Games – home" })).toBeInTheDocument();
   });
 

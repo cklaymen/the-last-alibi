@@ -18,11 +18,14 @@ type Props = {
 
 /**
  * Accessible modal: role=dialog + aria-modal, named by its heading; focus moves
- * inside on open, Tab is trapped, Escape closes and focus returns to the opener.
+ * inside on open, Tab is trapped, Escape or a click on the backdrop closes and focus returns
+ * to the opener.
  */
 export function ModalDialog({ title, onClose, children, footer }: Props) {
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
+  // Close only when the press also started on the backdrop (not a drag out of the dialog).
+  const pressedBackdrop = useRef(false);
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -54,7 +57,13 @@ export function ModalDialog({ title, onClose, children, footer }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--overlay)] sm:items-center sm:p-4">
+    <div
+      onPointerDown={(e) => (pressedBackdrop.current = e.target === e.currentTarget)}
+      onClick={(e) => {
+        if (pressedBackdrop.current && e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--overlay)] sm:items-center sm:p-4"
+    >
       <div
         ref={ref}
         role="dialog"

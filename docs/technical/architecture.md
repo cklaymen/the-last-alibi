@@ -98,7 +98,7 @@ Global HTTP prefix `/games/alibi/api`, socket path `/games/alibi/socket.io`.
 
 ### `apps/platform-web/src`
 
-- `app/` – `App`, `AppHeader` (logo linking home, nickname in a room, locale, theme), `screens.tsx` (home / `/games/<game>` new-room screen / join-by-link / room = room bar + game picker or game slot; maps the game's `role.requested` to `room:set_role`, ADR-25; holds `playing` from `game.status` and the room bar's slot containers for `ctx.slots`, ADR-27), version.
+- `app/` – `App`, `AppHeader` (logo linking home – in a room via the "Leave room" confirmation, nickname in a room, locale, theme), `screens.tsx` (home / `/games/<game>` new-room screen / join-by-link / room = room bar + game picker or game slot; maps the game's `role.requested` to `room:set_role`, ADR-25; holds `playing` from `game.status` and the room bar's slot containers for `ctx.slots`, ADR-27), version.
 - `features/` – `join` (home, invite-link and `/games/<game>` screens), `public-rooms` (`/rooms` socket), `session` (`SessionProvider`, `roomsApi`, storage), `room` (`RoomProvider`/context with the room socket and the `game:token`, `RoomBar`, `PlayerList`, `SpectatorList`, `RoomSettingsForm`, `CopyInviteLink`, `ChangeGameButton`, `GamePicker`), `game-slot` (`GameSlot` with `ctx.emit` / `ctx.events`, `remotes.ts` with `import("alibi/mount")`, host settings observable), `nickname`, `theme`, `locale`.
 - `shared/` – `errors/` (platform error texts EN+PL), `lib/router` (History API router: `/`, `/room/<code>`, `/games/<game>`), `ui/PlatformTitle`.
 

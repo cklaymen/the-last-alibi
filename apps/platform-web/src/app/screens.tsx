@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { GameSlot, type GameSlots } from "../features/game-slot/index.js";
 import { JoinRoomScreen, JoinScreen, NewGameScreen } from "../features/join/index.js";
 import { NicknameButton } from "../features/nickname/index.js";
-import { GamePicker, myMember, RoomBar, RoomProvider, useRoom } from "../features/room/index.js";
+import { GamePicker, LeaveRoomDialog, myMember, RoomBar, RoomProvider, useRoom } from "../features/room/index.js";
 import { useSession } from "../features/session/index.js";
 import { roomPath, routeCode, useRoute } from "../shared/lib/router/index.js";
 import { AppHeader } from "./AppHeader.js";
@@ -60,12 +60,14 @@ function RoomScreen() {
   const [shownGame, setShownGame] = useState(room.game);
   const [bar, setBar] = useState<HTMLElement | null>(null);
   const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const [leaving, setLeaving] = useState(false);
   if (shownGame !== room.game) {
     setShownGame(room.game);
     setPlaying(false);
   }
   return (
-    <Frame header={<AppHeader roomSlot={<NicknameButton />} />}>
+    <Frame header={<AppHeader roomSlot={<NicknameButton />} onHome={() => setLeaving(true)} />}>
+      {leaving ? <LeaveRoomDialog onClose={() => setLeaving(false)} /> : null}
       <RoomBar playing={playing} slotRefs={{ bar: setBar, panel: setPanel }} />
       <RoomContent slots={bar && panel ? { bar, panel } : null} onPlaying={setPlaying} />
     </Frame>

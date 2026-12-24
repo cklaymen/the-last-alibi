@@ -13,7 +13,7 @@ The **shell** (`apps/platform-web`) is the page; the game (`games/alibi/web`) is
 | Id | Requirement | Where |
 |---|---|---|
 | FR-APP-1 | Three URLs: `/` (home), `/room/<code>` (the room – game picker or the selected game; its only address and the invite link) and `/games/<game>` (e.g. `/games/alibi`: creates a room with that game – at once with a remembered nickname, otherwise after a nickname form "New room: {game}" – then `/room/<code>`). History API router, no routing library. | `platform-web/src/shared/lib/router`, `app/screens.tsx` |
-| FR-APP-2 | Shell header: square **Party Games** logo ("PARTY" above "GAMES", same width; a link home, "Party Games – home", on every screen), inside a room the nickname button, the language switch (**EN / PL**, default from `navigator.language`) and the theme switch (**Light / Dark / System**, default System). | `platform-web/src/app/AppHeader.tsx`, `features/theme`, `features/locale`, `features/nickname` |
+| FR-APP-2 | Shell header: square **Party Games** logo ("PARTY" above "GAMES", same width; a link home, "Party Games – home", on every screen; inside a room it first asks "Leave room" and confirming is the same as the room bar's "Leave room"), inside a room the nickname button, the language switch (**EN / PL**, default from `navigator.language`) and the theme switch (**Light / Dark / System**, default System). | `platform-web/src/app/AppHeader.tsx`, `features/theme`, `features/locale`, `features/nickname` |
 | FR-APP-3 | Theme choice is stored in `localStorage` (`theme`) and applied before first paint by an inline script in the shell's `index.html` (no flash). The user's choice overrides the system preference. The game gets the theme through `data-theme` on `<html>` (same tokens). | `platform-web/src/features/theme` |
 | FR-APP-4 | Language is stored in `localStorage`; `<html lang>` follows it. The shell passes it to the game (`ctx.settings`), which follows changes live. All UI text exists in EN and PL. | `platform-web/src/features/locale`, `game-slot/store.ts`, per-feature `i18n.ts` |
 | FR-APP-5 | Server errors arrive as codes and are shown translated (EN/PL) – platform codes by the shell, game codes by the game. | `platform-web/src/shared/errors`, `games/alibi/web/src/shared/errors` |
@@ -146,7 +146,7 @@ The sticky panel that always says what is going on and what I can do. Components
 | FR-DLG-1 | **Suggestion dialog:** choose suspect and weapon on card grids; the room is fixed to the current room ("You suggest the room you are in") and shows the same hints as the other cards (FR-DLG-3). |
 | FR-DLG-2 | **Accusation dialog:** suspect, weapon, room grids and a warning that a wrong accusation eliminates you. With `named_room` the room is preset to the current room and locked. |
 | FR-DLG-3 | In both dialogs each card – including the fixed room of a suggestion – shows hints: "In your hand" chip and my current Cards-table mark (live). Shared component `cards/CardHint.tsx`. |
-| FR-DLG-4 | Dialogs are modal with focus handling and Cancel. |
+| FR-DLG-4 | Dialogs are modal with focus handling and Cancel; `Escape` or a click on the backdrop closes them. |
 
 ## 10. Event log
 

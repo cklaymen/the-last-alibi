@@ -59,11 +59,34 @@ test("the host ends a running game from the room bar: everyone is back in the lo
   }
 });
 
-test("the logo links home from a room", async ({ table }) => {
-  const ada = (await table(1)).players[0]!;
-  await ada.page.getByRole("link", { name: "Party Games – home" }).click();
-  await expect(ada.page).toHaveURL(/\/$/);
-  await expect(ada.page.getByRole("button", { name: "Create room" })).toBeVisible();
+test("the logo in a room asks before leaving; confirming leaves the room", async ({ table }) => {
+  const t = await table(2);
+  const [ada, bob] = t.players;
+  const logo = bob!.page.getByRole("link", { name: "Party Games – home" });
+  const dialog = bob!.page.getByRole("dialog", { name: "Leave room" });
+  await logo.click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(bob!.room.bar()).toContainText(`#${t.code}`);
+  await logo.click();
+  await dialog.getByRole("button", { name: "Leave room" }).click();
+  await expect(bob!.page).toHaveURL(/\/$/);
+  await expect(bob!.page.getByRole("button", { name: "Create room" })).toBeVisible();
+  await expect(ada!.room.toggle()).toHaveAccessibleName(`#${t.code} The Last Alibi Players: 1`);
+});
+
+test("a click on the Rules backdrop closes Rules and leaves the collapsed room bar as it was", async ({ table, isMobile }) => {
+  test.skip(isMobile, "on a phone the Rules sheet fills the screen: no backdrop to click");
+  const t = await table(2);
+  const ada = t.players[0]!;
+  await t.start();
+  await expect(ada.room.toggle()).toHaveAttribute("aria-expanded", "false");
+  await ada.room.bar().getByRole("button", { name: "Rules" }).click();
+  const rules = ada.page.getByRole("dialog", { name: "How to play" });
+  await expect(rules).toBeVisible();
+  await ada.page.mouse.click(5, 5);
+  await expect(rules).toBeHidden();
+  await expect(ada.room.toggle()).toHaveAttribute("aria-expanded", "false");
 });
 
 test("refreshing the page keeps the member and their character", async ({ table }) => {

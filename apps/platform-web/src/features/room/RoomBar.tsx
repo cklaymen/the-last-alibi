@@ -73,7 +73,12 @@ export function RoomBar({ playing = false, slotRefs }: Props) {
         <span id={gameId} className="min-w-0 truncate">
           {room.game ? t(`game_${room.game}`) : t("choosing_game")}
         </span>
-        <div ref={slotRefs?.bar} className="flex shrink-0 items-center gap-1 empty:hidden" />
+        {/* The game's clicks (incl. its modals' backdrops, portaled here) never toggle the bar. */}
+        <div
+          ref={slotRefs?.bar}
+          onClick={(e) => e.stopPropagation()}
+          className="flex shrink-0 cursor-auto items-center gap-1 empty:hidden"
+        />
         <span className="ml-auto flex shrink-0 items-center gap-1 text-sm text-muted" title={visibility}>
           {room.settings.visibility === "public" ? (
             <Globe aria-hidden="true" className="size-4" />
