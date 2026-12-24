@@ -1,0 +1,41 @@
+import { defineMessages } from "@party-games/ui";
+
+/** Text for every platform ErrorCode (see platform-contracts errors.ts) plus client-side errors. */
+export const errorMessages = defineMessages({
+  en: {
+    INVALID_PAYLOAD: "The request was invalid.",
+    UNAUTHORIZED: "Your session has expired. Please join again.",
+    ROOM_NOT_FOUND: "This room does not exist.",
+    NAME_TAKEN: "This nickname is already taken in this room.",
+    INTERNAL: "Something went wrong. Please try again.",
+    PLAYER_ALREADY_JOINED: "You have already joined this room.",
+    PLAYER_NOT_FOUND: "Player not found.",
+    NOT_HOST: "Only the host can do this.",
+    CANNOT_KICK_SELF: "You cannot remove yourself from the room.",
+    INVALID_SETTINGS: "These settings are not allowed.",
+    GAME_ALREADY_SELECTED: "A game has already been chosen.",
+    GAME_FULL: "The game is full.",
+    GAME_ALREADY_STARTED: "The game has already started.",
+    kicked: "The host removed you from the room.",
+    connect: "Unable to connect to the server.",
+    unknown: "Unable to complete this action.",
+  },
+  pl: {
+    INVALID_PAYLOAD: "Nieprawidłowe żądanie.",
+    UNAUTHORIZED: "Sesja wygasła. Dołącz ponownie.",
+    ROOM_NOT_FOUND: "Ten pokój nie istnieje.",
+    NAME_TAKEN: "Ten pseudonim jest już zajęty w tym pokoju.",
+    INTERNAL: "Coś poszło nie tak. Spróbuj ponownie.",
+    PLAYER_ALREADY_JOINED: "Już dołączyłeś do tego pokoju.",
+    PLAYER_NOT_FOUND: "Nie znaleziono gracza.",
+    NOT_HOST: "Tylko gospodarz może to zrobić.",
+    CANNOT_KICK_SELF: "Nie możesz usunąć siebie z pokoju.",
+    INVALID_SETTINGS: "Te ustawienia są niedozwolone.",
+    GAME_ALREADY_SELECTED: "Gra została już wybrana.",
+    GAME_FULL: "Gra ma już komplet graczy.",
+    GAME_ALREADY_STARTED: "Gra już się rozpoczęła.",
+    kicked: "Gospodarz usunął cię z pokoju.",
+    connect: "Nie można połączyć się z serwerem.",
+    unknown: "Nie można wykonać tej akcji.",
+  },
+});

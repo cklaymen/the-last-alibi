@@ -1,6 +1,4 @@
-import { expect, test } from "@playwright/test";
-
-test.use({ locale: "en-US" });
+import { expect, test } from "../fixtures/players.js";
 
 test("theme choice sets data-theme and survives a reload", async ({ page }) => {
   await page.goto("/");
@@ -27,4 +25,15 @@ test("switching to Polish changes labels and survives a reload", async ({ page }
   await expect(page.getByRole("button", { name: "Utwórz pokój" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Utwórz pokój" })).toBeVisible();
+});
+
+test("the language switch in the shell reaches the running game", async ({ table }) => {
+  const t = await table(1);
+  const ada = t.players[0]!;
+  await expect(ada.game.startButton()).toBeVisible();
+  await ada.page.getByRole("button", { name: "Polski" }).click();
+  await expect(ada.page.getByRole("button", { name: "Rozpocznij grę" })).toBeVisible();
+  await expect(ada.page.getByRole("button", { name: "Opuść pokój" })).toBeVisible();
+  await ada.page.getByRole("button", { name: "English" }).click();
+  await expect(ada.game.startButton()).toBeVisible();
 });

@@ -8,7 +8,7 @@ Reference documentation of the **current state** of the application: what it off
 |---|---|---|
 | [`product/overview.md`](product/overview.md) | What is the product, for whom, what is out of scope, glossary | Always first |
 | [`product/features.md`](product/features.md) | Everything the app does today, screen by screen (functional requirements, `FR-*` ids) | Changing or testing any behaviour |
-| [`product/game-rules.md`](product/game-rules.md) | Game rules; the **"Implementation clarifications"** section is binding | Touching `packages/game` or anything rule-related |
+| [`product/game-rules.md`](product/game-rules.md) | Game rules; the **"Implementation clarifications"** section is binding | Touching `games/alibi/game` or anything rule-related |
 | [`product/decisions.md`](product/decisions.md) | Product / rule decisions and deviations from the rulebook, with reasons (`PD-*`) | Before "fixing" something that looks like a deviation |
 | [`technical/architecture.md`](technical/architecture.md) | Layers, modules, data flow, privacy, timers, presence, technical requirements | Before larger code work |
 | [`technical/protocol.md`](technical/protocol.md) | HTTP endpoints, socket commands/events, state shapes, error codes, test API | Changing contracts, API or client communication |
@@ -27,7 +27,7 @@ When documents and code disagree, the order is:
 3. The other documents in this folder.
 4. `history/` – never authoritative.
 
-Exact values (option lists, defaults, limits) are defined once in code; documents quote them and name the constant, e.g. `DEFAULT_ROOM_SETTINGS` in `packages/game/src/shared/types.ts`.
+Exact values (option lists, defaults, limits) are defined once in code; documents quote them and name the constant, e.g. `DEFAULT_ROOM_SETTINGS` in `games/alibi/game/src/shared/types.ts`.
 
 ## Work lifecycle (todo → plan → docs → history)
 
@@ -39,7 +39,7 @@ Exact values (option lists, defaults, limits) are defined once in code; document
    | What changed | Update |
    |---|---|
    | Anything visible or behavioural | `product/features.md` – extend the right section; new `FR-*` ids |
-   | A rule, a host option, a default | `product/game-rules.md` → Implementation clarifications; settings table in `features.md` §4.1 |
+   | A rule, a host option, a default | `product/game-rules.md` → Implementation clarifications; settings table in `features.md` §4.2 |
    | A choice between alternatives, a deviation from the rulebook, a "won't do" | `product/decisions.md` – new `PD-*` |
    | Socket command, event, state field, error code, endpoint, scenario field | `technical/protocol.md` |
    | New module, pattern, dependency, layer rule, infrastructure | `technical/architecture.md`; a structural choice also gets an `ADR-*` in `technical/adr.md` |

@@ -8,7 +8,8 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["ENABLE_TEST_API", "PLATFORM_SECRET", "PRESENCE_GRACE_MS", "GAME_API_URL_ALIBI", "ALIBI_API_URL", "ALIBI_WEB_URL", "PLATFORM_API_URL"]
     },
     "test": {
       "dependsOn": ["^build"],

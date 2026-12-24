@@ -1,54 +1,47 @@
-import { GamePage } from "../pages/GamePage.js";
-import { JoinPage } from "../pages/JoinPage.js";
 import { expect, test } from "../fixtures/players.js";
-import { WEB_URL } from "../fixtures/urls.js";
 
-test("a spectator watches a running game", async ({ table, browser }) => {
-  const t = await table(2);
-  await t.start();
+test("someone joining through the link is a spectator and becomes a player by picking a character", async ({ table, newPage }) => {
+  const t = await table(1);
+  const ada = t.players[0]!;
+  const zed = await newPage();
+  await zed.join.joinByLink("Zed", t.code);
+  await ada.room.showSpectators();
+  await expect(ada.room.members()).toContainText("Spectators (1)");
+  await expect(zed.game.character("Ms. Red")).toBeDisabled();
+  await expect(zed.page.getByRole("button", { name: "Give up my seat" })).toHaveCount(0);
 
-  const ctx = await browser.newContext({ locale: "en-US", baseURL: WEB_URL });
-  const page = await ctx.newPage();
-  await page.goto(`/room/${t.code}`);
-  await expect(page.getByRole("button", { name: "Watch" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Join", exact: true })).toHaveCount(0);
-  await new JoinPage(page).watchRoom("Zed", t.code);
-
-  const game = new GamePage(page);
-  await expect(game.board()).toBeVisible();
-  await expect(game.spectatorBanner()).toBeVisible();
-  await expect(game.section("Cards")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Roll dice" })).toHaveCount(0);
-  await ctx.close();
+  await zed.game.chooseCharacter("Col. Yellow");
+  await expect(ada.game.players().getByText("Zed")).toBeVisible();
+  await expect(ada.room.members()).toContainText("No spectators");
+  await ada.room.showPlayers();
+  await expect(ada.room.members()).toContainText("Players (2/6)");
 });
 
-test("switching to spectator frees the character in the lobby", async ({ table }) => {
+test("a player gives up the seat during setup and can pick again", async ({ table }) => {
   const t = await table(2);
   const [ada, bob] = t.players;
-  await expect(ada!.lobby.startButton()).toBeEnabled();
+  await bob!.page.getByRole("button", { name: "Give up my seat" }).click();
+  await expect(bob!.game.character("Col. Yellow")).toHaveAttribute("aria-pressed", "false");
+  await expect(ada!.game.players().getByText("Bob")).toHaveCount(0);
+  await ada!.room.showSpectators();
+  await expect(ada!.room.members()).toContainText("Spectators (1)");
 
-  await bob!.lobby.role("I watch").click();
-  await expect(bob!.lobby.role("I watch")).toBeChecked();
-  await expect(bob!.page.getByRole("region", { name: "Select character" })).toHaveCount(0);
-  await expect(ada!.lobby.spectators().getByText("Bob")).toBeVisible();
-  await expect(ada!.lobby.players().getByText("Bob")).toHaveCount(0);
-  await expect(ada!.lobby.character("Col. Yellow")).toBeEnabled();
-  await expect(ada!.lobby.startButton()).toBeDisabled();
+  await bob!.game.chooseCharacter("Mrs. White");
+  await expect(ada!.game.players().getByText("Bob")).toBeVisible();
+  await t.start();
 });
 
-test("the host removes a spectator during a running game", async ({ table, browser }) => {
+test("a spectator watches a running game and the host can remove them", async ({ table, newPage }) => {
   const t = await table(2);
   await t.start();
-  const ada = t.players[0]!;
+  const zed = await newPage();
+  await zed.join.joinByLink("Zed", t.code);
+  await expect(zed.game.board()).toBeVisible();
+  await expect(zed.game.spectatorBanner()).toBeVisible();
+  await expect(zed.game.notebook()).toHaveCount(0);
 
-  const ctx = await browser.newContext({ locale: "en-US", baseURL: WEB_URL });
-  const page = await ctx.newPage();
-  await new JoinPage(page).watchRoom("Zed", t.code);
-  await expect(new GamePage(page).spectatorBanner()).toBeVisible();
-
-  const spectators = ada.page.getByRole("region", { name: "Spectators" });
-  await spectators.getByRole("button", { name: "Remove Zed" }).click();
-  await expect(page.getByRole("alert")).toContainText("The host removed you from the room.");
-  await expect(spectators).toHaveCount(0);
-  await ctx.close();
+  await t.players[0]!.room.showSpectators();
+  await t.players[0]!.room.members().getByRole("button", { name: "Remove Zed" }).click();
+  await expect(zed.page.getByRole("alert")).toContainText("The host removed you from the room.");
+  await expect(t.players[0]!.room.members()).toContainText("No spectators");
 });

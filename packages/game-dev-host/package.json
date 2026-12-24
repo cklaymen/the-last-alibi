@@ -1,0 +1,22 @@
+{
+  "name": "@party-games/game-dev-host",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@party-games/game-sdk": "workspace:*",
+    "jose": "^6.3.1"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "typescript": "catalog:",
+    "vitest": "^5.1.0"
+  }
+}
